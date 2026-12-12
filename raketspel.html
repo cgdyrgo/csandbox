@@ -168,7 +168,7 @@
     <h1>Raket<em>uppdraget</em></h1>
     <div class="stats">
       <div class="stat"><div class="label">År</div><div class="value" id="year">2026</div></div>
-      <div class="stat"><div class="label">Kassa</div><div class="value money" id="money">400 Mkr</div></div>
+      <div class="stat"><div class="label">Kassa</div><div class="value money" id="money">100 Mkr</div></div>
       <div class="stat"><div class="label">Uppskjutningar</div><div class="value" id="launches">0</div></div>
     </div>
   </div>
@@ -206,19 +206,19 @@
     // ==================================================================
     // Inställningar för spelet
     // ==================================================================
-    let SECONDS_PER_YEAR = 10;   // ett jordår tar 10 sekunder
-    let ROCKET_SPEED = 0.3;      // i "solsystemsradier" per år
+    let SECONDS_PER_YEAR = 20;   // ett jordår tar 20 sekunder
+    let ROCKET_SPEED = 0.6;      // i "solsystemsradier" per år
     let TURN_RATE = 40;          // hur snabbt raketen kan svänga (radianer per år)
     let FUEL_PRICE = 100;        // Mkr per år bränsle
-    let INNER_MULT = 1;          // belöningsmultipel för Merkurius–Mars
+    let INNER_MULT = .6;         // belöningsmultipel för Merkurius–Mars
     let OUTER_MULT = 1;          // belöningsmultipel för Jupiter–Neptunus
     let PRICE_MULT = 1;          // prismultipel för bränsle
-    let START_MONEY = 400;
+    let START_MONEY = 100;
 
     // orbit = andel av radien, size = förstorad storlek, period = omloppstid i år (verklig)
     const bodies = [
       { name: "Solen",     color: "#ffcf6b", orbit: 0,    size: 30, period: 0 },
-      { name: "Merkurius", color: "#b8aea4", orbit: .17,  size: 6,  period: .241, reward: 70 },
+      { name: "Merkurius", color: "#b8aea4", orbit: .17,  size: 6,  period: .241, reward: 140 },
       { name: "Venus",     color: "#e8c58c", orbit: .245, size: 9,  period: .615, reward: 60 },
       { name: "Jorden",    color: "#5fa8ff", orbit: .325, size: 10, period: 1,    moon: true },
       { name: "Mars",      color: "#e0703f", orbit: .4,   size: 7,  period: 1.881, reward: 100 },
