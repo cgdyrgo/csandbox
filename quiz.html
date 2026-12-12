@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quiz: Computer Graphics Designer på Yrgo</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      background: linear-gradient(135deg, #1d1b2f, #3a2d5c);
+      color: #222;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem 1rem;
+    }
+    header { text-align: center; color: #fff; margin-bottom: 1.5rem; }
+    header h1 { margin: 0 0 .25rem; font-size: 1.8rem; }
+    header p { margin: 0; opacity: .75; }
+    .tabs { display: flex; gap: .5rem; margin-bottom: 1.5rem; }
+    .tabs button {
+      border: 0; border-radius: 999px; padding: .6rem 1.2rem;
+      font-size: 1rem; cursor: pointer; background: rgba(255,255,255,.15); color: #fff;
+    }
+    .tabs button.active { background: #ff8a5c; color: #1d1b2f; font-weight: 600; }
+    .card {
+      width: 100%; max-width: 560px; background: #fff; border-radius: 16px;
+      padding: 2rem; box-shadow: 0 15px 40px rgba(0,0,0,.3);
+    }
+    .hidden { display: none !important; }
+    .progress { height: 6px; background: #eee; border-radius: 3px; margin-bottom: 1.5rem; overflow: hidden; }
+    .progress div { height: 100%; background: #ff8a5c; transition: width .3s; }
+    .meta { font-size: .85rem; color: #888; margin-bottom: .5rem; }
+    h2 { margin: 0 0 1.25rem; font-size: 1.3rem; }
+    .options { display: grid; gap: .6rem; }
+    .options button {
+      text-align: left; padding: .9rem 1rem; font-size: 1rem; border-radius: 10px;
+      border: 2px solid #e3e0ef; background: #faf9ff; cursor: pointer; transition: .15s;
+    }
+    .options button:hover:not(:disabled) { border-color: #7c63c9; }
+    .options button.correct { background: #e1f7e5; border-color: #3aa955; }
+    .options button.wrong { background: #fde6e6; border-color: #d9534f; }
+    .explain { margin-top: 1rem; padding: .8rem 1rem; background: #f4f1ff; border-radius: 10px; font-size: .95rem; }
+    .next {
+      margin-top: 1.25rem; width: 100%; padding: .9rem; font-size: 1rem; border: 0;
+      border-radius: 10px; background: #3a2d5c; color: #fff; cursor: pointer;
+    }
+    .result { text-align: center; }
+    .result .big { font-size: 3rem; font-weight: 700; color: #3a2d5c; margin: .5rem 0; }
+
+    /* Flashcards */
+    .flip { perspective: 1000px; cursor: pointer; height: 260px; }
+    .flip-inner {
+      position: relative; width: 100%; height: 100%;
+      transition: transform .5s; transform-style: preserve-3d;
+    }
+    .flip.flipped .flip-inner { transform: rotateY(180deg); }
+    .face {
+      position: absolute; inset: 0; backface-visibility: hidden; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center; text-align: center;
+      padding: 1.5rem; font-size: 1.25rem;
+    }
+    .front { background: #f4f1ff; color: #3a2d5c; font-weight: 600; }
+    .back { background: #ff8a5c; color: #1d1b2f; transform: rotateY(180deg); }
+    .fc-nav { display: flex; justify-content: space-between; align-items: center; margin-top: 1rem; }
+    .fc-nav button {
+      padding: .6rem 1.1rem; border: 0; border-radius: 8px; background: #3a2d5c;
+      color: #fff; font-size: 1rem; cursor: pointer;
+    }
+    .hint { text-align: center; color: #999; font-size: .85rem; margin-top: .75rem; }
+    footer { margin-top: 2rem; color: rgba(255,255,255,.6); font-size: .8rem; text-align: center; max-width: 560px; }
+    footer a { color: #ffb699; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Computer Graphics Designer 🎨</h1>
+    <p>Hur mycket kan du om Yrgos utbildning?</p>
+  </header>
+
+  <div class="tabs">
+    <button id="tab-quiz" class="active">Quiz</button>
+    <button id="tab-cards">Flashcards</button>
+  </div>
+
+  <!-- QUIZ -->
+  <section id="quiz" class="card">
+    <div class="progress"><div id="bar"></div></div>
+    <div id="question-view">
+      <div class="meta" id="counter"></div>
+      <h2 id="question"></h2>
+      <div class="options" id="options"></div>
+      <div class="explain hidden" id="explain"></div>
+      <button class="next hidden" id="next">Nästa fråga →</button>
+    </div>
+    <div id="result-view" class="result hidden">
+      <h2>Klart!</h2>
+      <div class="big" id="score"></div>
+      <p id="verdict"></p>
+      <button class="next" id="restart">Spela igen 🔄</button>
+    </div>
+  </section>
+
+  <!-- FLASHCARDS -->
+  <section id="cards" class="card hidden">
+    <div class="flip" id="flip">
+      <div class="flip-inner">
+        <div class="face front" id="fc-front"></div>
+        <div class="face back" id="fc-back"></div>
+      </div>
+    </div>
+    <div class="fc-nav">
+      <button id="fc-prev">← Förra</button>
+      <span id="fc-count"></span>
+      <button id="fc-next">Nästa →</button>
+    </div>
+    <p class="hint">Klicka på kortet (eller tryck mellanslag) för att vända det</p>
+  </section>
+
+  <footer>
+    Fakta hämtade från Yrgos programsida i december 2026. Kontrollera alltid aktuella uppgifter på
+    <a href="https://yrgo.se/program/computer-graphics-designer-produktvisualiserare/" target="_blank">yrgo.se</a>.
+    <br><a href="index.html">← Tillbaka till startsidan</a>
+  </footer>
+
+  <script>
+    // ---------- Frågor (quiz) ----------
+    const questions = [
+      {
+        q: "Hur lång är utbildningen?",
+        options: ["1 år", "1,5 år", "2 år", "3 år"],
+        answer: 2,
+        explain: "Utbildningen är 2 år på heltid i Göteborg."
+      },
+      {
+        q: "Hur många YH-poäng omfattar utbildningen?",
+        options: ["200", "300", "400", "500"],
+        answer: 2,
+        explain: "400 YH-poäng, enligt Yrgos egen kurslista."
+      },
+      {
+        q: "Vad är inriktningen på utbildningen?",
+        options: ["Spelprogrammering", "Produktvisualisering", "Webbutveckling", "Fotografi"],
+        answer: 1,
+        explain: "Hela namnet är Computer Graphics Designer – Produktvisualiserare."
+      },
+      {
+        q: "Vilken kurs är störst?",
+        options: ["Animation", "Ljus och rendering", "Digital produktion", "Interaktiv grafik"],
+        answer: 2,
+        explain: "Digital produktion är på hela 90 YH-poäng."
+      },
+      {
+        q: "Hur mycket av utbildningen är LIA (praktik på företag)?",
+        options: ["Ingen alls", "Ungefär en tiondel", "Ungefär en tredjedel", "Hälften"],
+        answer: 2,
+        explain: "LIA 1 och LIA 2 är 65 poäng vardera, alltså 130 av 400 poäng. Det är ungefär en tredjedel."
+      },
+      {
+        q: "Vad står LIA för?",
+        options: ["Lärande i arbete", "Lokal industriell anställning", "Licens i animation", "Lärarledd individuell aktivitet"],
+        answer: 0,
+        explain: "LIA = Lärande i arbete, alltså praktik ute på ett företag."
+      },
+      {
+        q: "Vad bygger varje student upp under utbildningen, framför allt för att söka LIA?",
+        options: ["En app", "En portfolio", "Ett eget företag", "En hemsida i WordPress"],
+        answer: 1,
+        explain: "Varje student skapar en portfolio som främst används när man söker LIA."
+      },
+      {
+        q: "Hur många poäng är kursen Ljus och rendering?",
+        options: ["10", "25", "35", "65"],
+        answer: 2,
+        explain: "Ljus och rendering är 35 YH-poäng, lika stor som Interaktiv grafik."
+      },
+      {
+        q: "Vilken av dessa kurser ingår INTE i utbildningen?",
+        options: ["Digital texturering", "Entreprenörskap", "Ljudproduktion", "Digital modellering"],
+        answer: 2,
+        explain: "Ljudproduktion ingår inte. De andra tre finns med i kurslistan."
+      },
+      {
+        q: "Vilket ämne är bra att ha med sig in (förutom Svenska 2 och Matematik 2)?",
+        options: ["Fysik 2", "Bild eller Digitalt skapande 1", "Programmering 1", "Engelska 7"],
+        answer: 1,
+        explain: "Bild eller Digitalt skapande 1 nämns som förkunskapskrav. Yrgo erbjuder kostnadsfria preparandkurser om man saknar något."
+      }
+    ];
+
+    // ---------- Flashcards ----------
+    const cards = [
+      ["Längd och studietakt", "2 år, heltid, i Göteborg"],
+      ["Totalt antal YH-poäng", "400 YH-poäng"],
+      ["Inriktning", "Produktvisualisering"],
+      ["Animation", "25 YH-poäng"],
+      ["Digital illustration", "10 YH-poäng"],
+      ["Digital modellering", "25 YH-poäng"],
+      ["Digital produktion", "90 YH-poäng – den största kursen"],
+      ["Digital texturering", "25 YH-poäng"],
+      ["Entreprenörskap", "15 YH-poäng"],
+      ["Examensarbete", "10 YH-poäng"],
+      ["Interaktiv grafik", "35 YH-poäng"],
+      ["Ljus och rendering", "35 YH-poäng"],
+      ["LIA", "Lärande i arbete: LIA 1 + LIA 2, 65 poäng vardera (ca en tredjedel)"],
+      ["Portfolio", "Byggs under utbildningen och används främst när man söker LIA"],
+      ["Behörighet", "Svenska 2, Matematik 2 och Bild eller Digitalt skapande 1 (minst E)"]
+    ];
+
+    // ---------- Quizlogik ----------
+    const $ = id => document.getElementById(id);
+    let order, current, score;
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function startQuiz() {
+      order = shuffle(questions);
+      current = 0;
+      score = 0;
+      $("result-view").classList.add("hidden");
+      $("question-view").classList.remove("hidden");
+      showQuestion();
+    }
+
+    function showQuestion() {
+      const item = order[current];
+      $("counter").textContent = `Fråga ${current + 1} av ${order.length}`;
+      $("bar").style.width = `${(current / order.length) * 100}%`;
+      $("question").textContent = item.q;
+      $("explain").classList.add("hidden");
+      $("next").classList.add("hidden");
+      const box = $("options");
+      box.innerHTML = "";
+      item.options.forEach((text, i) => {
+        const btn = document.createElement("button");
+        btn.textContent = text;
+        btn.onclick = () => choose(i);
+        box.appendChild(btn);
+      });
+    }
+
+    function choose(i) {
+      const item = order[current];
+      const buttons = $("options").querySelectorAll("button");
+      buttons.forEach(b => (b.disabled = true));
+      buttons[item.answer].classList.add("correct");
+      if (i === item.answer) {
+        score++;
+        $("explain").textContent = "✅ Rätt! " + item.explain;
+      } else {
+        buttons[i].classList.add("wrong");
+        $("explain").textContent = "❌ Fel. " + item.explain;
+      }
+      $("explain").classList.remove("hidden");
+      $("next").textContent = current === order.length - 1 ? "Se resultat 🏁" : "Nästa fråga →";
+      $("next").classList.remove("hidden");
+    }
+
+    $("next").onclick = () => {
+      current++;
+      if (current < order.length) showQuestion();
+      else showResult();
+    };
+
+    function showResult() {
+      $("bar").style.width = "100%";
+      $("question-view").classList.add("hidden");
+      $("result-view").classList.remove("hidden");
+      $("score").textContent = `${score} / ${order.length}`;
+      const pct = score / order.length;
+      $("verdict").textContent =
+        pct === 1 ? "Perfekt! Du är redo att söka 🎉" :
+        pct >= 0.7 ? "Riktigt bra! 👏" :
+        pct >= 0.4 ? "Inte illa – kör flashcards och försök igen!" :
+        "Testa flashcards först och kör sedan igen 💪";
+    }
+
+    $("restart").onclick = startQuiz;
+
+    // ---------- Flashcardlogik ----------
+    let fcIndex = 0;
+    function showCard() {
+      $("flip").classList.remove("flipped");
+      // Vänta på vändningen innan texten byts, så baksidan inte avslöjas
+      setTimeout(() => {
+        $("fc-front").textContent = cards[fcIndex][0];
+        $("fc-back").textContent = cards[fcIndex][1];
+      }, 150);
+      $("fc-count").textContent = `${fcIndex + 1} / ${cards.length}`;
+    }
+    $("flip").onclick = () => $("flip").classList.toggle("flipped");
+    $("fc-next").onclick = () => { fcIndex = (fcIndex + 1) % cards.length; showCard(); };
+    $("fc-prev").onclick = () => { fcIndex = (fcIndex - 1 + cards.length) % cards.length; showCard(); };
+    document.addEventListener("keydown", e => {
+      if ($("cards").classList.contains("hidden")) return;
+      if (e.key === " ") { e.preventDefault(); $("flip").classList.toggle("flipped"); }
+      if (e.key === "ArrowRight") $("fc-next").click();
+      if (e.key === "ArrowLeft") $("fc-prev").click();
+    });
+
+    // ---------- Flikar ----------
+    $("tab-quiz").onclick = () => {
+      $("tab-quiz").classList.add("active"); $("tab-cards").classList.remove("active");
+      $("quiz").classList.remove("hidden"); $("cards").classList.add("hidden");
+    };
+    $("tab-cards").onclick = () => {
+      $("tab-cards").classList.add("active"); $("tab-quiz").classList.remove("active");
+      $("cards").classList.remove("hidden"); $("quiz").classList.add("hidden");
+    };
+
+    startQuiz();
+    showCard();
+  </script>
+</body>
+</html>
