@@ -207,16 +207,16 @@
     // Inställningar för spelet
     // ==================================================================
     let SECONDS_PER_YEAR = 20;   // ett jordår tar 20 sekunder
-    let ROCKET_SPEED = 0.6;      // i "solsystemsradier" per år
+    let ROCKET_SPEED = 0.3;      // i "solsystemsradier" per år
     let TURN_RATE = 40;          // hur snabbt raketen kan svänga (radianer per år)
     let FUEL_PRICE = 100;        // Mkr per spelår bränsle (se TIME_SCALE)
     // Tidsskala: hur många år som VISAS för varje år som spelet räknar med.
     // Ändrar bara siffrorna (årtal och bränsle), inte hur spelet känns.
-    // 10 gör att en bra resa till Jupiter tar ungefär 2–3 år, som i verkligheten.
-    let TIME_SCALE = 10;
+    // 7–10 gör att en bra resa till Jupiter tar ungefär 2–3 år, som i verkligheten.
+    let TIME_SCALE = 7;
     let INNER_MULT = .6;         // belöningsmultipel för Merkurius–Mars
     let OUTER_MULT = 1;          // belöningsmultipel för Jupiter–Neptunus
-    let PRICE_MULT = 1;          // prismultipel för bränsle
+    let PRICE_MULT = 1.9;         // prismultipel för bränsle
     let START_MONEY = 100;
 
     // orbit = andel av radien, size = förstorad storlek, period = omloppstid i år (verklig)
@@ -262,6 +262,7 @@
     const ctx = canvas.getContext("2d");
     let W, H, cx, cy, R, scale, stars = [], asteroids = [];
 
+    const ZOOM = 1.2;   // inzoomning: 1 = hela solsystemet syns, större = närmare
     function resize() {
       const dpr = window.devicePixelRatio || 1;
       W = innerWidth; H = innerHeight;
@@ -272,7 +273,7 @@
       const leftW = !mobile && window.paramsOpen ? 300 : 0;
       cx = mobile ? W / 2 : leftW + (W - leftW - Math.min(360, W * .32) - 64) / 2 + 16;
       cy = mobile ? H * .36 : H / 2 + 20;
-      R = mobile ? Math.min(W / 2, H * .24) * .9 : Math.min(cx - leftW, H / 2 - 30) * .92;
+      R = (mobile ? Math.min(W / 2, H * .24) * .9 : Math.min(cx - leftW, H / 2 - 30) * .92) * ZOOM;
       scale = Math.max(.45, Math.min(1.2, R / 420));
       stars = Array.from({ length: Math.floor(W * H / 2600) }, () => ({
         x: Math.random() * W, y: Math.random() * H,
