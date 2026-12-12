@@ -137,7 +137,7 @@
     <h1>Raket<em>uppdraget</em></h1>
     <div class="stats">
       <div class="stat"><div class="label">År</div><div class="value" id="year">2026</div></div>
-      <div class="stat"><div class="label">Kassa</div><div class="value money" id="money">200 Mkr</div></div>
+      <div class="stat"><div class="label">Kassa</div><div class="value money" id="money">400 Mkr</div></div>
       <div class="stat"><div class="label">Uppskjutningar</div><div class="value" id="launches">0</div></div>
     </div>
   </div>
@@ -167,7 +167,7 @@
     <div class="box">
       <h2>Konkurs!</h2>
       <p id="overText"></p>
-      <button class="launch" id="restart">Börja om med 200 Mkr</button>
+      <button class="launch" id="restart">Börja om med 400 Mkr</button>
     </div>
   </div>
 
@@ -179,19 +179,19 @@
     const ROCKET_SPEED = 0.3;      // i "solsystemsradier" per år
     const TURN_RATE = 40;          // hur snabbt raketen kan svänga (radianer per år)
     const FUEL_PRICE = 100;        // Mkr per år bränsle
-    const START_MONEY = 200;
+    const START_MONEY = 400;
 
     // orbit = andel av radien, size = förstorad storlek, period = omloppstid i år (verklig)
     const bodies = [
       { name: "Solen",     color: "#ffcf6b", orbit: 0,    size: 30, period: 0 },
-      { name: "Merkurius", color: "#b8aea4", orbit: .17,  size: 6,  period: .241, reward: 45 },
-      { name: "Venus",     color: "#e8c58c", orbit: .245, size: 9,  period: .615, reward: 40 },
+      { name: "Merkurius", color: "#b8aea4", orbit: .17,  size: 6,  period: .241, reward: 70 },
+      { name: "Venus",     color: "#e8c58c", orbit: .245, size: 9,  period: .615, reward: 60 },
       { name: "Jorden",    color: "#5fa8ff", orbit: .325, size: 10, period: 1,    moon: true },
-      { name: "Mars",      color: "#e0703f", orbit: .4,   size: 7,  period: 1.881, reward: 40 },
-      { name: "Jupiter",   color: "#d9a877", orbit: .54,  size: 24, period: 11.86, reward: 70, bands: true },
-      { name: "Saturnus",  color: "#e9d29a", orbit: .67,  size: 19, period: 29.46, reward: 100, rings: true },
-      { name: "Uranus",    color: "#9fe0e6", orbit: .79,  size: 13, period: 84.0,  reward: 140, thinRing: true },
-      { name: "Neptunus",  color: "#4f73ff", orbit: .9,   size: 12, period: 164.8, reward: 180 }
+      { name: "Mars",      color: "#e0703f", orbit: .4,   size: 7,  period: 1.881, reward: 100 },
+      { name: "Jupiter",   color: "#d9a877", orbit: .54,  size: 24, period: 11.86, reward: 200, bands: true },
+      { name: "Saturnus",  color: "#e9d29a", orbit: .67,  size: 19, period: 29.46, reward: 300, rings: true },
+      { name: "Uranus",    color: "#9fe0e6", orbit: .79,  size: 13, period: 84.0,  reward: 400, thinRing: true },
+      { name: "Neptunus",  color: "#4f73ff", orbit: .9,   size: 12, period: 164.8, reward: 500 }
     ];
     const sun = bodies[0], earth = bodies[3];
     const targets = bodies.filter(b => b.reward);
