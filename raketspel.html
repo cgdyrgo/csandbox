@@ -177,7 +177,7 @@
     // ==================================================================
     const SECONDS_PER_YEAR = 10;   // ett jordår tar 10 sekunder
     const ROCKET_SPEED = 0.6;      // i "solsystemsradier" per år
-    const TURN_RATE = 10;          // hur snabbt raketen kan svänga (radianer per år)
+    const TURN_RATE = 40;          // hur snabbt raketen kan svänga (radianer per år)
     const FUEL_PRICE = 100;        // Mkr per år bränsle
     const START_MONEY = 200;
 
@@ -400,7 +400,7 @@
       const ea = Math.atan2(p.y, p.x) + Math.PI / 2;
       const aim = aimPoint({ x: p.x, y: p.y }, target);
       const dx = aim.x - p.x, dy = aim.y - p.y, d = Math.hypot(dx, dy) || 1;
-      const hx = dx / d + Math.cos(ea) * .7, hy = dy / d + Math.sin(ea) * .7;
+      const hx = dx / d + Math.cos(ea) * .25, hy = dy / d + Math.sin(ea) * .25;
       const off = radiusN(earth) * 1.3;
       rocket = {
         x: p.x + Math.cos(ea) * off, y: p.y + Math.sin(ea) * off,
@@ -411,14 +411,16 @@
       setLog(`Raketen lyfter mot <b>${target.name}</b> med ${fuelYears.toFixed(1)} år bränsle.`);
     }
 
-    // Var ska raketen sikta? Där planeten kommer att vara när raketen hinner fram.
+    // Var ska raketen sikta? Vi letar upp den första tidpunkt då raketen hinner
+    // fram till platsen där planeten är just då. Fungerar även när planeten är
+    // snabbare än raketen – då måste den komma emot raketen.
     function aimPoint(from, b) {
-      let t = 0, p = posAt(b, elapsed);
-      for (let i = 0; i < 12; i++) {
-        t = Math.hypot(p.x - from.x, p.y - from.y) / ROCKET_SPEED;
-        p = posAt(b, elapsed + t);
+      const reach = radiusN(b) + .012;
+      for (let t = 0; t < 4; t += .004) {
+        const p = posAt(b, elapsed + t);
+        if (Math.hypot(p.x - from.x, p.y - from.y) - reach <= ROCKET_SPEED * t) return p;
       }
-      return p;
+      return posAt(b, elapsed);   // inget möte möjligt – sikta rakt mot planeten
     }
 
     function updateRocket(dtY) {
