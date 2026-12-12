@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Raketuppdraget – ett rymdspel</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500;1,700&family=Space+Grotesk:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ink: #e9e4d8;
+      --muted: rgba(233, 228, 216, .6);
+      --accent: #ffb86b;
+      --good: #7ee0a0;
+      --bad: #ff7a6b;
+      --panel: rgba(10, 12, 24, .66);
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: #04050b; overflow: hidden; }
+    body { font-family: "Space Grotesk", system-ui, sans-serif; color: var(--ink); }
+    canvas { position: fixed; inset: 0; display: block; }
+
+    /* ---------- Övre vänstra hörnet: titel och siffror ---------- */
+    .hud { position: fixed; top: 1.4rem; left: 2rem; pointer-events: none; }
+    .hud small {
+      display: block; letter-spacing: .35em; text-transform: uppercase;
+      font-size: .7rem; color: var(--accent); margin-bottom: .3rem;
+    }
+    .hud h1 {
+      margin: 0 0 1rem; font-family: "Cormorant Garamond", serif; font-weight: 500;
+      font-size: clamp(1.8rem, 3.4vw, 3rem); line-height: 1;
+    }
+    .hud h1 em { color: var(--accent); }
+    .stats { display: flex; gap: 1.6rem; }
+    .stat .label { font-size: .65rem; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
+    .stat .value { font-size: 1.6rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .stat .value.money { color: var(--good); }
+    .stat .value.money.low { color: var(--bad); }
+    .bump { animation: bump .5s ease; }
+    @keyframes bump { 40% { transform: scale(1.15); } }
+
+    /* ---------- Panel till höger ---------- */
+    .panel {
+      position: fixed; right: 2rem; top: 50%; transform: translateY(-50%);
+      width: min(360px, 32vw); padding: 1.8rem 1.8rem 1.6rem;
+      background: var(--panel); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, .08); border-radius: 20px;
+      box-shadow: 0 30px 80px rgba(0, 0, 0, .5);
+    }
+    .kicker { font-size: .7rem; letter-spacing: .3em; text-transform: uppercase; color: var(--muted); }
+    .target {
+      font-family: "Cormorant Garamond", serif; font-weight: 700; font-size: 2.3rem;
+      margin: .25rem 0 1rem; line-height: 1.05; min-height: 2.5rem;
+    }
+    .target .dot {
+      display: inline-block; width: .38em; height: .38em; border-radius: 50%;
+      margin-right: .3em; vertical-align: middle; box-shadow: 0 0 12px currentColor;
+    }
+    .target .pre { color: var(--accent); }
+    .chips { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: 1.2rem; }
+    .chips button {
+      font: inherit; font-size: .78rem; color: var(--ink); background: rgba(255, 255, 255, .06);
+      border: 1px solid rgba(255, 255, 255, .12); border-radius: 999px; padding: .35rem .75rem;
+      cursor: pointer;
+    }
+    .chips button:hover:not(:disabled) { border-color: var(--accent); }
+    .chips button.on { background: var(--accent); color: #1a1208; border-color: var(--accent); font-weight: 600; }
+    .chips button:disabled { opacity: .4; cursor: default; }
+
+    .row { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: .35rem; }
+    .row .label { font-size: .7rem; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
+    .row .big { font-size: 1.35rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .row .small { font-size: .85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+    input[type=range] { width: 100%; accent-color: var(--accent); margin: .3rem 0 1rem; }
+    input[type=range]:disabled { opacity: .4; }
+
+    .launch {
+      width: 100%; padding: 1rem; border: 0; border-radius: 12px; cursor: pointer;
+      font: inherit; font-size: 1.1rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+      background: linear-gradient(135deg, #ffb86b, #ff7a4a); color: #1a1208;
+      box-shadow: 0 8px 30px rgba(255, 140, 70, .35); transition: transform .1s, opacity .2s;
+    }
+    .launch:hover:not(:disabled) { transform: translateY(-1px); }
+    .launch:disabled { opacity: .35; cursor: default; box-shadow: none; }
+
+    .log {
+      margin-top: 1.1rem; padding-top: .9rem; border-top: 1px solid rgba(255, 255, 255, .1);
+      font-family: "Cormorant Garamond", serif; font-style: italic; font-size: 1.08rem;
+      line-height: 1.35; color: #f3eee2; min-height: 2.8em;
+    }
+    .log b { font-style: normal; font-family: "Space Grotesk", sans-serif; font-size: .9rem; }
+    .log .plus { color: var(--good); }
+    .log .minus { color: var(--bad); }
+
+    .foot { position: fixed; left: 2rem; bottom: 1.4rem; font-size: .75rem; color: var(--muted); }
+    .foot a { color: var(--muted); }
+
+    /* ---------- Konkurs ---------- */
+    .over {
+      position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+      background: rgba(3, 4, 10, .72); backdrop-filter: blur(6px); z-index: 10;
+    }
+    .over.hidden { display: none; }
+    .over .box { text-align: center; padding: 2.5rem 3rem; }
+    .over h2 {
+      font-family: "Cormorant Garamond", serif; font-size: clamp(2.6rem, 7vw, 4.5rem);
+      margin: 0; color: var(--bad); font-weight: 700;
+    }
+    .over p { font-family: "Cormorant Garamond", serif; font-style: italic; font-size: 1.3rem; margin: .6rem 0 1.6rem; }
+    .over button { width: auto; padding: .9rem 2rem; }
+
+    @media (max-width: 800px) {
+      .hud { top: .9rem; left: 1rem; }
+      .hud h1 { margin-bottom: .5rem; }
+      .stat .value { font-size: 1.15rem; }
+      .stats { gap: 1rem; }
+      .panel {
+        top: auto; bottom: .8rem; right: .8rem; left: .8rem; transform: none; width: auto;
+        padding: .9rem 1rem;
+      }
+      .target { font-size: 1.6rem; margin: .1rem 0 .6rem; min-height: 0; }
+      .chips { margin-bottom: .6rem; }
+      .chips button { font-size: .72rem; padding: .3rem .6rem; }
+      input[type=range] { margin: .1rem 0 .6rem; }
+      .launch { padding: .75rem; }
+      .log { font-size: .95rem; margin-top: .6rem; padding-top: .5rem; min-height: 0; }
+      .foot { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="sky"></canvas>
+
+  <div class="hud">
+    <small>Ett rymdspel</small>
+    <h1>Raket<em>uppdraget</em></h1>
+    <div class="stats">
+      <div class="stat"><div class="label">År</div><div class="value" id="year">2026</div></div>
+      <div class="stat"><div class="label">Kassa</div><div class="value money" id="money">200 Mkr</div></div>
+      <div class="stat"><div class="label">Uppskjutningar</div><div class="value" id="launches">0</div></div>
+    </div>
+  </div>
+
+  <aside class="panel">
+    <div class="kicker">Uppdrag</div>
+    <div class="target" id="target">Välj planet</div>
+    <div class="chips" id="chips"></div>
+
+    <div class="row">
+      <span class="label">Belöning</span>
+      <span class="big" id="reward">–</span>
+    </div>
+    <div class="row">
+      <span class="label">Bränsle</span>
+      <span><span class="big" id="fuel">0.5 år</span> <span class="small" id="cost"></span></span>
+    </div>
+    <input id="fuelSlider" type="range" min="0.1" max="2.5" step="0.1" value="0.5">
+
+    <button class="launch" id="launch" disabled>Skjut upp 🚀</button>
+    <div class="log" id="log">Välj en planet, fyll på bränsle och skjut upp din första raket.</div>
+  </aside>
+
+  <div class="foot">Klicka på en planet för att välja mål · <a href="index.html">← Startsidan</a></div>
+
+  <div class="over hidden" id="over">
+    <div class="box">
+      <h2>Konkurs!</h2>
+      <p id="overText"></p>
+      <button class="launch" id="restart">Börja om med 200 Mkr</button>
+    </div>
+  </div>
+
+  <script>
+    // ==================================================================
+    // Inställningar för spelet
+    // ==================================================================
+    const SECONDS_PER_YEAR = 10;   // ett jordår tar 10 sekunder
+    const ROCKET_SPEED = 1.2;      // i "solsystemsradier" per år
+    const TURN_RATE = 10;          // hur snabbt raketen kan svänga (radianer per år)
+    const FUEL_PRICE = 50;         // Mkr per år bränsle
+    const START_MONEY = 200;
+
+    // orbit = andel av radien, size = förstorad storlek, period = omloppstid i år (verklig)
+    const bodies = [
+      { name: "Solen",     color: "#ffcf6b", orbit: 0,    size: 30, period: 0 },
+      { name: "Merkurius", color: "#b8aea4", orbit: .17,  size: 6,  period: .241, reward: 45 },
+      { name: "Venus",     color: "#e8c58c", orbit: .245, size: 9,  period: .615, reward: 40 },
+      { name: "Jorden",    color: "#5fa8ff", orbit: .325, size: 10, period: 1,    moon: true },
+      { name: "Mars",      color: "#e0703f", orbit: .4,   size: 7,  period: 1.881, reward: 40 },
+      { name: "Jupiter",   color: "#d9a877", orbit: .54,  size: 24, period: 11.86, reward: 70, bands: true },
+      { name: "Saturnus",  color: "#e9d29a", orbit: .67,  size: 19, period: 29.46, reward: 100, rings: true },
+      { name: "Uranus",    color: "#9fe0e6", orbit: .79,  size: 13, period: 84.0,  reward: 140, thinRing: true },
+      { name: "Neptunus",  color: "#4f73ff", orbit: .9,   size: 12, period: 164.8, reward: 180 }
+    ];
+    const sun = bodies[0], earth = bodies[3];
+    const targets = bodies.filter(b => b.reward);
+    bodies.forEach(b => (b.a0 = Math.random() * Math.PI * 2));
+
+    // ==================================================================
+    // Tid: vi börjar i nutid
+    // ==================================================================
+    const now = new Date();
+    const startOfYear = new Date(now.getFullYear(), 0, 1);
+    let gameYear = now.getFullYear() + (now - startOfYear) / (365.25 * 864e5);
+    let elapsed = 0;   // år sedan start
+
+    // Planetens position (i normaliserade koordinater, solen = 0,0) vid en viss tid
+    function posAt(b, t) {
+      if (!b.orbit) return { x: 0, y: 0 };
+      const a = b.a0 + (Math.PI * 2 * t) / b.period;
+      return { x: Math.cos(a) * b.orbit, y: Math.sin(a) * b.orbit };
+    }
+
+    // ==================================================================
+    // Canvas
+    // ==================================================================
+    const canvas = document.getElementById("sky");
+    const ctx = canvas.getContext("2d");
+    let W, H, cx, cy, R, scale, stars = [], asteroids = [];
+
+    function resize() {
+      const dpr = window.devicePixelRatio || 1;
+      W = innerWidth; H = innerHeight;
+      canvas.width = W * dpr; canvas.height = H * dpr;
+      canvas.style.width = W + "px"; canvas.style.height = H + "px";
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const mobile = W < 800;
+      cx = mobile ? W / 2 : (W - Math.min(360, W * .32) - 64) / 2 + 16;
+      cy = mobile ? H * .36 : H / 2 + 20;
+      R = mobile ? Math.min(W / 2, H * .24) * .9 : Math.min(cx, H / 2 - 30) * .92;
+      scale = Math.max(.45, Math.min(1.2, R / 420));
+      stars = Array.from({ length: Math.floor(W * H / 2600) }, () => ({
+        x: Math.random() * W, y: Math.random() * H,
+        r: Math.random() * 1.2 + .2, t: Math.random() * 6.3, s: Math.random() * .02 + .005
+      }));
+      asteroids = Array.from({ length: 380 }, () => ({
+        a: Math.random() * Math.PI * 2, d: .455 + (Math.random() - .5) * .06,
+        r: Math.random() * 1.1 + .3, o: Math.random() * .5 + .2
+      }));
+    }
+    addEventListener("resize", resize);
+    resize();
+
+    const sx = x => cx + x * R;               // normaliserat → skärm
+    const sy = y => cy + y * R;
+    const radiusN = b => (b.size * scale) / R; // planetens radie i normaliserade enheter
+
+    // ==================================================================
+    // Ritfunktioner (återanvända från solsystemet)
+    // ==================================================================
+    function shade(hex, amt) {
+      const n = parseInt(hex.slice(1), 16);
+      const c = [n >> 16, (n >> 8) & 255, n & 255].map(v => Math.max(0, Math.min(255, Math.round(v + amt))));
+      return `rgb(${c.join(",")})`;
+    }
+
+    function drawBackground(t) {
+      const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(W, H) * .8);
+      g.addColorStop(0, "#14122a"); g.addColorStop(.45, "#0a0a18"); g.addColorStop(1, "#03040a");
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      const n1 = ctx.createRadialGradient(W * .15, H * .85, 0, W * .15, H * .85, W * .5);
+      n1.addColorStop(0, "rgba(120, 60, 160, .12)"); n1.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = n1; ctx.fillRect(0, 0, W, H);
+      for (const s of stars) {
+        ctx.fillStyle = `rgba(255, 250, 235, ${.35 + Math.sin(t * s.s * 60 + s.t) * .3})`;
+        ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    function drawOrbits() {
+      for (const b of bodies) {
+        if (!b.orbit) continue;
+        const active = b === target;
+        ctx.strokeStyle = active ? "rgba(255, 184, 107, .55)" : "rgba(255, 255, 255, .07)";
+        ctx.lineWidth = active ? 1.4 : 1;
+        ctx.setLineDash(active ? [] : [2, 6]);
+        ctx.beginPath(); ctx.arc(cx, cy, b.orbit * R, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.setLineDash([]);
+    }
+
+    function drawAsteroids() {
+      for (const a of asteroids) {
+        const ang = a.a + elapsed * 2 * Math.PI / 4.6;   // bältet går runt på ca 4,6 år
+        ctx.fillStyle = `rgba(200, 185, 165, ${a.o})`;
+        ctx.beginPath(); ctx.arc(cx + Math.cos(ang) * a.d * R, cy + Math.sin(ang) * a.d * R, a.r, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    function drawSun(t) {
+      const s = sun.size * scale, pulse = 1 + Math.sin(t * 1.5) * .03;
+      // Farozon – en svag röd ring visar var raketer brinner upp
+      ctx.strokeStyle = "rgba(255, 100, 60, .18)";
+      ctx.setLineDash([3, 5]);
+      ctx.beginPath(); ctx.arc(cx, cy, s * SUN_DANGER, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+      for (const [mult, alpha] of [[6, .06], [3.6, .12], [2.2, .25]]) {
+        const g = ctx.createRadialGradient(cx, cy, s * .6, cx, cy, s * mult * pulse);
+        g.addColorStop(0, `rgba(255, 190, 90, ${alpha})`); g.addColorStop(1, "rgba(255, 120, 40, 0)");
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, s * mult * pulse, 0, Math.PI * 2); ctx.fill();
+      }
+      const core = ctx.createRadialGradient(cx - s * .25, cy - s * .25, s * .1, cx, cy, s);
+      core.addColorStop(0, "#fffbe8"); core.addColorStop(.45, "#ffd774"); core.addColorStop(1, "#ff9a3c");
+      ctx.fillStyle = core; ctx.beginPath(); ctx.arc(cx, cy, s, 0, Math.PI * 2); ctx.fill();
+    }
+
+    function drawRings(b, x, y, s, ang, back) {
+      const outer = b.rings ? s * 2.2 : s * 1.7, inner = b.rings ? s * 1.35 : s * 1.5;
+      ctx.save(); ctx.translate(x, y); ctx.rotate(ang + .5); ctx.scale(1, .55);
+      ctx.beginPath();
+      if (back) ctx.rect(-outer, -outer, outer * 2, outer); else ctx.rect(-outer, 0, outer * 2, outer);
+      ctx.clip();
+      const steps = b.rings ? [[1, .35], [.93, .6], [.83, .45], [.75, .25]] : [[1, .35]];
+      for (const [f, a] of steps) {
+        ctx.strokeStyle = b.rings ? `rgba(235, 215, 165, ${a})` : `rgba(190, 240, 245, ${a})`;
+        ctx.lineWidth = b.rings ? (outer - inner) / 4 : 1.2;
+        ctx.beginPath(); ctx.arc(0, 0, inner + (outer - inner) * f * .9, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawPlanet(b, t) {
+      const p = posAt(b, elapsed);
+      const x = sx(p.x), y = sy(p.y), s = b.size * scale;
+      const ang = Math.atan2(p.y, p.x);
+      const lx = -Math.cos(ang), ly = -Math.sin(ang);
+      b.sx = x; b.sy = y; b.sr = s;
+
+      if (b.rings || b.thinRing) drawRings(b, x, y, s, ang, true);
+      const glow = ctx.createRadialGradient(x, y, s * .8, x, y, s * 2.2);
+      glow.addColorStop(0, b.color + "40"); glow.addColorStop(1, b.color + "00");
+      ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(x, y, s * 2.2, 0, Math.PI * 2); ctx.fill();
+
+      ctx.save();
+      ctx.beginPath(); ctx.arc(x, y, s, 0, Math.PI * 2); ctx.clip();
+      const body = ctx.createRadialGradient(x + lx * s * .45, y + ly * s * .45, s * .1, x, y, s * 1.15);
+      body.addColorStop(0, shade(b.color, 60)); body.addColorStop(.5, b.color); body.addColorStop(1, shade(b.color, -110));
+      ctx.fillStyle = body; ctx.fillRect(x - s, y - s, s * 2, s * 2);
+      if (b.bands || b.rings) {
+        ctx.globalAlpha = b.bands ? .28 : .14;
+        for (let i = -4; i <= 4; i++) {
+          ctx.fillStyle = i % 2 ? "#7a4a2a" : "#fff1d6";
+          ctx.fillRect(x - s, y + i * s * .22 - s * .06, s * 2, s * .11);
+        }
+        ctx.globalAlpha = 1;
+        if (b.bands) {
+          ctx.fillStyle = "rgba(190, 80, 50, .75)";
+          ctx.beginPath(); ctx.ellipse(x + s * .3, y + s * .35, s * .22, s * .13, 0, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      if (b === earth) {
+        ctx.fillStyle = "rgba(90, 170, 100, .8)";
+        [[-.3, -.2, .35], [.35, .25, .28], [.1, -.55, .18]].forEach(([ox, oy, rr]) => {
+          ctx.beginPath(); ctx.arc(x + ox * s, y + oy * s, rr * s, 0, Math.PI * 2); ctx.fill();
+        });
+      }
+      const night = ctx.createLinearGradient(x + lx * s, y + ly * s, x - lx * s, y - ly * s);
+      night.addColorStop(0, "rgba(0,0,0,0)"); night.addColorStop(.55, "rgba(0,0,0,.05)"); night.addColorStop(1, "rgba(0,0,10,.75)");
+      ctx.fillStyle = night; ctx.fillRect(x - s, y - s, s * 2, s * 2);
+      ctx.restore();
+      if (b.rings || b.thinRing) drawRings(b, x, y, s, ang, false);
+
+      if (b.moon) {
+        const mr = s * 2, ma = elapsed * Math.PI * 2 * 13.4;   // månen: ca 13 varv per år
+        ctx.fillStyle = "#d8d4cc";
+        ctx.beginPath(); ctx.arc(x + Math.cos(ma) * mr, y + Math.sin(ma) * mr, Math.max(1.5, s * .27), 0, Math.PI * 2); ctx.fill();
+      }
+
+      const isTarget = b === target;
+      ctx.font = `${isTarget ? 700 : 400} ${Math.round(11 * Math.max(.9, scale))}px "Space Grotesk", sans-serif`;
+      ctx.textAlign = "center";
+      ctx.fillStyle = isTarget ? "#ffb86b" : b === earth ? "rgba(140, 190, 255, .8)" : "rgba(233,228,216,.55)";
+      ctx.fillText(b.name.toUpperCase(), x, y + s * (b.rings ? 1.9 : 1) + 16);
+
+      if (isTarget) {
+        const rr = s + 8 + Math.sin(t * 3) * 2;
+        ctx.strokeStyle = "rgba(255, 184, 107, .85)"; ctx.lineWidth = 1.3;
+        ctx.setLineDash([4, 5]); ctx.lineDashOffset = -t * 20;
+        ctx.beginPath(); ctx.arc(x, y, rr, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+      }
+    }
+
+    // ==================================================================
+    // Raketen
+    // ==================================================================
+    const SUN_DANGER = 1.3;   // gånger solens radie
+    let rocket = null;
+    let particles = [];
+    let floaters = [];
+
+    function launch() {
+      if (!target || rocket || money < fuelYears * FUEL_PRICE - 1e-9) return;
+      const cost = Math.round(fuelYears * FUEL_PRICE);
+      money -= cost;
+      launches++;
+      const p = posAt(earth, elapsed);
+      // Jordens rörelseriktning (raketen får fart "med sig" i den riktningen)
+      const ea = Math.atan2(p.y, p.x) + Math.PI / 2;
+      const aim = aimPoint({ x: p.x, y: p.y }, target);
+      const dx = aim.x - p.x, dy = aim.y - p.y, d = Math.hypot(dx, dy) || 1;
+      const hx = dx / d + Math.cos(ea) * .7, hy = dy / d + Math.sin(ea) * .7;
+      const off = radiusN(earth) * 1.3;
+      rocket = {
+        x: p.x + Math.cos(ea) * off, y: p.y + Math.sin(ea) * off,
+        heading: Math.atan2(hy, hx),
+        fuel: fuelYears, fuelStart: fuelYears, cost, target, trail: []
+      };
+      updateUI(true);
+      setLog(`Raketen lyfter mot <b>${target.name}</b> med ${fuelYears.toFixed(1)} år bränsle.`);
+    }
+
+    // Var ska raketen sikta? Där planeten kommer att vara när raketen hinner fram.
+    function aimPoint(from, b) {
+      let t = 0, p = posAt(b, elapsed);
+      for (let i = 0; i < 12; i++) {
+        t = Math.hypot(p.x - from.x, p.y - from.y) / ROCKET_SPEED;
+        p = posAt(b, elapsed + t);
+      }
+      return p;
+    }
+
+    function updateRocket(dtY) {
+      if (!rocket) return;
+      const r = rocket;
+      // Sväng mot målet, men bara så snabbt som raketen klarar
+      const aim = aimPoint(r, r.target);
+      const want = Math.atan2(aim.y - r.y, aim.x - r.x);
+      let diff = want - r.heading;
+      diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+      const maxTurn = TURN_RATE * dtY;
+      r.heading += Math.max(-maxTurn, Math.min(maxTurn, diff));
+
+      r.x += Math.cos(r.heading) * ROCKET_SPEED * dtY;
+      r.y += Math.sin(r.heading) * ROCKET_SPEED * dtY;
+      r.fuel -= dtY;
+      r.trail.push({ x: r.x, y: r.y });
+      if (r.trail.length > 140) r.trail.shift();
+
+      // Träff?
+      const tp = posAt(r.target, elapsed);
+      if (Math.hypot(tp.x - r.x, tp.y - r.y) < radiusN(r.target) + .012) return arrive();
+      // För nära solen?
+      if (Math.hypot(r.x, r.y) < radiusN(sun) * SUN_DANGER) return burnUp();
+      // Slut på bränsle?
+      if (r.fuel <= 0) return wasted();
+    }
+
+    function arrive() {
+      const r = rocket, b = r.target;
+      const leftover = Math.max(0, r.fuel);
+      const wastedMkr = Math.round(leftover * FUEL_PRICE);
+      const result = b.reward - r.cost;
+      money += b.reward;
+      const tp = posAt(b, elapsed);
+      explode(r.x, r.y, ["#ffe6a8", "#ffb86b", b.color], 40);
+      addFloater(tp.x, tp.y, [
+        [`Framme vid ${b.name}!`, "#ffe6c4", "title"],
+        [`Belöning +${b.reward} · Bränsle −${r.cost} (slösat ${wastedMkr})`, "rgba(233,228,216,.8)", "small"],
+        [`${result >= 0 ? "+" : "−"}${Math.abs(result)} Mkr`, result >= 0 ? "#7ee0a0" : "#ff7a6b", "big"]
+      ]);
+      setLog(`Framme vid <b>${b.name}</b>. ${leftover.toFixed(1)} år bränsle blev över – ${wastedMkr} Mkr slösat. ` +
+        `Resultat: <span class="${result >= 0 ? "plus" : "minus"}">${result >= 0 ? "+" : "−"}${Math.abs(result)} Mkr</span>`);
+      rocket = null;
+      target = null;           // tillbaka till "Välj planet"
+      updateUI(true);
+    }
+
+    function wasted() {
+      const r = rocket;
+      explode(r.x, r.y, ["#ffffff", "#ffb86b", "#ff7a4a"], 30);
+      addFloater(r.x, r.y, [
+        ["SLÖSAD RAKET", "#ff7a6b", "title"],
+        [`−${r.cost} Mkr`, "#ff7a6b", "big"]
+      ]);
+      setLog(`Bränslet tog slut på väg mot <b>${r.target.name}</b>. <span class="minus">−${r.cost} Mkr</span>`);
+      rocket = null;
+      updateUI(true);
+    }
+
+    function burnUp() {
+      const r = rocket;
+      explode(r.x, r.y, ["#fff3c0", "#ffb03a", "#ff5a2a"], 50);
+      addFloater(r.x, r.y, [
+        ["UPPBRÄND AV SOLEN", "#ff9a5a", "title"],
+        [`−${r.cost} Mkr`, "#ff7a6b", "big"]
+      ]);
+      setLog(`Raketen kom för nära solen och brann upp. <span class="minus">−${r.cost} Mkr</span>`);
+      rocket = null;
+      updateUI(true);
+    }
+
+    function explode(x, y, colors, n) {
+      for (let i = 0; i < n; i++) {
+        const a = Math.random() * Math.PI * 2, v = Math.random() * .25 + .05;
+        particles.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, color: colors[i % colors.length] });
+      }
+    }
+
+    function addFloater(x, y, lines) { floaters.push({ x, y, lines, life: 4.5 }); }
+
+    function drawRocket(t) {
+      if (!rocket) return;
+      const r = rocket;
+      // Glödande spår
+      for (let i = 1; i < r.trail.length; i++) {
+        const a = i / r.trail.length;
+        ctx.strokeStyle = `rgba(255, 170, 90, ${a * .55})`;
+        ctx.lineWidth = a * 2.4;
+        ctx.beginPath();
+        ctx.moveTo(sx(r.trail[i - 1].x), sy(r.trail[i - 1].y));
+        ctx.lineTo(sx(r.trail[i].x), sy(r.trail[i].y));
+        ctx.stroke();
+      }
+      const x = sx(r.x), y = sy(r.y), k = Math.max(.8, scale);
+      ctx.save(); ctx.translate(x, y); ctx.rotate(r.heading);
+      // Flamma
+      const fl = 8 + Math.random() * 6;
+      const flame = ctx.createLinearGradient(-6 * k, 0, (-6 - fl) * k, 0);
+      flame.addColorStop(0, "rgba(255, 240, 180, .95)"); flame.addColorStop(1, "rgba(255, 90, 30, 0)");
+      ctx.fillStyle = flame;
+      ctx.beginPath(); ctx.moveTo(-5 * k, -3 * k); ctx.lineTo((-6 - fl) * k, 0); ctx.lineTo(-5 * k, 3 * k); ctx.fill();
+      // Kropp
+      ctx.fillStyle = "#f2efe8";
+      ctx.beginPath();
+      ctx.moveTo(9 * k, 0); ctx.quadraticCurveTo(4 * k, -4 * k, -5 * k, -3.5 * k);
+      ctx.lineTo(-5 * k, 3.5 * k); ctx.quadraticCurveTo(4 * k, 4 * k, 9 * k, 0); ctx.fill();
+      ctx.fillStyle = "#ff7a4a";
+      ctx.beginPath(); ctx.moveTo(-5 * k, -3.5 * k); ctx.lineTo(-8 * k, -6.5 * k); ctx.lineTo(-2 * k, -3.5 * k); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-5 * k, 3.5 * k); ctx.lineTo(-8 * k, 6.5 * k); ctx.lineTo(-2 * k, 3.5 * k); ctx.fill();
+      ctx.fillStyle = "#5fa8ff";
+      ctx.beginPath(); ctx.arc(2.5 * k, 0, 1.4 * k, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+
+      // Bränslemätare under raketen
+      const w = 34, f = Math.max(0, r.fuel / r.fuelStart);
+      ctx.fillStyle = "rgba(255,255,255,.12)"; ctx.fillRect(x - w / 2, y + 14, w, 3);
+      ctx.fillStyle = f > .25 ? "#ffb86b" : "#ff7a6b"; ctx.fillRect(x - w / 2, y + 14, w * f, 3);
+      ctx.font = `600 10px "Space Grotesk", sans-serif`; ctx.textAlign = "center";
+      ctx.fillStyle = "rgba(233,228,216,.75)";
+      ctx.fillText(`${Math.max(0, r.fuel).toFixed(1)} år`, x, y + 28);
+    }
+
+    function updateEffects(dt) {
+      for (const p of particles) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= .97; p.vy *= .97; p.life -= dt * .9; }
+      particles = particles.filter(p => p.life > 0);
+      for (const f of floaters) f.life -= dt;
+      floaters = floaters.filter(f => f.life > 0);
+    }
+
+    function drawEffects() {
+      for (const p of particles) {
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.fillStyle = p.color;
+        ctx.beginPath(); ctx.arc(sx(p.x), sy(p.y), 1.2 + p.life * 1.8, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      for (const f of floaters) {
+        const age = 4.5 - f.life;
+        const alpha = Math.min(1, f.life / .8, age / .25);
+        const rise = age * 6;
+        let x = sx(f.x), y = sy(f.y) - 30 - rise;
+        x = Math.max(150, Math.min(W - 150, x));
+        y = Math.max(60, Math.min(H - 80, y));
+        ctx.globalAlpha = alpha; ctx.textAlign = "center";
+        let yy = y;
+        for (const [text, color, kind] of f.lines) {
+          ctx.font = kind === "title" ? `italic 700 ${Math.round(26 * Math.max(.8, scale))}px "Cormorant Garamond", serif`
+                   : kind === "big"   ? `700 ${Math.round(20 * Math.max(.8, scale))}px "Space Grotesk", sans-serif`
+                   :                    `400 12px "Space Grotesk", sans-serif`;
+          ctx.shadowColor = "rgba(0,0,0,.8)"; ctx.shadowBlur = 8;
+          ctx.fillStyle = color;
+          ctx.fillText(text, x, yy);
+          yy += kind === "title" ? 22 : kind === "big" ? 24 : 18;
+        }
+        ctx.shadowBlur = 0; ctx.globalAlpha = 1;
+      }
+    }
+
+    // ==================================================================
+    // Gränssnitt
+    // ==================================================================
+    let target = null, money = START_MONEY, launches = 0, fuelYears = .5;
+    const $ = id => document.getElementById(id);
+
+    const chipsBox = $("chips");
+    targets.forEach(b => {
+      const btn = document.createElement("button");
+      btn.textContent = b.name;
+      btn.onclick = () => selectTarget(b);
+      b.chip = btn;
+      chipsBox.appendChild(btn);
+    });
+
+    function selectTarget(b) {
+      if (rocket || !b.reward) return;
+      target = b;
+      updateUI();
+    }
+
+    $("fuelSlider").oninput = e => { fuelYears = +e.target.value; updateUI(); };
+    $("launch").onclick = launch;
+    $("restart").onclick = () => {
+      money = START_MONEY; launches = 0; target = null; rocket = null;
+      $("over").classList.add("hidden");
+      setLog("Ny budget, nya chanser. Välj en planet!");
+      updateUI(true);
+    };
+
+    function setLog(html) { $("log").innerHTML = html; }
+
+    let lastMoney = money;
+    function updateUI(bump) {
+      // Mål
+      $("target").innerHTML = target
+        ? `<span class="pre">Raketmål:</span> <span style="white-space:nowrap"><span class="dot" style="background:${target.color};color:${target.color}"></span>${target.name}</span>`
+        : "Välj planet";
+      targets.forEach(b => {
+        b.chip.classList.toggle("on", b === target);
+        b.chip.disabled = !!rocket;
+      });
+      $("reward").textContent = target ? `${target.reward} Mkr` : "–";
+
+      // Bränsle – kan inte köpa mer än kassan räcker till
+      const maxAfford = Math.floor((money / FUEL_PRICE) * 10 + 1e-9) / 10;
+      if (!rocket && fuelYears > maxAfford && maxAfford >= .1) {
+        fuelYears = maxAfford; $("fuelSlider").value = fuelYears;
+      }
+      $("fuel").textContent = `${fuelYears.toFixed(1)} år`;
+      $("cost").textContent = `· ${Math.round(fuelYears * FUEL_PRICE)} Mkr`;
+      $("fuelSlider").disabled = !!rocket;
+      $("launch").disabled = !target || !!rocket || fuelYears * FUEL_PRICE > money + 1e-9;
+      $("launch").textContent = rocket ? "Raketen är på väg…" : "Skjut upp 🚀";
+
+      // Kassa och räknare
+      const m = $("money");
+      m.textContent = `${money} Mkr`;
+      m.classList.toggle("low", money < 50);
+      if (bump && money !== lastMoney) { m.classList.remove("bump"); void m.offsetWidth; m.classList.add("bump"); }
+      lastMoney = money;
+      $("launches").textContent = launches;
+
+      // Konkurs: ingen raket i luften och inte råd med minsta bränslemängd
+      if (!rocket && money < .1 * FUEL_PRICE) {
+        $("overText").textContent =
+          `Kassan tog slut år ${Math.floor(gameYear + elapsed)} efter ${launches} uppskjutningar.`;
+        setTimeout(() => $("over").classList.remove("hidden"), 1800);
+      }
+    }
+    updateUI();
+
+    // Klicka på planeter direkt i rymden
+    function hit(mx, my) {
+      return targets.find(b => b.sx !== undefined && Math.hypot(mx - b.sx, my - b.sy) < b.sr + 12);
+    }
+    canvas.addEventListener("mousemove", e => {
+      canvas.style.cursor = !rocket && hit(e.clientX, e.clientY) ? "pointer" : "default";
+    });
+    canvas.addEventListener("click", e => { const b = hit(e.clientX, e.clientY); if (b) selectTarget(b); });
+
+    // ==================================================================
+    // Huvudloop
+    // ==================================================================
+    let last = performance.now(), clock = 0, shownYear = null;
+    function frame(nowMs) {
+      const dt = Math.min(.05, (nowMs - last) / 1000);
+      last = nowMs;
+      clock += dt;
+      const dtY = dt / SECONDS_PER_YEAR;
+      elapsed += dtY;
+
+      const yr = Math.floor(gameYear + elapsed);
+      if (yr !== shownYear) {
+        shownYear = yr;
+        const el = $("year");
+        el.textContent = yr;
+        el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump");
+      }
+
+      updateRocket(dtY);
+      updateEffects(dt);
+
+      drawBackground(clock);
+      drawOrbits();
+      drawAsteroids();
+      drawSun(clock);
+      for (const b of bodies.slice(1)) drawPlanet(b, clock);
+      drawRocket(clock);
+      drawEffects();
+
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>
