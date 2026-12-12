@@ -65,6 +65,11 @@
       cursor: pointer;
     }
     .chips button:hover:not(:disabled) { border-color: var(--accent); }
+    .chips button .check { display: none; color: var(--good); font-weight: 700; margin-left: .25rem; }
+    .chips button.visited .check { display: inline; }
+    .chips button.visited { border-color: rgba(126, 224, 160, .5); }
+    .chips button.on .check { color: #1d6b3a; }
+    .kicker .progress { float: right; margin-left: .6rem; letter-spacing: .1em; color: var(--good); font-weight: 700; }
     .chips button.on { background: var(--accent); color: #1a1208; border-color: var(--accent); font-weight: 600; }
     .chips button:disabled { opacity: .4; cursor: default; }
 
@@ -174,7 +179,7 @@
   </div>
 
   <aside class="panel">
-    <div class="kicker">Uppdrag</div>
+    <div class="kicker">Uppdrag: besök alla planeter <span class="progress" id="progress">0 / 7</span></div>
     <div class="target" id="target">Välj planet</div>
     <div class="chips" id="chips"></div>
 
@@ -421,7 +426,19 @@
       ctx.fillStyle = isTarget ? "#ffb86b" : b === earth ? "rgba(140, 190, 255, .8)" : "rgba(233,228,216,.55)";
       // De inre planeterna ligger tätt – deras namn visas bara när de är valda eller under musen
       const crowded = b.inner || b === earth;
-      if (!crowded || isTarget || b === hovered) ctx.fillText(b.name.toUpperCase(), x, y + s * (b.rings ? 1.9 : 1) + 16);
+      const labelY = y + s * (b.rings ? 1.9 : 1) + 16;
+      if (!crowded || isTarget || b === hovered) {
+        ctx.fillText(b.name.toUpperCase(), x, labelY);
+        if (visited.has(b)) {   // grön bock efter namnet på besökta planeter
+          const w = ctx.measureText(b.name.toUpperCase()).width;
+          ctx.fillStyle = "#7ee0a0"; ctx.textAlign = "left";
+          ctx.fillText(" ✓", x + w / 2, labelY);
+          ctx.textAlign = "center";
+        }
+      } else if (visited.has(b)) {   // tätt liggande planeter: bara en liten bock
+        ctx.fillStyle = "#7ee0a0";
+        ctx.fillText("✓", x + s + 6, y - s - 2);
+      }
 
       if (isTarget) {
         const rr = s + 8 + Math.sin(t * 3) * 2;
@@ -575,6 +592,16 @@
         `Resultat: <span class="${result >= 0 ? "plus" : "minus"}">${result >= 0 ? "+" : "−"}${Math.abs(result)} Mkr</span>`);
       rocket = null;
       target = null;           // tillbaka till "Välj planet"
+      if (!visited.has(b)) {
+        visited.add(b);
+        if (visited.size === targets.length) {
+          setTimeout(() => addFloater(0, -.15, [
+            ["Alla planeter besökta!", "#7ee0a0", "title"],
+            [`År ${Math.floor(gameYear + elapsed * TIME_SCALE)} · ${launches} uppskjutningar · kassa ${money} Mkr`, "rgba(233,228,216,.85)", "small"]
+          ]), 1500);
+          $("log").innerHTML += `<br>🏆 <b>Uppdraget klart!</b> Du har besökt alla sju planeter. Fortsätt gärna och tjäna pengar.`;
+        }
+      }
       updateUI(true);
     }
 
@@ -711,13 +738,14 @@
     // Gränssnitt
     // ==================================================================
     let hovered = null;
+    const visited = new Set();   // planeter man har nått
     let target = null, money = START_MONEY, launches = 0, fuelYears = 3;
     const $ = id => document.getElementById(id);
 
     const chipsBox = $("chips");
     targets.forEach(b => {
       const btn = document.createElement("button");
-      btn.textContent = b.name;
+      btn.innerHTML = `${b.name}<span class="check">✓</span>`;
       btn.onclick = () => selectTarget(b);
       b.chip = btn;
       chipsBox.appendChild(btn);
@@ -732,7 +760,7 @@
     $("fuelSlider").oninput = e => { fuelYears = +e.target.value; updateUI(); };
     $("launch").onclick = launch;
     $("restart").onclick = () => {
-      money = START_MONEY; launches = 0; target = null; rocket = null;
+      money = START_MONEY; launches = 0; target = null; rocket = null; visited.clear();
       $("over").classList.add("hidden");
       setLog("Ny budget, nya chanser. Välj en planet!");
       updateUI(true);
@@ -748,8 +776,10 @@
         : "Välj planet";
       targets.forEach(b => {
         b.chip.classList.toggle("on", b === target);
+        b.chip.classList.toggle("visited", visited.has(b));
         b.chip.disabled = !!rocket;
       });
+      $("progress").textContent = `${visited.size} / ${targets.length}`;
       $("reward").textContent = target ? `${rewardOf(target)} Mkr` : "–";
 
       // Bränsle – kan inte köpa mer än kassan räcker till
