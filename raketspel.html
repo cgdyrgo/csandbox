@@ -171,7 +171,7 @@
     <h1>Raket<em>uppdraget</em></h1>
     <div class="stats">
       <div class="stat"><div class="label">År</div><div class="value" id="year">2026</div></div>
-      <div class="stat"><div class="label">Kassa</div><div class="value money" id="money">150 Mkr</div></div>
+      <div class="stat"><div class="label">Kassa</div><div class="value money" id="money">75 Mkr</div></div>
       <div class="stat"><div class="label">Uppskjutningar</div><div class="value" id="launches">0</div></div>
     </div>
   </div>
@@ -220,7 +220,7 @@
     let INNER_MULT = .6;         // belöningsmultipel för Merkurius–Mars
     let OUTER_MULT = 1;          // belöningsmultipel för Jupiter–Neptunus
     let PRICE_MULT = 1.9;         // prismultipel för bränsle
-    let START_MONEY = 150;
+    let START_MONEY = 75; 
 
     // orbit = andel av radien, size = förstorad storlek, period = omloppstid i år (verklig)
     // Avstånd i AU → andel av radien R
@@ -868,7 +868,7 @@
         ["Prismultipel bränsle", () => PRICE_MULT, v => PRICE_MULT = v, .1, 5, .1],
         ["Belöning inre planeter ×", () => INNER_MULT, v => INNER_MULT = v, .1, 5, .1],
         ["Belöning yttre planeter ×", () => OUTER_MULT, v => OUTER_MULT = v, .1, 5, .1],
-        ["Startkassa (Mkr)", () => START_MONEY, v => START_MONEY = v, 50, 2000, 50]
+        ["Startkassa (Mkr)", () => START_MONEY, v => START_MONEY = v, 25, 2000, 25]
       ]],
       ["Tid", [
         ["Sekunder per jordår", () => SECONDS_PER_YEAR, v => SECONDS_PER_YEAR = v, 2, 40, 1],
