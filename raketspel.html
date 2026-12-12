@@ -67,9 +67,7 @@
     .chips button:hover:not(:disabled) { border-color: var(--accent); }
     .chips button .check { display: none; color: var(--good); font-weight: 700; margin-left: .25rem; }
     .chips button.visited .check { display: inline; }
-    .chips button.visited { border-color: rgba(126, 224, 160, .5); }
     .chips button.on .check { color: #1d6b3a; }
-    .kicker .progress { float: right; margin-left: .6rem; letter-spacing: .1em; color: var(--good); font-weight: 700; }
     .chips button.on { background: var(--accent); color: #1a1208; border-color: var(--accent); font-weight: 600; }
     .chips button:disabled { opacity: .4; cursor: default; }
 
@@ -173,13 +171,13 @@
     <h1>Raket<em>uppdraget</em></h1>
     <div class="stats">
       <div class="stat"><div class="label">År</div><div class="value" id="year">2026</div></div>
-      <div class="stat"><div class="label">Kassa</div><div class="value money" id="money">100 Mkr</div></div>
+      <div class="stat"><div class="label">Kassa</div><div class="value money" id="money">150 Mkr</div></div>
       <div class="stat"><div class="label">Uppskjutningar</div><div class="value" id="launches">0</div></div>
     </div>
   </div>
 
   <aside class="panel">
-    <div class="kicker">Uppdrag: besök alla planeter <span class="progress" id="progress">0 / 7</span></div>
+    <div class="kicker">Uppdrag: besök alla planeter</div>
     <div class="target" id="target">Välj planet</div>
     <div class="chips" id="chips"></div>
 
@@ -222,7 +220,7 @@
     let INNER_MULT = .6;         // belöningsmultipel för Merkurius–Mars
     let OUTER_MULT = 1;          // belöningsmultipel för Jupiter–Neptunus
     let PRICE_MULT = 1.9;         // prismultipel för bränsle
-    let START_MONEY = 100;
+    let START_MONEY = 150;
 
     // orbit = andel av radien, size = förstorad storlek, period = omloppstid i år (verklig)
     // Avstånd i AU → andel av radien R
@@ -232,7 +230,7 @@
     const bodies = [
       // Banornas storlek: riktiga avstånd (AU), hoptryckta logaritmiskt så att allt får plats
       { name: "Solen",     color: "#ffcf6b", orbit: 0,           size: 18, period: 0 },
-      { name: "Merkurius", color: "#b8aea4", orbit: orbitOf(.387), size: 4.5, period: .241, reward: 140, inner: true },
+      { name: "Merkurius", color: "#b8aea4", orbit: orbitOf(.387), size: 4.5, period: .241, reward: 200, inner: true },
       { name: "Venus",     color: "#e8c58c", orbit: orbitOf(.723), size: 7,  period: .615, reward: 60, inner: true },
       { name: "Jorden",    color: "#5fa8ff", orbit: orbitOf(1),    size: 7.5, period: 1,   moon: true },
       { name: "Mars",      color: "#e0703f", orbit: orbitOf(1.524), size: 6, period: 1.881, reward: 100, inner: true },
@@ -427,18 +425,7 @@
       // De inre planeterna ligger tätt – deras namn visas bara när de är valda eller under musen
       const crowded = b.inner || b === earth;
       const labelY = y + s * (b.rings ? 1.9 : 1) + 16;
-      if (!crowded || isTarget || b === hovered) {
-        ctx.fillText(b.name.toUpperCase(), x, labelY);
-        if (visited.has(b)) {   // grön bock efter namnet på besökta planeter
-          const w = ctx.measureText(b.name.toUpperCase()).width;
-          ctx.fillStyle = "#7ee0a0"; ctx.textAlign = "left";
-          ctx.fillText(" ✓", x + w / 2, labelY);
-          ctx.textAlign = "center";
-        }
-      } else if (visited.has(b)) {   // tätt liggande planeter: bara en liten bock
-        ctx.fillStyle = "#7ee0a0";
-        ctx.fillText("✓", x + s + 6, y - s - 2);
-      }
+      if (!crowded || isTarget || b === hovered) ctx.fillText(b.name.toUpperCase(), x, labelY);
 
       if (isTarget) {
         const rr = s + 8 + Math.sin(t * 3) * 2;
@@ -779,7 +766,6 @@
         b.chip.classList.toggle("visited", visited.has(b));
         b.chip.disabled = !!rocket;
       });
-      $("progress").textContent = `${visited.size} / ${targets.length}`;
       $("reward").textContent = target ? `${rewardOf(target)} Mkr` : "–";
 
       // Bränsle – kan inte köpa mer än kassan räcker till
