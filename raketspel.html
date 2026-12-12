@@ -220,15 +220,17 @@
     let START_MONEY = 100;
 
     // orbit = andel av radien, size = förstorad storlek, period = omloppstid i år (verklig)
-    // Avstånd i AU → andel av skärmens radie (Neptunus hamnar på 0,9)
-    const orbitOf = au => .9 * Math.sqrt(au / 30.07);
+    // Avstånd i AU → andel av radien R
+    // Logaritmisk skala: riktig ordning, de inre planeterna får mer plats
+    // och de yttre trycks ihop. Neptunus hamnar på 0,9.
+    const orbitOf = au => .9 * Math.log(1 + au / .5) / Math.log(1 + 30.07 / .5);
     const bodies = [
-      // Banornas storlek: riktiga avstånd (AU), hoptryckta med roten ur så att allt får plats
+      // Banornas storlek: riktiga avstånd (AU), hoptryckta logaritmiskt så att allt får plats
       { name: "Solen",     color: "#ffcf6b", orbit: 0,           size: 18, period: 0 },
-      { name: "Merkurius", color: "#b8aea4", orbit: orbitOf(.387), size: 4,  period: .241, reward: 140, inner: true },
-      { name: "Venus",     color: "#e8c58c", orbit: orbitOf(.723), size: 6,  period: .615, reward: 60, inner: true },
-      { name: "Jorden",    color: "#5fa8ff", orbit: orbitOf(1),    size: 6.5, period: 1,   moon: true },
-      { name: "Mars",      color: "#e0703f", orbit: orbitOf(1.524), size: 5, period: 1.881, reward: 100, inner: true },
+      { name: "Merkurius", color: "#b8aea4", orbit: orbitOf(.387), size: 4.5, period: .241, reward: 140, inner: true },
+      { name: "Venus",     color: "#e8c58c", orbit: orbitOf(.723), size: 7,  period: .615, reward: 60, inner: true },
+      { name: "Jorden",    color: "#5fa8ff", orbit: orbitOf(1),    size: 7.5, period: 1,   moon: true },
+      { name: "Mars",      color: "#e0703f", orbit: orbitOf(1.524), size: 6, period: 1.881, reward: 100, inner: true },
       { name: "Jupiter",   color: "#d9a877", orbit: orbitOf(5.203), size: 22, period: 11.86, reward: 200, bands: true },
       { name: "Saturnus",  color: "#e9d29a", orbit: orbitOf(9.537), size: 18, period: 29.46, reward: 300, rings: true },
       { name: "Uranus",    color: "#9fe0e6", orbit: orbitOf(19.19), size: 13, period: 84.0,  reward: 400, thinRing: true },
@@ -262,7 +264,6 @@
     const ctx = canvas.getContext("2d");
     let W, H, cx, cy, R, scale, stars = [], asteroids = [];
 
-    const ZOOM = 1.2;   // inzoomning: 1 = hela solsystemet syns, större = närmare
     function resize() {
       const dpr = window.devicePixelRatio || 1;
       W = innerWidth; H = innerHeight;
@@ -272,8 +273,10 @@
       const mobile = W < 800;
       const leftW = !mobile && window.paramsOpen ? 300 : 0;
       cx = mobile ? W / 2 : leftW + (W - leftW - Math.min(360, W * .32) - 64) / 2 + 16;
-      cy = mobile ? H * .36 : H / 2 + 20;
-      R = (mobile ? Math.min(W / 2, H * .24) * .9 : Math.min(cx - leftW, H / 2 - 30) * .92) * ZOOM;
+      cy = mobile ? H * .36 : H / 2;
+      // Neptunus bana (0,9 · R) ska nå precis ut till skärmkanten
+      const edge = mobile ? Math.min(W / 2, H * .34) : Math.min(cx - leftW, H / 2);
+      R = (edge - 14) / .9;
       scale = Math.max(.45, Math.min(1.2, R / 420));
       stars = Array.from({ length: Math.floor(W * H / 2600) }, () => ({
         x: Math.random() * W, y: Math.random() * H,
@@ -828,7 +831,7 @@
   <div class="params" id="params"></div>
   <button class="ptoggle" id="ptoggle">⚙ Visa parametrar</button>
   <script>
-    window.paramsOpen = true;
+    window.paramsOpen = false;   // panelen är dold från start – knappen nere till vänster visar den
     const pBox = document.getElementById("params");
 
     // Byt omloppstid utan att planeten hoppar till ett annat ställe
@@ -913,7 +916,7 @@
     }
     document.getElementById("pHide").onclick = () => setOpen(false);
     toggle.onclick = () => setOpen(true);
-    setOpen(true);
+    setOpen(false);
   </script>
 </body>
 </html>
