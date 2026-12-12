@@ -216,20 +216,23 @@
     let START_MONEY = 100;
 
     // orbit = andel av radien, size = förstorad storlek, period = omloppstid i år (verklig)
+    // Avstånd i AU → andel av skärmens radie (Neptunus hamnar på 0,9)
+    const orbitOf = au => .9 * Math.sqrt(au / 30.07);
     const bodies = [
-      { name: "Solen",     color: "#ffcf6b", orbit: 0,    size: 30, period: 0 },
-      { name: "Merkurius", color: "#b8aea4", orbit: .17,  size: 6,  period: .241, reward: 140 },
-      { name: "Venus",     color: "#e8c58c", orbit: .245, size: 9,  period: .615, reward: 60 },
-      { name: "Jorden",    color: "#5fa8ff", orbit: .325, size: 10, period: 1,    moon: true },
-      { name: "Mars",      color: "#e0703f", orbit: .4,   size: 7,  period: 1.881, reward: 100 },
-      { name: "Jupiter",   color: "#d9a877", orbit: .54,  size: 24, period: 11.86, reward: 200, bands: true },
-      { name: "Saturnus",  color: "#e9d29a", orbit: .67,  size: 19, period: 29.46, reward: 300, rings: true },
-      { name: "Uranus",    color: "#9fe0e6", orbit: .79,  size: 13, period: 84.0,  reward: 400, thinRing: true },
-      { name: "Neptunus",  color: "#4f73ff", orbit: .9,   size: 12, period: 164.8, reward: 500 }
+      // Banornas storlek: riktiga avstånd (AU), hoptryckta med roten ur så att allt får plats
+      { name: "Solen",     color: "#ffcf6b", orbit: 0,           size: 18, period: 0 },
+      { name: "Merkurius", color: "#b8aea4", orbit: orbitOf(.387), size: 4,  period: .241, reward: 140, inner: true },
+      { name: "Venus",     color: "#e8c58c", orbit: orbitOf(.723), size: 6,  period: .615, reward: 60, inner: true },
+      { name: "Jorden",    color: "#5fa8ff", orbit: orbitOf(1),    size: 6.5, period: 1,   moon: true },
+      { name: "Mars",      color: "#e0703f", orbit: orbitOf(1.524), size: 5, period: 1.881, reward: 100, inner: true },
+      { name: "Jupiter",   color: "#d9a877", orbit: orbitOf(5.203), size: 22, period: 11.86, reward: 200, bands: true },
+      { name: "Saturnus",  color: "#e9d29a", orbit: orbitOf(9.537), size: 18, period: 29.46, reward: 300, rings: true },
+      { name: "Uranus",    color: "#9fe0e6", orbit: orbitOf(19.19), size: 13, period: 84.0,  reward: 400, thinRing: true },
+      { name: "Neptunus",  color: "#4f73ff", orbit: orbitOf(30.07), size: 12, period: 164.8, reward: 500 }
     ];
     const sun = bodies[0], earth = bodies[3];
     const targets = bodies.filter(b => b.reward);
-    const rewardOf = b => Math.round(b.reward * (b.orbit < .45 ? INNER_MULT : OUTER_MULT));
+    const rewardOf = b => Math.round(b.reward * (b.inner ? INNER_MULT : OUTER_MULT));
     const fuelPrice = () => FUEL_PRICE * PRICE_MULT;
     bodies.forEach(b => (b.a0 = Math.random() * Math.PI * 2));
 
@@ -272,7 +275,7 @@
         r: Math.random() * 1.2 + .2, t: Math.random() * 6.3, s: Math.random() * .02 + .005
       }));
       asteroids = Array.from({ length: 380 }, () => ({
-        a: Math.random() * Math.PI * 2, d: .455 + (Math.random() - .5) * .06,
+        a: Math.random() * Math.PI * 2, d: orbitOf(2.2 + Math.random() * 1.1),
         r: Math.random() * 1.1 + .3, o: Math.random() * .5 + .2
       }));
     }
@@ -408,7 +411,9 @@
       ctx.font = `${isTarget ? 700 : 400} ${Math.round(11 * Math.max(.9, scale))}px "Space Grotesk", sans-serif`;
       ctx.textAlign = "center";
       ctx.fillStyle = isTarget ? "#ffb86b" : b === earth ? "rgba(140, 190, 255, .8)" : "rgba(233,228,216,.55)";
-      ctx.fillText(b.name.toUpperCase(), x, y + s * (b.rings ? 1.9 : 1) + 16);
+      // De inre planeterna ligger tätt – deras namn visas bara när de är valda eller under musen
+      const crowded = b.inner || b === earth;
+      if (!crowded || isTarget || b === hovered) ctx.fillText(b.name.toUpperCase(), x, y + s * (b.rings ? 1.9 : 1) + 16);
 
       if (isTarget) {
         const rr = s + 8 + Math.sin(t * 3) * 2;
@@ -697,6 +702,7 @@
     // ==================================================================
     // Gränssnitt
     // ==================================================================
+    let hovered = null;
     let target = null, money = START_MONEY, launches = 0, fuelYears = .5;
     const $ = id => document.getElementById(id);
 
@@ -771,6 +777,8 @@
       return targets.find(b => b.sx !== undefined && Math.hypot(mx - b.sx, my - b.sy) < b.sr + 12);
     }
     canvas.addEventListener("mousemove", e => {
+      hovered = hit(e.clientX, e.clientY) || null;
+      if (!hovered && Math.hypot(e.clientX - earth.sx, e.clientY - earth.sy) < earth.sr + 10) hovered = earth;
       canvas.style.cursor = !rocket && hit(e.clientX, e.clientY) ? "pointer" : "default";
     });
     canvas.addEventListener("click", e => { const b = hit(e.clientX, e.clientY); if (b) selectTarget(b); });
