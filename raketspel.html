@@ -434,7 +434,7 @@
       launches++;
       const p = posAt(earth, elapsed);
       const start = { x: p.x, y: p.y };
-      const heading = aimHeading(start, target);
+      const heading = Math.atan2(start.y, start.x) + aimHeading(start, target);
       const off = radiusN(earth) * 1.3;
       start.x += Math.cos(heading) * off;
       start.y += Math.sin(heading) * off;
@@ -451,11 +451,9 @@
     // på samma avstånd från solen som en planet snurrar den lika fort som
     // planeten. Mellan banorna blandas hastigheterna mjukt.
     // ------------------------------------------------------------------
-    // Hur mycket av rotationen raketen följer med i (1 = helt). Nära solen följer
-    // den med helt, så att den hänger med snabba Merkurius; från jordens bana och
-    // utåt bara till 60 %, så att den lätt når Mars när jorden just passerat.
+    // Hur mycket av rotationen raketen följer med i (1 = helt, 0 = inte alls).
     let DRIFT = .6;
-    const driftFactor = r => r >= .325 ? DRIFT : DRIFT + (1 - DRIFT) * Math.min(1, (.325 - r) / (.325 - .17));
+    const driftFactor = r => DRIFT;
     const orbiters = bodies.filter(b => b.orbit).sort((a, b) => a.orbit - b.orbit);
     function omegaAt(r) {
       const w = b => Math.PI * 2 / b.period;
@@ -487,15 +485,17 @@
       const reach = radiusN(b) + .012;
       let best = null, bestT = Infinity, closest = null, closestD = Infinity;
       for (let i = 0; i < PLAN_DIRS; i++) {
+        // h = riktning i förhållande till solen (0 = rakt utåt, π = rakt inåt)
         const h = (i / PLAN_DIRS) * Math.PI * 2;
-        const hx = Math.cos(h) * ROCKET_SPEED, hy = Math.sin(h) * ROCKET_SPEED;
         let x = from.x, y = from.y;
         const p0 = posAt(b, elapsed);
         let rx = p0.x - x, ry = p0.y - y;          // planeten sett från raketen
         for (let t = PLAN_STEP; t < Math.min(PLAN_HORIZON, bestT); t += PLAN_STEP) {
           const w = omegaAt(Math.hypot(x, y)) * driftFactor(Math.hypot(x, y));
-          x += (hx - y * w) * PLAN_STEP;
-          y += (hy + x * w) * PLAN_STEP;
+          const wh = Math.atan2(y, x) + h;
+          const nx0 = x + (Math.cos(wh) * ROCKET_SPEED - y * w) * PLAN_STEP;
+          y += (Math.sin(wh) * ROCKET_SPEED + x * w) * PLAN_STEP;
+          x = nx0;
           const p = posAt(b, elapsed + t);
           const nx = p.x - x, ny = p.y - y;
           // Närmaste avstånd under hela steget (så att snabba planeter inte "hoppar förbi")
@@ -516,7 +516,7 @@
       // Sväng mot målet, men bara så snabbt som raketen klarar
       r.replan = (r.replan ?? 0) - dtY;
       if (r.replan <= 0) { r.want = aimHeading(r, r.target); r.replan = .01; }
-      const want = r.want;
+      const want = Math.atan2(r.y, r.x) + r.want;
       let diff = want - r.heading;
       diff = Math.atan2(Math.sin(diff), Math.cos(diff));
       const maxTurn = TURN_RATE * dtY;
