@@ -60,13 +60,6 @@
     .speed button.on { color: #1a1208; }
     .speed button:focus { outline: none; }
     @media (max-width: 800px) { .speed { margin-top: .5rem; } .speed button, .speed .thumb { width: 36px; } }
-    /* Tillfällig testslider: bränslevikt */
-    .weight { margin-top: .9rem; pointer-events: auto; width: 230px; }
-    .weight .label { font-size: .65rem; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); margin-bottom: .35rem; display: flex; justify-content: space-between; }
-    .weight .label b { color: var(--ink); letter-spacing: 0; font-size: .8rem; }
-    .weight input { width: 100%; accent-color: #ff9a5a; }
-    .weight input:focus { outline: none; }
-    .weight .note { font-size: .72rem; color: var(--muted); margin-top: .2rem; }
     @keyframes bump { 40% { transform: scale(1.15); } }
 
     /* ---------- Panel till höger ---------- */
@@ -125,8 +118,6 @@
     .log .plus { color: var(--good); }
     .log .minus { color: var(--bad); }
 
-    .foot { position: fixed; left: 2rem; bottom: 1.4rem; font-size: .75rem; color: var(--muted); }
-    .foot a { color: var(--muted); }
 
     /* ---------- Konkurs ---------- */
     .over {
@@ -157,7 +148,6 @@
       input[type=range] { margin: .1rem 0 .6rem; }
       .launch { padding: .75rem; }
       .log { font-size: .95rem; margin-top: .6rem; padding-top: .5rem; min-height: 0; }
-      .foot { display: none; }
     }
 
   </style>
@@ -177,11 +167,6 @@
       <div class="label">Tidshastighet</div>
       <div class="seg" id="speedSeg"><span class="thumb" id="speedThumb"></span></div>
     </div>
-    <div class="weight">
-      <div class="label"><span>Bränslevikt (test)</span><b id="weightVal">1,0</b></div>
-      <input id="weightSlider" type="range" min="1" max="3" step="0.1" value="1.4">
-      <div class="note" id="weightNote">Raketens fart: 1,0×</div>
-    </div>
   </div>
 
   <aside class="panel">
@@ -199,11 +184,10 @@
     </div>
     <input id="fuelSlider" type="range" min="0" max="1000" step="1" value="133">
 
-    <button class="launch" id="launch" disabled>Skjut upp 🚀</button>
+    <button class="launch" id="launch" disabled>Skjut upp</button>
     <div class="log" id="log">Välj en planet, fyll på bränsle och skjut upp din första raket.</div>
   </aside>
 
-  <div class="foot">Klicka på en planet för att välja mål · <a href="index.html">← Startsidan</a></div>
 
   <div class="over hidden" id="over">
     <div class="box">
@@ -220,9 +204,9 @@
     let SECONDS_PER_YEAR = 15;   // ett jordår tar 15 sekunder (vid global hastighet 1)
     let GAME_SPEED = 1;          // global hastighet: påverkar allt – planeter, raket och årsräknare
     let ROCKET_SPEED = 0.1;      // i "solsystemsradier" per år
-    // Bränslevikt (tillfällig testparameter): 1 = ingen effekt. 2 = 2 års bränsle ger halv fart.
+    // Bränslevikt: mer bränsle gör raketen tyngre och långsammare (1 = ingen effekt, 2 = 2 års bränsle ger halv fart).
     // Under 1 år bränsle påverkas farten inte. Farten bestäms vid uppskjutningen och är sedan konstant.
-    let FUEL_WEIGHT = 1.4;
+    const FUEL_WEIGHT = 1.4;
     const speedForFuel = years => ROCKET_SPEED * Math.pow(Math.max(1, years), -Math.log2(FUEL_WEIGHT));
     let TURN_RATE = 88;          // hur snabbt raketen kan svänga (radianer per år)
     let FUEL_PRICE = 1.5;        // miljarder kr per år bränsle (gånger prismultipeln)
@@ -821,7 +805,7 @@
       $("cost").textContent = `· ${kr(fuelYears * fuelPrice())}`;
       $("fuelSlider").disabled = !!rocket;
       $("launch").disabled = !target || !!rocket || fuelYears * fuelPrice() > money + 1e-9;
-      $("launch").textContent = rocket ? "Raketen är på väg…" : "Skjut upp 🚀";
+      $("launch").textContent = rocket ? "Raketen är på väg…" : "Skjut upp";
 
       // Kassa och räknare
       const m = $("money");
@@ -840,9 +824,9 @@
     }
     updateUI();
 
-    // Tidshastighet 1×, 3×, 5×, 7×, 9× (påverkar allt: planeter, raket och årsräknare).
+    // Tidshastighet 1×, 3×, 5×, 7×, 11× (påverkar allt: planeter, raket och årsräknare).
     // Går också att ändra med tangenterna 1–5 eller + och −.
-    const SPEEDS = [1, 3, 5, 7, 9];
+    const SPEEDS = [1, 3, 5, 7, 11];
     const seg = $("speedSeg"), thumb = $("speedThumb");
     SPEEDS.forEach((v, i) => {
       const btn = document.createElement("button");
@@ -866,18 +850,6 @@
     });
     addEventListener("resize", () => setSpeed(GAME_SPEED));
     setSpeed(GAME_SPEED);
-
-    // Tillfällig testslider: bränslevikt. Visar vilken fart valt bränsle ger.
-    const weightSlider = $("weightSlider");
-    const dec1 = v => v.toFixed(1).replace(".", ",");
-    weightSlider.oninput = () => { FUEL_WEIGHT = +weightSlider.value; showWeight(); };
-    function showWeight() {
-      $("weightVal").textContent = dec1(FUEL_WEIGHT);
-      const f = speedForFuel(fuelYears) / ROCKET_SPEED;
-      $("weightNote").textContent = `Raketens fart med ${yrs(fuelYears)} år bränsle: ${f < 10 ? dec1(f) : Math.round(f)}×`;
-    }
-    setInterval(showWeight, 150);
-    showWeight();
 
     // Klicka på planeter direkt i rymden
     function hit(mx, my) {
