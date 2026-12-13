@@ -1,0 +1,1378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Photographer Tycoon</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Josefin+Sans:wght@400;600;700&family=Courier+Prime:wght@400;700&family=Caveat:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --cream: #f3ead6; --ink: #1d1b1f; --muted: #a89f8c; --red: #c8483a; --teal: #4f8f8b;
+      --mustard: #d9a441; --pencil: #d23a2c;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; height: 100%; background: #000; overflow: hidden; color: var(--cream);
+      font-family: "Josefin Sans", system-ui, sans-serif; user-select: none; -webkit-user-select: none; }
+    canvas { position: fixed; inset: 0; display: block; touch-action: none; }
+    .hidden { display: none !important; }
+    button { font: inherit; cursor: pointer; }
+
+    /* ---------- Knappar ---------- */
+    .btn {
+      border: 2px solid var(--cream); background: transparent; color: var(--cream);
+      padding: .7em 1.6em; letter-spacing: .18em; text-transform: uppercase; font-weight: 700; font-size: .85rem;
+      transition: background .2s, color .2s;
+    }
+    .btn:hover { background: var(--cream); color: var(--ink); }
+    .btn.solid { background: var(--mustard); border-color: var(--mustard); color: var(--ink); }
+    .btn.solid:hover { background: #ebb955; }
+    .btn:disabled { opacity: .35; cursor: default; }
+
+    /* ---------- Titel och intro ---------- */
+    .screen { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; z-index: 20; transition: opacity 1.2s; }
+    #title { background: radial-gradient(ellipse at center, #2a2520 0%, #0b0a09 75%); }
+    #title .kicker { letter-spacing: .5em; font-size: .8rem; color: var(--mustard); margin-bottom: 1.2rem; }
+    #title h1 { font-family: "Playfair Display", serif; font-weight: 900; font-size: clamp(2.6rem, 8vw, 6rem);
+      margin: 0; line-height: .95; letter-spacing: .02em; }
+    #title h1 em { display: block; font-style: italic; font-weight: 700; color: var(--mustard); font-size: .55em; letter-spacing: .12em; }
+    #title .rule { width: 120px; height: 2px; background: var(--cream); margin: 1.6rem auto; opacity: .5; }
+    #title p { font-family: "Courier Prime", monospace; color: var(--muted); margin: 0 0 2rem; font-size: .95rem; }
+    #intro { background: #000; pointer-events: auto; cursor: pointer; }
+    #intro .card { font-family: "Playfair Display", serif; font-style: italic; font-size: clamp(1.3rem, 3.2vw, 2.4rem);
+      max-width: 34ch; line-height: 1.35; opacity: 0; transition: opacity 1.4s; padding: 0 1.5rem; }
+    #intro .card.on { opacity: 1; }
+    #intro small { position: absolute; bottom: 1.5rem; color: #555; letter-spacing: .2em; font-size: .7rem; }
+
+    /* ---------- HUD i parken (ligger i de svarta filmbanden) ---------- */
+    .bar { position: fixed; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between;
+      padding: 0 1.5rem; z-index: 5; pointer-events: none; }
+    .bar * { pointer-events: auto; }
+    #topBar { top: 0; height: var(--barTop, 60px); }
+    #bottomBar { bottom: 0; min-height: var(--barBot, 60px); align-items: center; gap: 1rem; }
+    .place { letter-spacing: .3em; font-size: .78rem; color: var(--muted); text-transform: uppercase; }
+    .place b { color: var(--cream); font-weight: 700; }
+    .gauges { display: flex; gap: 1.6rem; font-family: "Courier Prime", monospace; font-size: .95rem; align-items: center; }
+    .gauge small { display: block; font-family: "Josefin Sans"; letter-spacing: .2em; font-size: .6rem; color: var(--muted); }
+    .gauge b { font-size: 1.15rem; }
+    .gauge.warn b { color: var(--red); }
+    .say { font-family: "Courier Prime", monospace; font-size: clamp(.82rem, 1.6vw, 1.02rem); line-height: 1.4;
+      max-width: 70ch; flex: 1; }
+    .say .who { color: var(--mustard); font-weight: 700; }
+    .say .term { color: var(--mustard); font-weight: 700; }
+    #shutterBtn { display: none; width: 64px; height: 64px; border-radius: 50%; border: 4px solid var(--cream);
+      background: var(--red); box-shadow: inset 0 0 0 4px #000; flex: none; }
+    body.touch #shutterBtn { display: block; }
+    #shutterBtn:active { transform: scale(.92); }
+
+    /* ---------- Mörkrummet ---------- */
+    #darkroom { position: fixed; inset: 0; z-index: 10; overflow: auto; padding: 1.4rem 2rem 2rem;
+      background: radial-gradient(ellipse at 30% 0%, #5a1310 0%, #240605 55%, #120303 100%); }
+    #darkroom h2 { font-family: "Playfair Display", serif; font-size: clamp(1.4rem, 3vw, 2.2rem); margin: 0; }
+    #darkroom .sub { color: #e0a49b; letter-spacing: .25em; font-size: .72rem; text-transform: uppercase; margin-bottom: 1rem; }
+    .dr-wrap { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 1.6rem; align-items: start; }
+    @media (max-width: 900px) { .dr-wrap { grid-template-columns: 1fr; } }
+    .sheet { background: #f1ece1; padding: 1rem; box-shadow: 0 20px 60px rgba(0,0,0,.6); transform: rotate(-.6deg); }
+    .sheet .label { font-family: "Caveat", cursive; color: #333; font-size: 1.2rem; margin: 0 0 .4rem .2rem; }
+    .strip { background: #111; padding: 14px 6px; margin-bottom: 8px; display: grid; grid-template-columns: repeat(4, 1fr);
+      gap: 6px; position: relative; }
+    .strip::before, .strip::after { content: ""; position: absolute; left: 4px; right: 4px; height: 6px;
+      background: repeating-linear-gradient(90deg, #e9e3d4 0 6px, transparent 6px 14px); opacity: .85; }
+    .strip::before { top: 4px; } .strip::after { bottom: 4px; }
+    .frame { position: relative; cursor: pointer; aspect-ratio: 3 / 2; background: #222; }
+    .frame canvas { position: static; width: 100%; height: 100%; display: block; filter: grayscale(1) contrast(1.08); }
+    .frame .num { position: absolute; bottom: -13px; left: 2px; font-family: "Courier Prime"; font-size: .6rem; color: #d9a441; }
+    .frame.sel { outline: 3px solid var(--mustard); outline-offset: 2px; }
+    .mark { position: absolute; inset: -6px; pointer-events: none; }
+    .mark.good { border: 3px solid var(--pencil); border-radius: 50%; transform: rotate(-4deg); }
+    .mark.bad::before, .mark.bad::after { content: ""; position: absolute; left: 50%; top: 50%; width: 70%; height: 3px;
+      background: var(--pencil); transform-origin: center; }
+    .mark.bad::before { transform: translate(-50%, -50%) rotate(30deg); }
+    .mark.bad::after { transform: translate(-50%, -50%) rotate(-30deg); }
+    .empty-frame { aspect-ratio: 3/2; background: #0c0c0c; }
+    .detail { background: rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.08); padding: 1.2rem; }
+    .detail .print { background: #fff; padding: 10px 10px 34px; box-shadow: 0 10px 40px rgba(0,0,0,.5); position: relative; }
+    .detail .print canvas { position: static; width: 100%; display: block; filter: grayscale(1) contrast(1.1); }
+    .detail .print .cap { position: absolute; bottom: 6px; left: 12px; font-family: "Caveat"; color: #333; font-size: 1.2rem; }
+    .toggles { display: flex; gap: 1rem; margin: .8rem 0; font-size: .8rem; color: #e0c9c4; flex-wrap: wrap; }
+    .toggles label { display: flex; align-items: center; gap: .35rem; cursor: pointer; }
+    .grade { font-family: "Playfair Display", serif; font-size: 1.6rem; margin: .4rem 0 .2rem; }
+    .grade small { font-family: "Josefin Sans"; font-size: .8rem; color: #e0a49b; letter-spacing: .15em; margin-left: .5rem; }
+    .notes { list-style: none; padding: 0; margin: .6rem 0 1rem; font-size: .92rem; line-height: 1.4; }
+    .notes li { padding: .35rem 0 .35rem 1.6rem; position: relative; border-bottom: 1px solid rgba(255,255,255,.06); }
+    .notes li::before { position: absolute; left: 0; font-weight: 700; }
+    .notes li.ok::before { content: "✓"; color: #8fd19e; }
+    .notes li.no::before { content: "✗"; color: #ff8c7a; }
+    .notes li.info::before { content: "•"; color: var(--mustard); }
+    .notes .term { color: var(--mustard); font-weight: 700; }
+    .editor { font-family: "Caveat", cursive; font-size: 1.45rem; color: #ffb3a8; line-height: 1.15; margin: .4rem 0 1rem; }
+    .row-btns { display: flex; gap: .8rem; flex-wrap: wrap; }
+
+    /* ---------- Skrivbordet: etikett och modala fönster ---------- */
+    #hoverLabel { position: fixed; z-index: 6; pointer-events: none; background: var(--ink); color: var(--cream);
+      padding: .3rem .7rem; font-size: .75rem; letter-spacing: .2em; text-transform: uppercase; border: 1px solid var(--mustard);
+      transform: translate(-50%, -140%); white-space: nowrap; }
+    .modal-bg { position: fixed; inset: 0; z-index: 15; background: rgba(10, 8, 6, .72); display: flex; align-items: center;
+      justify-content: center; padding: 1rem; }
+    .modal { background: var(--cream); color: var(--ink); max-width: 760px; width: 100%; max-height: 92vh; overflow: auto;
+      box-shadow: 0 30px 90px rgba(0,0,0,.7); position: relative; }
+    .modal .close { position: absolute; top: .5rem; right: .7rem; border: 0; background: none; font-size: 1.6rem; color: #555; }
+    .paper { padding: 1.4rem 1.8rem 1.8rem; background: #efe6cf; font-family: "Playfair Display", serif; }
+    .masthead { text-align: center; border-bottom: 3px double #222; padding-bottom: .4rem; }
+    .masthead h3 { font-family: "Playfair Display", serif; font-weight: 900; font-size: clamp(1.8rem, 5vw, 3rem); margin: 0; letter-spacing: .02em; }
+    .masthead .dateline { display: flex; justify-content: space-between; font-family: "Courier Prime"; font-size: .72rem;
+      border-top: 1px solid #222; margin-top: .3rem; padding-top: .25rem; }
+    .lead { font-weight: 900; font-size: clamp(1.3rem, 3.4vw, 2rem); line-height: 1.05; margin: .8rem 0 .3rem; text-transform: uppercase; }
+    .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; border-bottom: 1px solid #222; padding-bottom: .8rem; }
+    .cols h4 { margin: .2rem 0; font-size: 1rem; line-height: 1.1; text-transform: uppercase; }
+    .cols p, .blurb { font-family: "Courier Prime"; font-size: .78rem; line-height: 1.35; margin: .2rem 0; color: #333; }
+    .classified h4 { text-align: center; font-family: "Josefin Sans"; letter-spacing: .3em; font-size: .8rem; margin: .8rem 0 .5rem; }
+    .ad { border: 1px solid #222; padding: .6rem .8rem; margin-bottom: .6rem; font-family: "Courier Prime"; font-size: .82rem; line-height: 1.35; position: relative; }
+    .ad b { font-family: "Playfair Display"; font-size: 1rem; }
+    .ad .meta { display: flex; gap: 1.2rem; margin-top: .3rem; font-weight: 700; flex-wrap: wrap; }
+    .ad.done { opacity: .5; }
+    .ad .stamp { position: absolute; right: .6rem; top: .5rem; color: var(--red); border: 2px solid var(--red); padding: 0 .4rem;
+      font-family: "Josefin Sans"; font-weight: 700; letter-spacing: .15em; transform: rotate(6deg); font-size: .7rem; }
+    .phone { padding: 1.4rem 1.6rem 1.6rem; font-family: "Courier Prime"; }
+    .phone h3, .gear h3 { font-family: "Playfair Display"; margin: 0 0 .8rem; font-size: 1.6rem; }
+    .contact { display: flex; justify-content: space-between; align-items: center; width: 100%; text-align: left; border: 0;
+      border-bottom: 1px dashed #b9ab8c; background: none; padding: .7rem .2rem; font-family: "Courier Prime"; font-size: .95rem; color: var(--ink); }
+    .contact:hover { background: #e6dbc0; }
+    .contact span { color: #7a6c52; font-size: .8rem; }
+    .bubble { background: #fff; border: 2px solid var(--ink); border-radius: 18px; padding: 1rem 1.2rem; margin: 1rem 0; position: relative;
+      font-size: 1rem; line-height: 1.4; min-height: 3.2em; }
+    .bubble::after { content: ""; position: absolute; left: 30px; bottom: -14px; border: 7px solid transparent;
+      border-top-color: var(--ink); border-left-color: var(--ink); }
+    .bubble .who { font-weight: 700; display: block; font-size: .8rem; letter-spacing: .1em; color: #7a6c52; margin-bottom: .2rem; }
+    .ringing { font-style: italic; color: #7a6c52; }
+    .phone .btn, .gear .btn { border-color: var(--ink); color: var(--ink); }
+    .phone .btn:hover, .gear .btn:hover { background: var(--ink); color: var(--cream); }
+    .phone .btn.solid, .gear .btn.solid { background: var(--mustard); border-color: var(--mustard); }
+    .gear { padding: 1.4rem 1.6rem 1.6rem; }
+    .gear table { width: 100%; border-collapse: collapse; font-family: "Courier Prime"; font-size: .92rem; }
+    .gear td { padding: .5rem .2rem; border-bottom: 1px dashed #b9ab8c; vertical-align: top; }
+    .gear td:first-child { color: #7a6c52; width: 38%; }
+    .gear .note { font-size: .78rem; color: #7a6c52; }
+    .portfolio { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 1rem; }
+    .portfolio figure { margin: 0; background: #fff; padding: 8px 8px 6px; box-shadow: 0 6px 20px rgba(0,0,0,.2); }
+    .portfolio canvas { position: static; width: 100%; display: block; filter: grayscale(1) contrast(1.1); }
+    .portfolio figcaption { font-family: "Caveat"; font-size: 1.05rem; color: #333; }
+    #deskBar .say { color: var(--cream); }
+    .money { color: #9fd3a3; }
+
+    /* Flash när man tar en bild */
+    #flash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 8; transition: opacity .25s; }
+    #fade { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 30; transition: opacity .8s; }
+
+    /* Vrid mobilen */
+    #rotate { position: fixed; inset: 0; z-index: 50; background: #0b0a09; display: none; flex-direction: column;
+      align-items: center; justify-content: center; text-align: center; padding: 2rem; }
+    #rotate .phoneIcon { width: 46px; height: 80px; border: 3px solid var(--cream); border-radius: 8px; margin-bottom: 1.2rem;
+      animation: turn 2s ease-in-out infinite; }
+    @keyframes turn { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
+    @media (orientation: portrait) and (max-width: 800px) { #rotate { display: flex; } }
+
+    /* Mobil i liggande läge: smala filmband, så HUD:en blir kompakt och texten får en mörk ruta */
+    #shutterBtn { visibility: hidden; }
+    body.aiming #shutterBtn { visibility: visible; }
+    @media (max-height: 500px) {
+      .bar { padding: 0 .8rem; }
+      #topBar, #deskTop { height: auto !important; padding-top: .3rem; align-items: flex-start; }
+      .place { font-size: .55rem; letter-spacing: .2em; }
+      .gauges { gap: .8rem; font-size: .7rem; }
+      .gauge small { font-size: .45rem; }
+      .gauge b { font-size: .8rem; }
+      #doneBtn { padding: .3em .7em !important; font-size: .55rem !important; }
+      #bottomBar, #deskBar { min-height: 0 !important; bottom: .4rem; align-items: flex-end; }
+      .say { font-size: .68rem; line-height: 1.3; background: rgba(0,0,0,.62); padding: .4rem .6rem; border-radius: 4px; max-width: 62ch; }
+      .say:empty { display: none; }
+      #raiseBtn { padding: .55em 1em; font-size: .65rem; }
+      #shutterBtn { width: 54px; height: 54px; }
+      #hoverLabel { font-size: .6rem; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="view"></canvas>
+
+  <!-- Titel -->
+  <div class="screen" id="title">
+    <div class="kicker">NEW YORK · 1962</div>
+    <h1>Photographer<em>Tycoon</em></h1>
+    <div class="rule"></div>
+    <p>A game about composition, cameras and making it in the big city.</p>
+    <button class="btn solid" id="beginBtn">Begin</button>
+  </div>
+
+  <!-- Intro-texter -->
+  <div class="screen hidden" id="intro">
+    <div class="card" id="introCard"></div>
+    <small>CLICK TO CONTINUE</small>
+  </div>
+
+  <!-- HUD i parken -->
+  <div class="bar hidden" id="topBar">
+    <div class="place" id="placeText"><b>Central Park</b> · April 10, 1962 · 7:42 AM</div>
+    <div class="gauges" id="gauges">
+      <div class="gauge" id="gFilm"><small>EXPOSURES</small><b id="filmLeft">12</b></div>
+      <div class="gauge" id="gTime"><small>TIME</small><b id="timeLeft">1:30</b></div>
+      <div class="gauge"><small>DISTANCE</small><b id="distText">20 ft</b></div>
+      <button class="btn" id="doneBtn" style="padding:.45em 1em;font-size:.7rem">Done</button>
+    </div>
+  </div>
+  <div class="bar hidden" id="bottomBar">
+    <div class="say" id="say"></div>
+    <button class="btn solid hidden" id="raiseBtn">Raise the camera</button>
+    <button id="shutterBtn" aria-label="Shutter"></button>
+  </div>
+
+  <!-- Skrivbordet -->
+  <div class="bar hidden" id="deskTop" style="top:0;height:var(--barTop,60px)">
+    <div class="place" id="deskPlace"><b>Bleecker Street</b> · Dorothy's apartment</div>
+    <div class="gauges">
+      <div class="gauge"><small>CASH</small><b class="money" id="cashText">$0</b></div>
+      <div class="gauge"><small>FILM</small><b id="rollsText">0 rolls</b></div>
+      <div class="gauge"><small>PUBLISHED</small><b id="pubText">0</b></div>
+    </div>
+  </div>
+  <div class="bar hidden" id="deskBar" style="bottom:0;min-height:var(--barBot,60px)">
+    <div class="say" id="deskSay"></div>
+  </div>
+  <div id="hoverLabel" class="hidden"></div>
+
+  <!-- Mörkrummet -->
+  <div id="darkroom" class="hidden">
+    <div class="sub" id="drSub">The darkroom · Roll developed</div>
+    <h2 id="drTitle">Contact sheet</h2>
+    <p class="say" style="color:#e0c9c4;max-width:80ch;margin:.4rem 0 1rem" id="drIntro"></p>
+    <div class="dr-wrap">
+      <div class="sheet"><div class="label" id="sheetLabel">Roll 1 · Daily Chronicle</div><div id="strips"></div></div>
+      <div class="detail" id="detail"></div>
+    </div>
+  </div>
+
+  <div id="modalRoot"></div>
+  <div id="flash"></div>
+  <div id="fade"></div>
+  <div id="rotate"><div class="phoneIcon"></div><div>Turn your phone sideways<br><small style="color:#888">Photographer Tycoon is played in landscape</small></div></div>
+
+  <script>
+  // =====================================================================
+  //  PHOTOGRAPHER TYCOON – New York 1962
+  //  Världen ritas i en "filmduk" på 2400 × 1000 (cinemascope 2,4:1).
+  // =====================================================================
+  const $ = id => document.getElementById(id);
+  const canvas = $("view"), ctx = canvas.getContext("2d");
+  const SW = 2400, SH = 1000;               // världens storlek
+  const HORIZON_Y = 528;                    // sjöns bortre strandlinje = horisont
+  let W, H, DPR, S, OX, OY;                  // skärm → värld
+  const isTouch = matchMedia("(pointer: coarse)").matches;
+  if (isTouch) document.body.classList.add("touch");
+
+  function resize() {
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    W = innerWidth; H = innerHeight;
+    canvas.width = W * DPR; canvas.height = H * DPR;
+    canvas.style.width = W + "px"; canvas.style.height = H + "px";
+    S = Math.min(W / SW, H / SH);
+    OX = (W - SW * S) / 2; OY = (H - SH * S) / 2;
+    // HUD:en ligger i de svarta banden ovanför och under filmduken
+    document.documentElement.style.setProperty("--barTop", Math.max(48, OY) + "px");
+    document.documentElement.style.setProperty("--barBot", Math.max(56, OY) + "px");
+  }
+  addEventListener("resize", resize); resize();
+  const toWorld = (sx, sy) => ({ x: (sx - OX) / S, y: (sy - OY) / S });
+
+  // ---------------------------------------------------------------------
+  //  Spelets tillstånd
+  // ---------------------------------------------------------------------
+  const START_DATE = new Date(1962, 3, 10);
+  const game = {
+    cash: 120, rolls: 2, day: 0, published: 0, reputation: 0,
+    done: new Set(), portfolio: [], rollNo: 0
+  };
+  const dateText = (opts = { weekday: "long", month: "long", day: "numeric", year: "numeric" }) => {
+    const d = new Date(START_DATE); d.setDate(d.getDate() + game.day);
+    return d.toLocaleDateString("en-US", opts);
+  };
+  const money = v => "$" + v.toFixed(v % 1 ? 2 : 0);
+
+  // Uppdrag. "target" = vilket motiv redaktören vill ha.
+  const JOBS = [
+    { id: "park-portrait", client: "The Daily Chronicle", contact: "Mr. Hartley, photo editor", place: "Central Park",
+      title: "A Spring Morning in Central Park",
+      ad: "Portrait of a park visitor for the Sunday edition. Beginners welcome.",
+      brief: "a portrait of the woman reading on the bench", target: "reader", fee: 20, stars: 1,
+      time: 90, frames: 12, tutorial: true },
+    { id: "park-dog", client: "Pets & People Monthly", contact: "Miss Alvarez, art director", place: "Central Park",
+      title: "A Dog and His Owner",
+      ad: "Wanted: a lively photo of a dog walker in Central Park. Mind the direction of movement!",
+      brief: "the man walking his dog", target: "walker", fee: 35, stars: 2, time: 75, frames: 12, needPublished: 1 },
+    { id: "bakery", client: "Rosenthal's Bakery, Brooklyn", contact: "Mrs. Rosenthal", place: "Brooklyn",
+      title: "Cheesecake Close-ups", ad: "Product photos of our famous cheesecake for a magazine ad.",
+      fee: 45, stars: 2, needGear: "close-up lens" },
+    { id: "harbor", client: "Harbor Weekly", contact: "Mr. Doyle, editor", place: "Battery Park",
+      title: "Ferry at Dusk", ad: "The Staten Island ferry and the skyline at dusk. Low light – long exposures.",
+      fee: 60, stars: 3, needGear: "tripod" },
+    { id: "mode", client: "MODE Magazine", contact: "Ms. Vane, fashion editor", place: "Greenwich Village",
+      title: "Street Fashion Story", ad: "Fashion photographer for a street story in the Village. Portfolio required.",
+      fee: 150, stars: 4, needPublished: 5 }
+  ];
+  let job = JOBS[0];
+
+  // ---------------------------------------------------------------------
+  //  Ljud (allt genereras i webbläsaren)
+  // ---------------------------------------------------------------------
+  let AC = null, master, ambGain, noiseBuf;
+  function initAudio() {
+    if (AC) return;
+    AC = new (window.AudioContext || window.webkitAudioContext)();
+    master = AC.createGain(); master.gain.value = .9; master.connect(AC.destination);
+    noiseBuf = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate);
+    const d = noiseBuf.getChannelData(0); let last = 0;
+    for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; last = (last + .02 * w) / 1.02; d[i] = last * 3.5; } // brunt brus
+    const src = AC.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+    const lp = AC.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 500;
+    ambGain = AC.createGain(); ambGain.gain.value = 0;
+    src.connect(lp); lp.connect(ambGain); ambGain.connect(master); src.start();
+  }
+  function setAmbience(v) { if (AC) ambGain.gain.setTargetAtTime(v, AC.currentTime, .8); }
+  function tone({ type = "sine", f0, f1 = f0, t = 0, dur = .2, vol = .1, lp = null, pan = 0 }) {
+    if (!AC) return;
+    const now = AC.currentTime + t, o = AC.createOscillator(), g = AC.createGain();
+    o.type = type; o.frequency.setValueAtTime(f0, now); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), now + dur);
+    g.gain.setValueAtTime(0, now); g.gain.linearRampToValueAtTime(vol, now + .01); g.gain.exponentialRampToValueAtTime(.0001, now + dur);
+    let node = o; o.connect(g); node = g;
+    if (lp) { const f = AC.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = lp; g.connect(f); node = f; }
+    if (AC.createStereoPanner) { const p = AC.createStereoPanner(); p.pan.value = pan; node.connect(p); node = p; }
+    node.connect(master); o.start(now); o.stop(now + dur + .05);
+  }
+  function noise({ t = 0, dur = .05, vol = .2, type = "highpass", f = 2000, q = 1 }) {
+    if (!AC) return;
+    const now = AC.currentTime + t, s = AC.createBufferSource(), g = AC.createGain(), fl = AC.createBiquadFilter();
+    s.buffer = noiseBuf; fl.type = type; fl.frequency.value = f; fl.Q.value = q;
+    g.gain.setValueAtTime(vol, now); g.gain.exponentialRampToValueAtTime(.0001, now + dur);
+    s.connect(fl); fl.connect(g); g.connect(master); s.start(now, Math.random()); s.stop(now + dur + .05);
+  }
+  const sfx = {
+    bird() { const p = Math.random() * 1.6 - .8, n = 2 + Math.floor(Math.random() * 4), base = 2600 + Math.random() * 1800;
+      for (let i = 0; i < n; i++) tone({ f0: base, f1: base * (1.2 + Math.random() * .4), t: i * .11, dur: .08, vol: .035, pan: p }); },
+    dog() { const p = Math.random() * 1.4 - .7;
+      for (let i = 0; i < 2; i++) { tone({ type: "sawtooth", f0: 420, f1: 260, t: i * .28, dur: .12, vol: .04, lp: 900, pan: p });
+        noise({ t: i * .28, dur: .1, vol: .05, type: "bandpass", f: 700, q: 2 }); } },
+    horn() { const p = Math.random() * 1.6 - .8, d = .25 + Math.random() * .35;
+      tone({ type: "square", f0: 415, t: 0, dur: d, vol: .025, lp: 1200, pan: p });
+      tone({ type: "square", f0: 523, t: 0, dur: d, vol: .02, lp: 1200, pan: p }); },
+    shutter() { noise({ dur: .03, vol: .5, f: 3000 }); noise({ t: .06, dur: .04, vol: .35, f: 1800 });
+      for (let i = 0; i < 6; i++) noise({ t: .25 + i * .05, dur: .02, vol: .12, f: 2500 }); },
+    ring() { for (let r = 0; r < 2; r++) for (let i = 0; i < 16; i++) {
+      tone({ f0: 440, t: r * 1.4 + i * .05, dur: .045, vol: .05 }); tone({ f0: 480, t: r * 1.4 + i * .05, dur: .045, vol: .05 }); } },
+    click() { noise({ dur: .02, vol: .15, f: 3000 }); },
+    tick() { noise({ dur: .015, vol: .04, f: 4000 }); },
+    drip() { tone({ f0: 1400, f1: 500, dur: .12, vol: .05 }); },
+    cash() { tone({ f0: 1300, dur: .15, vol: .06 }); tone({ f0: 1750, t: .1, dur: .3, vol: .06 }); }
+  };
+
+  // ---------------------------------------------------------------------
+  //  Ritverktyg
+  // ---------------------------------------------------------------------
+  function rr(c, x, y, w, h, r) { c.beginPath(); c.roundRect ? c.roundRect(x, y, w, h, r) : c.rect(x, y, w, h); }
+  function blob(c, x, y, r, col) { c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); }
+  // Seeded slump så att bakgrunden blir likadan varje gång
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+  // En stiliserad 60-talsfigur. pose: "stand" | "walk" | "sit" | "run"
+  function person(c, o) {
+    const { x, feet, h, facing = 1, pose = "stand", phase = 0 } = o;
+    const headR = h * .075, headY = feet - h + headR + (o.hat ? h * .03 : 0);
+    const hipY = pose === "sit" ? feet - h * .32 : feet - h * .47;
+    const neckY = headY + headR * 1.1;
+    c.save(); c.lineCap = "round"; c.lineJoin = "round";
+    // ben
+    c.strokeStyle = o.legs; c.lineWidth = h * .065;
+    if (pose === "sit") {
+      c.beginPath(); c.moveTo(x, hipY); c.lineTo(x + facing * h * .2, hipY); c.lineTo(x + facing * h * .2, feet); c.stroke();
+      c.beginPath(); c.moveTo(x - facing * h * .03, hipY); c.lineTo(x + facing * h * .16, hipY + 4); c.lineTo(x + facing * h * .15, feet); c.stroke();
+    } else {
+      const sw = pose === "stand" ? .06 : Math.sin(phase) * (pose === "run" ? .45 : .28);
+      for (const s of [sw, -sw]) {
+        const fx = x + Math.sin(s) * h * .47 * facing, fy = hipY + Math.cos(s) * h * .47;
+        c.strokeStyle = o.legs; c.beginPath(); c.moveTo(x, hipY); c.lineTo(fx, fy); c.stroke();
+        c.fillStyle = o.shoes || "#1a1716"; c.beginPath(); c.ellipse(fx + facing * h * .02, fy, h * .045, h * .02, 0, 0, Math.PI * 2); c.fill();
+      }
+    }
+    // skor
+    c.fillStyle = o.shoes || "#1a1716";
+    // kropp (trapets)
+    c.fillStyle = o.body;
+    const tw = h * .1, bw = o.skirt ? h * .14 : h * .09;
+    c.beginPath();
+    c.moveTo(x - tw, neckY); c.lineTo(x + tw, neckY);
+    c.lineTo(x + bw, hipY + (o.skirt ? h * .1 : 0)); c.lineTo(x - bw, hipY + (o.skirt ? h * .1 : 0)); c.closePath(); c.fill();
+    if (o.collar) { c.fillStyle = o.collar; c.fillRect(x - tw * .5, neckY - 2, tw, h * .04); }
+    // armar
+    c.strokeStyle = o.arms || o.body; c.lineWidth = h * .05;
+    const armSw = pose === "walk" || pose === "run" ? Math.sin(phase + Math.PI) * .5 : 0;
+    if (o.armPose === "read") {
+      c.beginPath(); c.moveTo(x, neckY + h * .05); c.lineTo(x + facing * h * .12, neckY + h * .2); c.lineTo(x + facing * h * .2, neckY + h * .12); c.stroke();
+    } else if (o.armPose === "leash") {
+      c.beginPath(); c.moveTo(x, neckY + h * .05); c.lineTo(x + facing * h * .14, neckY + h * .25); c.stroke();
+    } else if (o.armPose === "camera") {
+      c.beginPath(); c.moveTo(x - tw * .6, neckY + h * .05); c.lineTo(x + facing * h * .06, neckY + h * .02); c.stroke();
+    } else {
+      c.beginPath(); c.moveTo(x, neckY + h * .05);
+      c.lineTo(x + Math.sin(armSw) * h * .3 * facing, neckY + h * .05 + Math.cos(armSw) * h * .3); c.stroke();
+    }
+    // hals och huvud
+    c.fillStyle = o.skin; c.fillRect(x - h * .018, neckY - headR * .4, h * .036, headR * .6);
+    blob(c, x, headY, headR, o.skin);
+    if (o.hair) {
+      c.fillStyle = o.hair; c.beginPath();
+      if (o.bob) { // page-frisyr
+        c.arc(x, headY - headR * .1, headR * 1.12, Math.PI * .95, Math.PI * 2.05); c.lineTo(x + headR * 1.15, headY + headR * .7);
+        c.lineTo(x + headR * .55 * facing, headY + headR * .7); c.lineTo(x - headR * 1.15, headY + headR * .7); c.closePath();
+      } else c.arc(x - facing * headR * .15, headY - headR * .15, headR * 1.02, Math.PI * .9, Math.PI * 2.1);
+      c.fill();
+      if (o.bob) blob(c, x + facing * headR * .25, headY + headR * .15, headR * .72, o.skin);
+    }
+    // ögon (en prick åt blickriktningen)
+    blob(c, x + facing * headR * .45, headY - headR * .05, Math.max(1, headR * .13), "#2a1d17");
+    if (o.hat === "fedora") {
+      c.fillStyle = o.hatCol; c.fillRect(x - headR * 1.5, headY - headR * .7, headR * 3, headR * .3);
+      rr(c, x - headR * .95, headY - headR * 1.45, headR * 1.9, headR * .85, headR * .3); c.fill();
+    } else if (o.hat === "pillbox") {
+      c.fillStyle = o.hatCol; rr(c, x - headR * .8, headY - headR * 1.4, headR * 1.6, headR * .6, 3); c.fill();
+    }
+    c.restore();
+    const r = { eyeX: x + facing * headR * .45, eyeY: headY, headTop: headY - headR * (o.hat ? 1.5 : 1.15) };
+    if (personLog) personLog.push({ o, r });
+    return r;
+  }
+
+  // ---------------------------------------------------------------------
+  //  CENTRAL PARK – statisk bakgrund (ritas en gång)
+  // ---------------------------------------------------------------------
+  const pathY = x => 905 - x * .055;                 // gångvägen i förgrunden
+  const parkBg = document.createElement("canvas"); parkBg.width = SW; parkBg.height = SH;
+  function drawParkBg() {
+    const c = parkBg.getContext("2d"); seed = 11;
+    // himmel – tidig morgon
+    let g = c.createLinearGradient(0, 0, 0, HORIZON_Y);
+    g.addColorStop(0, "#7fb0b0"); g.addColorStop(.6, "#cfd9c0"); g.addColorStop(1, "#f2d9b0");
+    c.fillStyle = g; c.fillRect(0, 0, SW, SH);
+    blob(c, 1880, 170, 70, "rgba(255,240,205,.8)");   // morgonsol bakom diset
+    // moln
+    c.fillStyle = "rgba(255,250,238,.55)";
+    for (const [x, y, s] of [[300, 120, 1], [1100, 80, .8], [1650, 150, 1.2], [2200, 90, .7]]) {
+      for (let i = 0; i < 4; i++) { c.beginPath(); c.ellipse(x + i * 45 * s, y + (i % 2) * 8, 70 * s, 22 * s, 0, 0, Math.PI * 2); c.fill(); }
+    }
+    // skyline bortom parken (diset blågrå)
+    const cols = ["#9eaab0", "#91a0a8", "#a9b3b6"];
+    let x = -20;
+    while (x < SW) {
+      const w = 60 + rnd() * 90, top = 220 + rnd() * 190;
+      c.fillStyle = cols[Math.floor(rnd() * 3)]; c.fillRect(x, top, w, 470 - top);
+      if (rnd() < .35) { c.fillRect(x + w * .2, top - 40, w * .6, 40); if (rnd() < .5) c.fillRect(x + w * .4, top - 80, w * .2, 40); }
+      c.fillStyle = "rgba(230,236,232,.45)";
+      for (let yy = top + 14; yy < 460; yy += 18) for (let xx = x + 8; xx < x + w - 8; xx += 14) if (rnd() < .5) c.fillRect(xx, yy, 6, 8);
+      x += w + rnd() * 10;
+    }
+    // ett art deco-torn
+    c.fillStyle = "#8e9ba3"; c.fillRect(1330, 150, 70, 320); c.fillRect(1345, 110, 40, 40); c.fillRect(1358, 60, 14, 50);
+    // bortre trädrad
+    for (let i = 0; i < 70; i++) blob(c, i * 36 + rnd() * 20, 500 - rnd() * 40, 34 + rnd() * 20, ["#5d7d5b", "#6b8a62", "#57755a"][i % 3]);
+    // sjön
+    c.fillStyle = "#6c9fa4"; c.beginPath(); c.moveTo(220, HORIZON_Y);
+    c.bezierCurveTo(800, HORIZON_Y - 4, 1500, HORIZON_Y + 4, 1980, HORIZON_Y);
+    c.bezierCurveTo(2060, 590, 1900, 650, 1700, 655); c.lineTo(500, 660); c.bezierCurveTo(260, 650, 180, 590, 220, HORIZON_Y); c.fill();
+    c.strokeStyle = "rgba(220,240,235,.55)"; c.lineWidth = 3;
+    for (let i = 0; i < 40; i++) { const lx = 300 + rnd() * 1600, ly = 540 + rnd() * 105; c.beginPath(); c.moveTo(lx, ly); c.lineTo(lx + 30 + rnd() * 50, ly); c.stroke(); }
+    // spegling av trädraden
+    c.fillStyle = "rgba(70,105,80,.35)"; c.fillRect(240, HORIZON_Y, 1740, 14);
+    // bron (gjutjärnsbro i grädde)
+    c.strokeStyle = "#efe4cc"; c.lineWidth = 14; c.beginPath(); c.moveTo(360, 600); c.quadraticCurveTo(570, 515, 780, 600); c.stroke();
+    c.lineWidth = 4; c.beginPath(); c.moveTo(360, 575); c.quadraticCurveTo(570, 490, 780, 575); c.stroke();
+    for (let i = 0; i <= 14; i++) { const t = i / 14, bx = 360 + 420 * t, by = (1 - t) * (1 - t) * 575 + 2 * (1 - t) * t * 490 + t * t * 575;
+      c.beginPath(); c.moveTo(bx, by); c.lineTo(bx, by + 24); c.stroke(); }
+    // gräsmatta
+    g = c.createLinearGradient(0, 640, 0, SH); g.addColorStop(0, "#9db36a"); g.addColorStop(1, "#6f8b4b");
+    c.fillStyle = g; c.beginPath(); c.moveTo(0, 650);
+    c.bezierCurveTo(300, 655, 400, 665, 500, 660); c.lineTo(1700, 655); c.bezierCurveTo(1950, 650, 2100, 600, SW, 610);
+    c.lineTo(SW, SH); c.lineTo(0, SH); c.fill();
+    c.fillStyle = "#8aa55e"; c.fillRect(0, 590, 240, 70); c.fillRect(1980, 560, 420, 60);
+    for (let i = 0; i < 26; i++) blob(c, 2000 + i * 18, 560 - rnd() * 25, 24, "#64835a");
+    // gångväg (ledande linje)
+    c.fillStyle = "#e3d0a4"; c.beginPath();
+    c.moveTo(0, pathY(0) - 40); c.lineTo(SW, pathY(SW) - 30); c.lineTo(SW, pathY(SW) + 30); c.lineTo(0, pathY(0) + 50); c.fill();
+    c.strokeStyle = "#cbb48a"; c.lineWidth = 4;
+    c.beginPath(); c.moveTo(0, pathY(0) - 40); c.lineTo(SW, pathY(SW) - 30); c.stroke();
+    // bortre gångstig där joggaren springer
+    c.fillStyle = "#d9c79b"; c.fillRect(0, 728, SW, 16);
+    // gräs-streck
+    c.strokeStyle = "rgba(60,90,40,.35)"; c.lineWidth = 2;
+    for (let i = 0; i < 260; i++) { const gx = rnd() * SW, gy = 670 + rnd() * 330; c.beginPath(); c.moveTo(gx, gy); c.lineTo(gx + 3, gy - 9); c.stroke(); }
+    // lyktstolpar
+    for (const lx of [1250, 2230]) {
+      c.fillStyle = "#2c2c2c"; c.fillRect(lx - 5, 560, 10, 190); c.fillRect(lx - 14, 745, 28, 10);
+      rr(c, lx - 16, 530, 32, 36, 8); c.fill(); c.fillStyle = "#f4e7c2"; c.fillRect(lx - 10, 538, 20, 22);
+    }
+    // parkbänken
+    c.fillStyle = "#2f2b28"; c.fillRect(1500, 745, 8, 26); c.fillRect(1672, 745, 8, 26);
+    c.fillStyle = "#7a4b2c"; for (let i = 0; i < 3; i++) c.fillRect(1490, 690 + i * 15, 200, 9);
+    c.fillRect(1490, 738, 200, 10);
+    // stora träd som ramar in bilden
+    c.fillStyle = "#4b3a2c"; c.fillRect(2290, 380, 34, 420); c.fillRect(70, 400, 30, 360);
+    for (let i = 0; i < 14; i++) blob(c, 2300 + Math.cos(i) * 110, 330 + Math.sin(i * 1.7) * 90, 90, ["#4e6e48", "#587a50", "#46653f"][i % 3]);
+    for (let i = 0; i < 12; i++) blob(c, 80 + Math.cos(i * 1.3) * 100, 360 + Math.sin(i * 1.9) * 80, 80, ["#4e6e48", "#587a50", "#46653f"][i % 3]);
+    // korvvagnen
+    c.fillStyle = "#e9e1cf"; rr(c, 1960, 700, 160, 80, 6); c.fill();
+    c.fillStyle = "#c8483a"; c.fillRect(1960, 720, 160, 14);
+    c.fillStyle = "#2b2b2b"; blob(c, 1990, 790, 16, "#2b2b2b"); blob(c, 2090, 790, 16, "#2b2b2b");
+    c.fillStyle = "#3a3a3a"; c.fillRect(2036, 600, 6, 100);
+    for (let i = 0; i < 8; i++) { c.fillStyle = i % 2 ? "#f1e6cf" : "#c8483a"; c.beginPath(); c.moveTo(2039, 590);
+      c.lineTo(1959 + i * 20, 630); c.lineTo(1979 + i * 20, 630); c.fill(); }
+    c.fillStyle = "#2b2b2b"; c.font = "bold 18px Josefin Sans, sans-serif"; c.fillText("HOT DOGS 15¢", 1975, 762);
+  }
+
+  // ---------------------------------------------------------------------
+  //  Levande saker i parken + deras "facit" för bedömningen
+  // ---------------------------------------------------------------------
+  const pigeons = Array.from({ length: 9 }, (_, i) => ({ hx: 980 + i * 26 + Math.random() * 20, hy: 880 + Math.random() * 30,
+    x: 0, y: 0, fly: 0, peck: Math.random() * 6 }));
+  pigeons.forEach(p => { p.x = p.hx; p.y = p.hy; });
+  let parkT = 0;
+
+  // Varje motiv: var det är, var ögonen/huvudpunkten är och åt vilket håll det tittar
+  function subjectsAt(t) {
+    const list = [];
+    // Kvinnan som läser på bänken – tittar åt vänster (in i sin tidning)
+    list.push({ id: "reader", label: "the woman reading on the bench", person: true, facing: -1,
+      draw: c => person(c, { x: 1600, feet: 770, h: 190, facing: -1, pose: "sit", body: "#d06a4e", legs: "#d7a88a",
+        skin: "#e2b08c", hair: "#5a3420", hat: "pillbox", hatCol: "#efe2c4", armPose: "read", skirt: true, phase: t }) });
+    // Hundägaren går längs vägen åt höger
+    const wx = -200 + ((t * 30) % 2900), wf = pathY(wx) + 6;
+    list.push({ id: "walker", label: "the man walking his dog", person: true, facing: 1, moving: true,
+      draw: c => {
+        // hunden
+        const dx = wx + 95, dy = pathY(dx) + 8, ph = t * 9;
+        c.strokeStyle = "#3a2b20"; c.lineWidth = 2; c.beginPath(); c.moveTo(wx + 30, wf - 150); c.lineTo(dx - 6, dy - 34); c.stroke();
+        c.fillStyle = "#c9a46a"; rr(c, dx - 32, dy - 40, 52, 22, 10); c.fill(); blob(c, dx + 22, dy - 44, 12, "#c9a46a");
+        c.fillStyle = "#8a6a3a"; c.fillRect(dx + 20, dy - 58, 8, 14);
+        c.strokeStyle = "#c9a46a"; c.lineWidth = 6;
+        for (const [lx, s] of [[dx - 24, 1], [dx + 10, -1]]) { c.beginPath(); c.moveTo(lx, dy - 22); c.lineTo(lx + Math.sin(ph) * 8 * s, dy); c.stroke(); }
+        c.beginPath(); c.moveTo(dx - 32, dy - 36); c.lineTo(dx - 44, dy - 50 + Math.sin(ph * 2) * 4); c.stroke();
+        person(c, { x: wx, feet: wf, h: 250, facing: 1, pose: "walk", phase: t * 4.5, body: "#6b7178", legs: "#4a4f55",
+          skin: "#e5b893", hat: "fedora", hatCol: "#3e3a36", armPose: "leash", collar: "#f2ede2" });
+      } });
+    // Korvförsäljaren
+    list.push({ id: "vendor", label: "the hot dog vendor", person: true, facing: -1,
+      draw: c => person(c, { x: 1925, feet: 795, h: 215, facing: -1, pose: "stand", body: "#f4f0e6", legs: "#3a3f4a",
+        skin: "#c98f68", hair: "#2a201b", arms: "#f4f0e6", phase: t }) });
+    // Joggaren på bortre stigen (åt vänster)
+    const jx = 2600 - ((t * 150) % 5200);
+    if (jx > -100 && jx < 2500) list.push({ id: "jogger", label: "the jogger", person: true, facing: -1, moving: true,
+      draw: c => person(c, { x: jx, feet: 740, h: 150, facing: -1, pose: "run", phase: t * 11, body: "#3f6fa0", legs: "#3f6fa0",
+        skin: "#e7bf9c", hair: "#c9a050", collar: "#f1e9da" }) });
+    // Roddbåten på sjön
+    const bx = 1050 + Math.sin(t * .05) * 380, bdir = Math.cos(t * .05) >= 0 ? 1 : -1;
+    list.push({ id: "boat", label: "the rowboat", person: false, facing: bdir, boat: true,
+      key: { x: bx, y: 590 }, box: { x: bx - 70, y: 545, w: 140, h: 62 },
+      draw: c => {
+        c.fillStyle = "#b5553a"; c.beginPath(); c.moveTo(bx - 70, 590); c.lineTo(bx + 70, 590); c.lineTo(bx + 52, 606); c.lineTo(bx - 52, 606); c.fill();
+        person(c, { x: bx, feet: 600, h: 60, facing: bdir, pose: "sit", body: "#e8e0c8", legs: "#e8e0c8", skin: "#e2b08c", hair: "#3a2a20", phase: t });
+        c.strokeStyle = "#5a3a22"; c.lineWidth = 3; const a = Math.sin(t * 2) * .5;
+        c.beginPath(); c.moveTo(bx - 40 * Math.cos(a), 600 + 20 * Math.sin(a)); c.lineTo(bx + 40 * Math.cos(a), 580 - 10 * Math.sin(a)); c.stroke();
+      } });
+    return list;
+  }
+
+  // Dorothy i förgrunden medan hon väntar
+  function drawDorothy(c, t, raised) {
+    const bob = Math.sin(t * 1.6) * 2, look = Math.sin(t * .35) > .6 ? -1 : 1;
+    const lift = raised || (Math.sin(t * .23) > .93);
+    c.save(); c.translate(0, bob);
+    person(c, { x: 200, feet: 990, h: 360, facing: look, pose: "stand", body: "#8a6a4a", legs: "#1f1e24", skin: "#efc9a8",
+      hair: "#2a1b14", bob: true, collar: "#1e1d22", arms: "#8a6a4a", armPose: lift ? "camera" : null, phase: t });
+    // tweed-prickar på kavajen
+    c.fillStyle = "rgba(200,170,130,.35)"; seed = 3;
+    for (let i = 0; i < 40; i++) c.fillRect(178 + rnd() * 44, 690 + rnd() * 120, 3, 3);
+    // kameran
+    c.fillStyle = "#222"; rr(c, lift ? 200 + look * 12 : 186, lift ? 646 : 760, 44, 28, 4); c.fill();
+    c.fillStyle = "#cfcfcf"; c.fillRect(lift ? 204 + look * 12 : 190, lift ? 646 : 760, 36, 6);
+    blob(c, (lift ? 222 + look * 12 : 208) + look * 4, lift ? 664 : 778, 9, "#444");
+    if (!lift) { c.strokeStyle = "#3a2a1f"; c.lineWidth = 3; c.beginPath(); c.moveTo(186, 700); c.lineTo(190, 764); c.moveTo(228, 700); c.lineTo(226, 764); c.stroke(); }
+    c.restore();
+  }
+
+  function drawPigeons(c, t) {
+    for (const p of pigeons) {
+      c.fillStyle = "#8a8d96";
+      if (p.fly > 0) {
+        const w = Math.sin(t * 30 + p.hx) * 10;
+        c.beginPath(); c.ellipse(p.x, p.y, 12, 6, 0, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.moveTo(p.x - 4, p.y); c.lineTo(p.x - 18, p.y - 10 - w); c.lineTo(p.x + 4, p.y - 2); c.fill();
+      } else {
+        const pk = Math.sin(t * 3 + p.peck) > .7 ? 6 : 0;
+        c.beginPath(); c.ellipse(p.x, p.y, 13, 8, 0, 0, Math.PI * 2); c.fill();
+        blob(c, p.x + 11, p.y - 8 + pk, 5, "#6f727b");
+      }
+    }
+  }
+  function updatePigeons(dt, t) {
+    const wx = -200 + ((t * 30) % 2900);
+    for (const p of pigeons) {
+      const near = Math.abs(wx - p.hx) < 170 && wx < 2500;
+      if (near && p.fly <= 0) { p.fly = 6 + Math.random() * 3; p.vx = (Math.random() - .3) * 260; p.vy = -200 - Math.random() * 120;
+        if (Math.random() < .2) noise({ dur: .3, vol: .03, type: "bandpass", f: 900 }); }
+      if (p.fly > 0) {
+        p.fly -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 20 * dt;
+        if (p.fly < 2.5) { p.x += (p.hx - p.x) * dt * 1.5; p.y += (p.hy - p.y) * dt * 1.5; }
+        if (p.fly <= 0) { p.x = p.hx; p.y = p.hy; }
+      }
+    }
+  }
+
+  function drawPark(c, t, opts = {}) {
+    c.drawImage(parkBg, 0, 0);
+    const subs = subjectsAt(t);
+    // ordning bakifrån och fram
+    for (const id of ["boat", "jogger", "reader", "vendor"]) { const s = subs.find(q => q.id === id); if (s) s.draw(c); }
+    drawPigeons(c, t);
+    subs.find(q => q.id === "walker").draw(c);
+    if (opts.dorothy) drawDorothy(c, t, opts.raised);
+  }
+
+  // ---------------------------------------------------------------------
+  //  Facit: var är ögon/huvud/knän för varje motiv just nu?
+  //  (person() returnerar mätpunkterna, så vi ritar på en osynlig yta.)
+  // ---------------------------------------------------------------------
+  const hiddenCtx = document.createElement("canvas").getContext("2d");
+  let personLog = null;   // när den är en lista sparar person() sina mått här
+  function anatomy(t) {
+    const out = [];
+    for (const s of subjectsAt(t)) {
+      if (s.boat) { out.push(s); continue; }
+      personLog = []; s.draw(hiddenCtx); const last = personLog[personLog.length - 1]; personLog = null;
+      if (!last) continue;
+      const { o, r } = last, sit = o.pose === "sit";
+      const top = r.headTop, feet = o.feet;
+      const left = sit ? Math.min(o.x - o.h * .12, o.x + o.facing * o.h * .24) : o.x - o.h * .14;
+      const right = sit ? Math.max(o.x + o.h * .12, o.x + o.facing * o.h * .24) : o.x + o.h * .14;
+      out.push({ ...s, key: { x: r.eyeX, y: r.eyeY }, headTop: top, feet,
+        kneeY: sit ? feet - o.h * .3 : feet - o.h * .25,
+        box: { x: left, y: top, w: right - left, h: feet - top } });
+    }
+    return out;
+  }
+
+  // =====================================================================
+  //  BEDÖMNING – hur bra är kompositionen?
+  // =====================================================================
+  const THIRDS = [[1/3, 1/3], [2/3, 1/3], [1/3, 2/3], [2/3, 2/3]];
+  const term = w => `<span class="term">${w}</span>`;
+  function overlapArea(a, b) {
+    const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x), h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+    return w > 0 && h > 0 ? w * h : 0;
+  }
+  function analyze(f, t, job) {
+    const notes = [], subs = anatomy(t);
+    const inside = p => p.x > f.x && p.x < f.x + f.w && p.y > f.y && p.y < f.y + f.h;
+    // Huvudmotivet = det motiv som syns störst i bilden (redaktörens motiv väger lite tyngre)
+    let best = null, bestV = 0;
+    for (const s of subs) {
+      if (!inside(s.key)) continue;
+      let v = overlapArea(s.box, f) / (f.w * f.h) + overlapArea(s.box, f) / (s.box.w * s.box.h) * .02;
+      if (s.id === job.target) v *= 1.6;
+      if (v > bestV) { bestV = v; best = s; }
+    }
+    const hv = (HORIZON_Y - f.y) / f.h, horizonIn = hv > .04 && hv < .96 && f.x < 1980 && f.x + f.w > 220;
+    let score = 100;
+    const horizonNotes = () => {
+      if (!horizonIn) return;
+      if (Math.abs(hv - .5) < .07) { score -= 10; notes.push(["no", `Horizon in the middle: it cuts the picture in two equal halves. Put the ${term("horizon")} on a third line instead.`]); }
+      else if (Math.abs(hv - 1/3) < .07 || Math.abs(hv - 2/3) < .07) notes.push(["ok", `The ${term("horizon")} sits on a third line – calm and balanced.`]);
+    };
+    if (!best) {
+      if (horizonIn) {
+        score = 35; horizonNotes(); if (score === 35 && notes.some(n => n[0] === "ok")) score = 55;
+        notes.unshift(["info", `A landscape without a clear ${term("subject")}. Nice to have, but not what the editor asked for.`]);
+      } else { score = 8; notes.push(["no", `No clear ${term("subject")}. Every picture needs something for the eye to land on.`]); }
+      return finish(score, notes, null, f, job);
+    }
+    const u = (best.key.x - f.x) / f.w, v = (best.key.y - f.y) / f.h;
+    // 1. Tredjedelsregeln
+    const d = Math.min(...THIRDS.map(([a, b]) => Math.hypot(u - a, v - b)));
+    const th = Math.max(0, Math.min(1, 1 - (d - .035) / .16));
+    score -= (1 - th) * 35;
+    const what = best.person ? "eyes" : "subject";
+    if (th > .75) notes.push(["ok", `${term("Rule of thirds")}: the ${what} sit on a power point, where two third lines cross.`]);
+    else if (Math.abs(u - .5) < .09 && Math.abs(v - .5) < .12) notes.push(["no", `Dead center: the ${what} sit right in the middle. It feels static – move them to a third (${term("rule of thirds")}).`]);
+    else notes.push(["no", `${term("Rule of thirds")}: the ${what} are off the power points. Place them where two of the lines cross.`]);
+    // 2. Fyll bilden
+    if (best.person) {
+      const ratio = best.box.h / f.h;
+      if (ratio < .25) { score -= 25; notes.push(["no", `Too far away: the subject is tiny and gets lost. Step closer and ${term("fill the frame")}.`]); }
+      else if (ratio < .42) { score -= 8; notes.push(["info", `Could be tighter – step a little closer to ${term("fill the frame")}.`]); }
+      else notes.push(["ok", `${term("Fill the frame")}: the subject is big and clear.`]);
+      // 3. Huvud och leder
+      if (best.headTop < f.y + 2) { score -= 15; notes.push(["no", `Cropped head: the top of the frame cuts the head. Leave a little ${term("headroom")}.`]); }
+      else if (ratio > .42 && v > .55) { score -= 10; notes.push(["no", `Too much ${term("headroom")}: lots of empty space above. Keep the eyes near the upper third.`]); }
+      const bottom = f.y + f.h;
+      if (bottom > best.kneeY - 4 && bottom < best.feet - 4) { score -= 10; notes.push(["no", `Cut at the shins or ankles: never crop at a joint. Crop above the knees – or include the feet.`]); }
+    }
+    // 4. Luft framför (lead room)
+    if (best.facing) {
+      const lookWord = best.moving ? "moving" : "looking";
+      if ((best.facing > 0 && u > .55) || (best.facing < 0 && u < .45)) {
+        score -= 15; notes.push(["no", `No ${term("lead room")}: the subject is ${lookWord} straight out of the frame. Leave empty space in front of them.`]);
+      } else if ((best.facing > 0 && u < .45) || (best.facing < 0 && u > .55)) {
+        notes.push(["ok", `${term("Lead room")}: there's space in the direction the subject is ${lookWord}.`]);
+      }
+    }
+    horizonNotes();
+    return finish(score, notes, best, f, job);
+  }
+  function finish(score, notes, best, f, job) {
+    score = Math.max(0, Math.min(100, Math.round(score)));
+    let factor = 1;
+    if (job.target && (!best || best.id !== job.target)) {
+      factor = .4;
+      notes.push(["info", `Not the ${term("brief")}: the editor asked for ${JOBS.find(j => j.id === job.id).brief}${best ? `, not ${best.label}` : ""}.`]);
+    }
+    const grade = score >= 85 ? "Excellent" : score >= 70 ? "Good" : score >= 50 ? "Printable" : "Not printable";
+    const fee = score >= 50 ? Math.round(job.fee * (score / 100) * factor) : 0;
+    const quotes = {
+      Excellent: ["Now THAT'S a picture, kid!", "Hold the front page – this one's a beauty.", "Sharp eye. I'll print it big."],
+      Good: ["Good work. That'll run.", "Nice. Clean and simple.", "Solid. The readers will like it."],
+      Printable: ["It'll do… on page 14.", "Usable. Look at the composition next time.", "Close, but not quite there."],
+      "Not printable": ["I can't run this, kid.", "What am I looking at here?", "Back to school with this one."]
+    }[grade];
+    return { score, grade, notes, fee, subject: best ? best.label : "nothing in particular", quote: quotes[Math.floor(Math.random() * quotes.length)],
+      key: best ? best.key : null, facing: best ? best.facing : 0, frame: f };
+  }
+
+  // =====================================================================
+  //  KAMERAN / SÖKAREN
+  // =====================================================================
+  const cam = { cx: 1500, cy: 640, fw: 700, grid: true };
+  const FW_MIN = 280, FW_MAX = 1500;
+  function clampCam() {
+    cam.fw = Math.max(FW_MIN, Math.min(FW_MAX, cam.fw));
+    const fh = cam.fw * 2 / 3;
+    cam.cx = Math.max(cam.fw / 2, Math.min(SW - cam.fw / 2, cam.cx));
+    cam.cy = Math.max(fh / 2, Math.min(SH - fh / 2, cam.cy));
+  }
+  const camFrame = () => ({ x: cam.cx - cam.fw / 2, y: cam.cy - cam.fw / 3, w: cam.fw, h: cam.fw * 2 / 3 });
+
+  function drawViewfinder(c) {
+    const f = camFrame();
+    c.save();
+    // mörka allt utanför sökaren
+    c.fillStyle = "rgba(0,0,0,.55)"; c.beginPath(); c.rect(0, 0, SW, SH); c.rect(f.x, f.y, f.w, f.h); c.fill("evenodd");
+    c.strokeStyle = "rgba(255,255,255,.95)"; c.lineWidth = 3 / S * .5 + 1.5; c.strokeRect(f.x, f.y, f.w, f.h);
+    // hörn
+    const k = f.w * .06; c.lineWidth = 5; c.strokeStyle = "#fff";
+    for (const [x, y, sx, sy] of [[f.x, f.y, 1, 1], [f.x + f.w, f.y, -1, 1], [f.x, f.y + f.h, 1, -1], [f.x + f.w, f.y + f.h, -1, -1]]) {
+      c.beginPath(); c.moveTo(x + sx * k, y + sy * 6); c.lineTo(x + sx * 6, y + sy * 6); c.lineTo(x + sx * 6, y + sy * k); c.stroke();
+    }
+    if (cam.grid) {
+      c.strokeStyle = "rgba(255,255,255,.45)"; c.lineWidth = 1.5;
+      for (const a of [1/3, 2/3]) {
+        c.beginPath(); c.moveTo(f.x + f.w * a, f.y); c.lineTo(f.x + f.w * a, f.y + f.h); c.stroke();
+        c.beginPath(); c.moveTo(f.x, f.y + f.h * a); c.lineTo(f.x + f.w, f.y + f.h * a); c.stroke();
+      }
+      c.fillStyle = "rgba(255,220,120,.9)";
+      for (const [a, b] of THIRDS) blob(c, f.x + f.w * a, f.y + f.h * b, 4, "rgba(255,220,120,.9)");
+    }
+    // mätsökarens fokusfält i mitten
+    c.strokeStyle = "rgba(255,230,160,.8)"; c.lineWidth = 2; c.strokeRect(cam.cx - f.w * .05, cam.cy - f.h * .05, f.w * .1, f.h * .1);
+    c.restore();
+  }
+
+  // Ta en bild: rita parken i sökarens utsnitt till en liten duk
+  function capture() {
+    const f = camFrame(), cw = 480, ch = 320, k = cw / f.w;
+    const cv = document.createElement("canvas"); cv.width = cw; cv.height = ch;
+    const c = cv.getContext("2d"); c.setTransform(k, 0, 0, k, -f.x * k, -f.y * k); drawPark(c, parkT);
+    return { img: cv, analysis: analyze(f, parkT, job) };
+  }
+
+  // =====================================================================
+  //  BERÄTTARTEXT med skrivmaskinseffekt
+  // =====================================================================
+  const typers = new Map();
+  function typeInto(el, html, speed = 22) {
+    clearInterval(typers.get(el));
+    let i = 0; el.innerHTML = "";
+    const id = setInterval(() => {
+      if (html[i] === "<") i = html.indexOf(">", i) + 1; else i++;
+      el.innerHTML = html.slice(0, i);
+      if (i >= html.length) clearInterval(id);
+    }, speed);
+    typers.set(el, id);
+  }
+
+  // =====================================================================
+  //  SPELFLÖDE
+  // =====================================================================
+  let mode = "title", session = null, nextBird = 2, nextDog = 9, nextHorn = 5, hintStep = 0;
+
+  function fadeThrough(fn, hold = 400) {
+    $("fade").style.opacity = 1;
+    setTimeout(() => { fn(); setTimeout(() => $("fade").style.opacity = 0, hold); }, 850);
+  }
+  function showOnly(ids) {
+    for (const id of ["title", "intro", "topBar", "bottomBar", "deskTop", "deskBar", "darkroom", "hoverLabel"]) $(id).classList.toggle("hidden", !ids.includes(id));
+  }
+
+  // --- Titel och intro ---
+  $("beginBtn").onclick = () => {
+    initAudio(); AC.resume && AC.resume();
+    $("title").style.opacity = 0;
+    setTimeout(() => { showOnly(["intro"]); mode = "intro"; nextCard(); }, 900);
+  };
+  const CARDS = [
+    "New York City. April, 1962.",
+    "Fresh out of photography school, Dorothy sold everything she owned and moved to the city.",
+    "One camera. Two rolls of film. A hundred and twenty dollars.",
+    "Today is her very first assignment."
+  ];
+  let card = -1, cardTimer = null;
+  function nextCard() {
+    clearTimeout(cardTimer);
+    card++;
+    const el = $("introCard");
+    if (card >= CARDS.length) { endIntro(); return; }
+    el.classList.remove("on");
+    setTimeout(() => { el.textContent = CARDS[card]; el.classList.add("on"); }, card ? 700 : 100);
+    cardTimer = setTimeout(nextCard, 4200);
+  }
+  $("intro").onclick = nextCard;
+  function endIntro() {
+    clearTimeout(cardTimer); $("intro").onclick = null;
+    $("intro").style.opacity = 0;
+    setTimeout(() => startPark(JOBS[0]), 900);
+  }
+
+  // --- Parken ---
+  function startPark(j) {
+    job = j; mode = "park-idle"; parkT = 0; hintStep = 0;
+    session = { shots: [], left: j.frames, time: j.time, started: false };
+    game.rollNo++; game.rolls = Math.max(0, game.rolls - 1);
+    showOnly(["topBar", "bottomBar"]);
+    $("gauges").style.visibility = "hidden";
+    $("raiseBtn").classList.remove("hidden");
+    setAmbience(.16);
+    const brief = j.tutorial
+      ? `<span class="who">Dorothy's first assignment.</span> ${j.client} wants ${term("a portrait of a park visitor")} for the Sunday edition. Mr. Hartley, the photo editor, told her: <i>"Bring me something with good composition, kid."</i> She spots a woman reading on a bench by the lake…`
+      : `<span class="who">${j.client}:</span> "${j.title}". The brief: ${term(j.brief)}. Fee up to ${money(j.fee)}. Take your time to look around before you raise the camera.`;
+    typeInto($("say"), brief, 18);
+    updatePlace();
+  }
+  function updatePlace() {
+    const min = 42 + Math.floor(parkT / 8), hh = 7 + Math.floor(min / 60), mm = String(min % 60).padStart(2, "0");
+    $("placeText").innerHTML = `<b>${job.place}</b> · ${dateText({ month: "long", day: "numeric", year: "numeric" })} · ${hh}:${mm} AM`;
+  }
+  $("raiseBtn").onclick = async () => {
+    if (isTouch) await enableMotion();
+    $("raiseBtn").classList.add("hidden");
+    $("gauges").style.visibility = "visible";
+    mode = "park-aim"; session.started = true; document.body.classList.add("aiming");
+    cam.cx = 1300; cam.cy = 620; cam.fw = 760; cam.grid = true; clampCam();
+    hint(0);
+  };
+  const HINTS_DESK = [
+    `Move the mouse to aim the ${term("viewfinder")}. Scroll to step closer or back. Click (or press Space) to take a picture.`,
+    `The thin lines split the frame into thirds. Put the ${term("eyes")} where two lines cross – that's the ${term("rule of thirds")}.`,
+    `She's looking to the left, into her paper. Leave empty space on that side – that's called ${term("lead room")}.`,
+    `Don't crop at the joints (ankles, knees), and keep a little ${term("headroom")} above the head. Press G to hide the grid.`
+  ];
+  const HINTS_TOUCH = [
+    `Move your phone to aim the ${term("viewfinder")} (or drag with a finger). Pinch to step closer or back. Tap the red button to take a picture.`,
+    HINTS_DESK[1], HINTS_DESK[2],
+    `Don't crop at the joints (ankles, knees), and keep a little ${term("headroom")} above the head.`
+  ];
+  function hint(n) {
+    if (!job.tutorial) {
+      if (n === 0) typeInto($("say"), `<span class="who">Brief:</span> ${job.brief}. ${isTouch ? "Move the phone to aim, pinch to step closer." : "Mouse to aim, scroll to step closer, click to shoot."}`, 14);
+      return;
+    }
+    if (n < hintStep && n !== 0) return;
+    hintStep = n;
+    typeInto($("say"), (isTouch ? HINTS_TOUCH : HINTS_DESK)[n], 14);
+  }
+
+  function shoot() {
+    if (mode !== "park-aim" || session.left <= 0) return;
+    sfx.shutter();
+    const f = $("flash"); f.style.transition = "none"; f.style.opacity = .75;
+    requestAnimationFrame(() => { f.style.transition = "opacity .35s"; f.style.opacity = 0; });
+    session.shots.push(capture());
+    session.left--;
+    if (job.tutorial) { const n = session.shots.length; if (n === 1) hint(1); if (n === 3) hint(2); if (n === 6) hint(3); }
+    if (session.left <= 0) setTimeout(endSession, 700);
+  }
+  function endSession() {
+    if (mode !== "park-aim") return;
+    mode = "developing"; setAmbience(0); document.body.classList.remove("aiming");
+    fadeThrough(() => { showOnly(["darkroom"]); openDarkroom(); }, 600);
+  }
+  $("doneBtn").onclick = endSession;
+  $("shutterBtn").onclick = e => { e.stopPropagation(); shoot(); };
+
+  // =====================================================================
+  //  MÖRKRUMMET – kontaktkarta och redaktörens kommentarer
+  // =====================================================================
+  let selShot = -1, showGrid = true, showSubj = true, delivered = false;
+  function openDarkroom() {
+    mode = "darkroom"; delivered = false;
+    setAmbience(.03); [0, .9, 2.1].forEach(t => setTimeout(sfx.drip, t * 1000));
+    $("drSub").textContent = `The darkroom · Roll ${game.rollNo} developed`;
+    $("drTitle").textContent = "Contact sheet";
+    $("sheetLabel").textContent = `Roll ${game.rollNo} · ${job.client} · ${dateText({ month: "short", day: "numeric", year: "numeric" })}`;
+    const shots = session.shots;
+    $("drIntro").innerHTML = shots.length
+      ? `A ${term("contact sheet")} shows every frame on the roll at actual size. ${job.contact.split(",")[0]} has gone over it with a red grease pencil: circles for the keepers, crosses for the misses. Click a frame to see why.`
+      : `The roll is blank – Dorothy never pressed the shutter. Mr. Hartley sighs and waves her home.`;
+    const strips = $("strips"); strips.innerHTML = "";
+    const total = Math.max(job.frames, shots.length);
+    for (let s = 0; s < total; s += 4) {
+      const strip = document.createElement("div"); strip.className = "strip";
+      for (let i = s; i < s + 4; i++) {
+        if (i >= total) break;
+        const shot = shots[i];
+        const fr = document.createElement("div");
+        if (!shot) { fr.className = "empty-frame"; strip.appendChild(fr); continue; }
+        fr.className = "frame";
+        const cv = document.createElement("canvas"); cv.width = 240; cv.height = 160;
+        cv.getContext("2d").drawImage(shot.img, 0, 0, 240, 160);
+        fr.appendChild(cv);
+        fr.insertAdjacentHTML("beforeend", `<span class="num">${i + 1}</span>`);
+        const sc = shot.analysis.score;
+        if (sc >= 70 || sc < 45) setTimeout(() => fr.insertAdjacentHTML("beforeend", `<div class="mark ${sc >= 70 ? "good" : "bad"}"></div>`), 900 + i * 180);
+        fr.onclick = () => selectShot(i);
+        strip.appendChild(fr);
+      }
+      strips.appendChild(strip);
+    }
+    if (shots.length) {
+      let bi = 0; shots.forEach((s, i) => { if (s.analysis.score > shots[bi].analysis.score) bi = i; });
+      selectShot(bi);
+    } else {
+      $("detail").innerHTML = `<div class="editor">"An empty roll? Film costs money, kid."</div><div class="row-btns"><button class="btn solid" id="homeBtn">Go home</button></div>`;
+      $("homeBtn").onclick = goHome;
+    }
+  }
+  function selectShot(i) {
+    selShot = i;
+    document.querySelectorAll(".frame").forEach((el, k) => el.classList.toggle("sel", k === i));
+    const a = session.shots[i].analysis;
+    const pay = a.fee > 0 ? `Deliver this print · ${money(a.fee)}` : "Hand it in anyway · $0";
+    $("detail").innerHTML = `
+      <div class="print"><canvas id="printCv" width="720" height="480"></canvas><div class="cap">Frame ${i + 1}</div></div>
+      <div class="toggles">
+        <label><input type="checkbox" id="tgGrid" ${showGrid ? "checked" : ""}> Thirds grid</label>
+        <label><input type="checkbox" id="tgSubj" ${showSubj ? "checked" : ""}> Subject &amp; direction</label>
+      </div>
+      <div class="grade">${a.score} / 100 <small>${a.grade.toUpperCase()}</small></div>
+      <div class="editor">"${a.quote}"</div>
+      <ul class="notes">${a.notes.map(([k, t]) => `<li class="${k}">${t}</li>`).join("")}</ul>
+      <div class="row-btns">
+        ${delivered ? `<button class="btn solid" id="homeBtn">Go home</button>` : `<button class="btn solid" id="deliverBtn">${pay}</button>`}
+      </div>`;
+    drawPrint(i);
+    $("tgGrid").onchange = e => { showGrid = e.target.checked; drawPrint(i); };
+    $("tgSubj").onchange = e => { showSubj = e.target.checked; drawPrint(i); };
+    if ($("deliverBtn")) $("deliverBtn").onclick = () => deliver(i);
+    if ($("homeBtn")) $("homeBtn").onclick = goHome;
+  }
+  function drawPrint(i) {
+    const shot = session.shots[i], a = shot.analysis, cv = $("printCv"), c = cv.getContext("2d");
+    c.drawImage(shot.img, 0, 0, 720, 480);
+    const f = a.frame, k = 720 / f.w, X = x => (x - f.x) * k, Y = y => (y - f.y) * k;
+    if (showGrid) {
+      c.strokeStyle = "rgba(210,58,44,.85)"; c.lineWidth = 2; c.setLineDash([8, 6]);
+      for (const t of [1/3, 2/3]) { c.beginPath(); c.moveTo(720 * t, 0); c.lineTo(720 * t, 480); c.stroke(); c.beginPath(); c.moveTo(0, 480 * t); c.lineTo(720, 480 * t); c.stroke(); }
+      c.setLineDash([]);
+    }
+    if (showSubj && a.key) {
+      const x = X(a.key.x), y = Y(a.key.y);
+      c.strokeStyle = "#d23a2c"; c.lineWidth = 4; c.beginPath(); c.arc(x, y, 18, 0, Math.PI * 2); c.stroke();
+      if (a.facing) { c.beginPath(); c.moveTo(x + a.facing * 26, y); c.lineTo(x + a.facing * 90, y); c.stroke();
+        c.beginPath(); c.moveTo(x + a.facing * 90, y); c.lineTo(x + a.facing * 76, y - 10); c.lineTo(x + a.facing * 76, y + 10); c.closePath(); c.fillStyle = "#d23a2c"; c.fill(); }
+    }
+  }
+  function deliver(i) {
+    const a = session.shots[i].analysis;
+    delivered = true;
+    game.cash += a.fee;
+    if (a.fee > 0) {
+      sfx.cash(); game.published++;
+      const cv = document.createElement("canvas"); cv.width = 360; cv.height = 240; cv.getContext("2d").drawImage(session.shots[i].img, 0, 0, 360, 240);
+      game.portfolio.push({ img: cv, client: job.client, title: job.title, score: a.score, date: dateText({ month: "short", day: "numeric" }) });
+    }
+    game.done.add(job.id);
+    selectShot(i);
+    $("drIntro").innerHTML = a.fee > 0
+      ? `Sold! ${job.client} pays ${term(money(a.fee))} for frame ${i + 1}. It'll be in print soon – Dorothy's portfolio grows.`
+      : `${job.contact.split(",")[0]} hands the print back. No money this time – but every roll teaches something.`;
+  }
+  function goHome() { fadeThrough(() => openDesk(), 500); }
+
+  // =====================================================================
+  //  HEMMA VID SKRIVBORDET
+  // =====================================================================
+  const HOT = [
+    { id: "street", label: "Street · Camera shop", x: 0, y: 140, w: 200, h: 860 },
+    { id: "paper", label: "Newspaper · Assignments", x: 220, y: 560, w: 360, h: 110 },
+    { id: "camera", label: "Camera & gear", x: 1080, y: 560, w: 230, h: 100 },
+    { id: "film", label: "Film", x: 1330, y: 560, w: 200, h: 100 },
+    { id: "phone", label: "Telephone", x: 1620, y: 500, w: 260, h: 160 },
+    { id: "darkroom", label: "Darkroom · Portfolio", x: 2210, y: 120, w: 190, h: 880 }
+  ];
+  let hover = null, firstDesk = true;
+  function openDesk() {
+    mode = "desk"; game.day++;
+    showOnly(["deskTop", "deskBar"]);
+    setAmbience(.06); updateDeskHud();
+    const rentNote = `Rent is ${money(85)}, due on May 1.`;
+    typeInto($("deskSay"), firstDesk
+      ? `Home sweet home: a tiny apartment on ${term("Bleecker Street")}. ${rentNote} Read the ${term("newspaper")} for assignments and call clients on the ${term("telephone")}.`
+      : `Back home. ${dateText()}. Check the classifieds for new work.`, 16);
+    firstDesk = false;
+  }
+  function updateDeskHud() {
+    $("cashText").textContent = money(game.cash);
+    $("rollsText").textContent = game.rolls + (game.rolls === 1 ? " roll" : " rolls");
+    $("pubText").textContent = game.published;
+    $("deskPlace").innerHTML = `<b>Bleecker Street</b> · ${dateText({ weekday: "short", month: "long", day: "numeric", year: "numeric" })}`;
+  }
+
+  const deskBg = document.createElement("canvas"); deskBg.width = SW; deskBg.height = SH;
+  function drawDeskBg() {
+    const c = deskBg.getContext("2d"); seed = 5;
+    // tapet
+    c.fillStyle = "#e6d3ad"; c.fillRect(0, 0, SW, SH);
+    c.fillStyle = "rgba(160,120,80,.12)";
+    for (let y = 30; y < 640; y += 70) for (let x = (y / 70 % 2) * 60; x < SW; x += 120) {
+      c.save(); c.translate(x, y); for (let k = 0; k < 4; k++) { c.rotate(Math.PI / 4); c.fillRect(-1.5, -14, 3, 28); } c.restore();
+    }
+    c.fillStyle = "#c9b48c"; c.fillRect(0, 600, SW, 10);
+    // fönstret
+    let g = c.createLinearGradient(0, 120, 0, 560); g.addColorStop(0, "#94c0c2"); g.addColorStop(1, "#f1dbb0");
+    c.fillStyle = g; c.fillRect(840, 120, 620, 440);
+    c.save(); c.beginPath(); c.rect(840, 120, 620, 440); c.clip();
+    // hustak och tegelhus utanför
+    for (let i = 0; i < 7; i++) {
+      const x = 840 + i * 95 + rnd() * 20, top = 300 + rnd() * 160;
+      c.fillStyle = ["#9a5a43", "#8b4c39", "#a8664d"][i % 3]; c.fillRect(x, top, 100, 560 - top);
+      c.fillStyle = "rgba(240,220,170,.6)"; for (let y = top + 20; y < 550; y += 34) for (let xx = x + 12; xx < x + 90; xx += 26) c.fillRect(xx, y, 12, 18);
+    }
+    // vattentorn på taket
+    c.fillStyle = "#5b4636"; c.fillRect(1150, 250, 8, 60); c.fillRect(1222, 250, 8, 60);
+    c.fillStyle = "#7a5d45"; c.fillRect(1140, 180, 100, 80);
+    c.beginPath(); c.moveTo(1132, 182); c.lineTo(1190, 130); c.lineTo(1248, 182); c.fill();
+    c.strokeStyle = "#5b4636"; c.lineWidth = 3; for (let y = 195; y < 260; y += 16) { c.beginPath(); c.moveTo(1140, y); c.lineTo(1240, y); c.stroke(); }
+    c.restore();
+    // fönsterkarm
+    c.strokeStyle = "#f4efe3"; c.lineWidth = 18; c.strokeRect(840, 120, 620, 440);
+    c.lineWidth = 10; c.beginPath(); c.moveTo(1150, 120); c.lineTo(1150, 560); c.moveTo(840, 340); c.lineTo(1460, 340); c.stroke();
+    c.fillStyle = "#f4efe3"; c.fillRect(810, 556, 680, 22);
+    // inramat foto-plats på väggen
+    c.fillStyle = "#3a2a20"; c.fillRect(1600, 170, 250, 190); c.fillStyle = "#f6f1e6"; c.fillRect(1614, 184, 222, 162);
+    // skrivbordet
+    c.fillStyle = "#8a5a33"; c.fillRect(200, 640, 2000, 50);
+    c.fillStyle = "#6d4426"; c.fillRect(220, 690, 1960, 310);
+    c.strokeStyle = "#5a3820"; c.lineWidth = 4;
+    for (const x of [260, 900, 1540]) { c.strokeRect(x, 720, 600, 120); blob(c, x + 300, 780, 10, "#c9a46a"); }
+    c.fillStyle = "#563519"; c.fillRect(200, 686, 2000, 8);
+    // golv
+    c.fillStyle = "#4a3324"; c.fillRect(0, 960, SW, 40);
+    // gatudörren till vänster
+    c.fillStyle = "#56656a"; c.fillRect(0, 150, 190, 850); c.strokeStyle = "#3e4a4e"; c.lineWidth = 6;
+    c.strokeRect(24, 190, 142, 300); c.strokeRect(24, 530, 142, 380); blob(c, 160, 560, 9, "#d9b45a");
+    c.fillStyle = "#c9b48c"; c.fillRect(190, 150, 10, 850);
+    // rock på krok
+    c.fillStyle = "#b99c72"; c.beginPath(); c.moveTo(130, 230); c.lineTo(80, 260); c.lineTo(60, 600); c.lineTo(185, 600); c.lineTo(170, 260); c.fill();
+    // mörkrumsdörren till höger
+    c.fillStyle = "#5b3a2a"; c.fillRect(2215, 160, 185, 840); c.strokeStyle = "#462c1f"; c.strokeRect(2240, 200, 140, 330); c.strokeRect(2240, 560, 140, 360);
+    c.fillStyle = "#1d1b1f"; c.fillRect(2245, 125, 150, 34);
+    c.fillStyle = "#f3ead6"; c.font = "bold 22px Josefin Sans, sans-serif"; c.fillText("DARKROOM", 2262, 150);
+    blob(c, 2232, 590, 9, "#d9b45a");
+    // golvlist
+    c.fillStyle = "#3a281c"; c.fillRect(0, 952, SW, 10);
+  }
+
+  function drawDesk(c, t) {
+    c.drawImage(deskBg, 0, 0);
+    // gardiner som rör sig lite
+    const sway = Math.sin(t * .8) * 8;
+    c.fillStyle = "#c4553f";
+    c.beginPath(); c.moveTo(790, 100); c.lineTo(930, 100); c.quadraticCurveTo(900 + sway, 330, 950 + sway, 590); c.lineTo(790, 590); c.fill();
+    c.beginPath(); c.moveTo(1510, 100); c.lineTo(1370, 100); c.quadraticCurveTo(1400 - sway, 330, 1350 - sway, 590); c.lineTo(1510, 590); c.fill();
+    c.fillStyle = "#3a281c"; c.fillRect(770, 92, 760, 12);
+    // duva på fönsterblecket ibland
+    const pg = (t % 40);
+    if (pg > 6 && pg < 24) { const px = 1280 + Math.sin(t) * 3; c.fillStyle = "#8a8d96"; c.beginPath(); c.ellipse(px, 540, 26, 15, 0, 0, Math.PI * 2); c.fill();
+      blob(c, px + 22, 524 + (Math.sin(t * 4) > .6 ? 5 : 0), 10, "#6f727b"); }
+    // atomklocka
+    const cx = 520, cy = 260;
+    c.strokeStyle = "#3a2a20"; c.lineWidth = 6;
+    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; c.beginPath(); c.moveTo(cx + Math.cos(a) * 70, cy + Math.sin(a) * 70);
+      c.lineTo(cx + Math.cos(a) * (i % 3 ? 105 : 125), cy + Math.sin(a) * (i % 3 ? 105 : 125)); c.stroke();
+      if (!(i % 3)) blob(c, cx + Math.cos(a) * 130, cy + Math.sin(a) * 130, 8, "#d9a441"); }
+    blob(c, cx, cy, 66, "#f4efe3"); c.lineWidth = 4; c.beginPath(); c.arc(cx, cy, 66, 0, Math.PI * 2); c.stroke();
+    const now = new Date(), mi = now.getMinutes() + now.getSeconds() / 60, hr = (now.getHours() % 12) + mi / 60;
+    c.lineWidth = 6; c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.sin(hr / 12 * Math.PI * 2) * 34, cy - Math.cos(hr / 12 * Math.PI * 2) * 34); c.stroke();
+    c.lineWidth = 3; c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.sin(mi / 60 * Math.PI * 2) * 52, cy - Math.cos(mi / 60 * Math.PI * 2) * 52); c.stroke();
+    // senaste publicerade bilden på väggen
+    const last = game.portfolio[game.portfolio.length - 1];
+    if (last) { c.save(); c.filter = "grayscale(1) contrast(1.1)"; c.drawImage(last.img, 1626, 196, 198, 132); c.restore(); }
+    else { c.fillStyle = "#b9ab8c"; c.font = "italic 22px Playfair Display, serif"; c.fillText("your first print", 1650, 275); }
+    // tidningen
+    c.save(); c.translate(390, 615); c.rotate(-.04);
+    c.fillStyle = "#efe6cf"; c.fillRect(-170, -45, 340, 90); c.fillStyle = "#1d1b1f";
+    c.font = "900 26px Playfair Display, serif"; c.fillText("THE DAILY CHRONICLE", -150, -14);
+    c.fillRect(-160, -6, 320, 3); for (let i = 0; i < 4; i++) c.fillRect(-160 + (i % 2) * 165, 6 + Math.floor(i / 2) * 14, 150, 5);
+    c.restore();
+    // kaffekoppen med ånga
+    c.fillStyle = "#f4efe3"; rr(c, 640, 590, 60, 52, 6); c.fill(); c.strokeStyle = "#f4efe3"; c.lineWidth = 7; c.beginPath(); c.arc(704, 614, 14, -1.2, 1.2); c.stroke();
+    c.fillStyle = "#c4553f"; c.fillRect(640, 606, 60, 8);
+    c.strokeStyle = "rgba(255,255,255,.45)"; c.lineWidth = 4;
+    for (let k = 0; k < 2; k++) { c.beginPath(); for (let y = 0; y < 90; y += 6) { const x = 660 + k * 20 + Math.sin(y * .08 + t * 2 + k) * 8;
+      y ? c.lineTo(x, 580 - y) : c.moveTo(x, 580 - y); } c.stroke(); }
+    // kameran
+    c.fillStyle = "#222"; rr(c, 1100, 585, 200, 64, 8); c.fill(); c.fillStyle = "#cfcfcf"; c.fillRect(1100, 585, 200, 18);
+    blob(c, 1200, 625, 28, "#444"); blob(c, 1200, 625, 18, "#2a3c48"); c.fillStyle = "#e8e2d4"; c.fillRect(1120, 590, 30, 10); c.fillRect(1250, 590, 30, 10);
+    // filmrullar (en per rulle man äger)
+    for (let i = 0; i < Math.min(5, game.rolls); i++) { const x = 1350 + i * 36;
+      c.fillStyle = "#e0782f"; rr(c, x, 600, 30, 46, 4); c.fill(); c.fillStyle = "#1d1b1f"; c.fillRect(x, 616, 30, 10); c.fillStyle = "#cfcfcf"; c.fillRect(x + 10, 594, 10, 6); }
+    if (!game.rolls) { c.fillStyle = "#b9ab8c"; c.font = "italic 20px Playfair Display, serif"; c.fillText("no film!", 1380, 630); }
+    // telefonen
+    c.fillStyle = "#c9463d"; c.beginPath(); c.moveTo(1650, 650); c.lineTo(1680, 560); c.lineTo(1820, 560); c.lineTo(1850, 650); c.fill();
+    blob(c, 1750, 600, 34, "#f4efe3"); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 1.6 + 2; blob(c, 1750 + Math.cos(a) * 23, 600 + Math.sin(a) * 23, 5, "#c9463d"); }
+    c.fillStyle = "#b23a32"; rr(c, 1640, 520, 220, 34, 16); c.fill(); rr(c, 1640, 510, 40, 46, 12); c.fill(); rr(c, 1820, 510, 40, 46, 12); c.fill();
+    // skrivbordslampan
+    c.fillStyle = "#2b2b2b"; c.fillRect(1990, 630, 100, 14); c.strokeStyle = "#2b2b2b"; c.lineWidth = 8;
+    c.beginPath(); c.moveTo(2040, 632); c.lineTo(2000, 470); c.lineTo(2100, 420); c.stroke();
+    c.fillStyle = "#3f6e5a"; c.beginPath(); c.moveTo(2070, 400); c.lineTo(2160, 440); c.lineTo(2120, 500); c.lineTo(2040, 440); c.fill();
+    const lg = c.createRadialGradient(2110, 600, 10, 2110, 600, 200); lg.addColorStop(0, "rgba(255,230,160,.35)"); lg.addColorStop(1, "rgba(255,230,160,0)");
+    c.fillStyle = lg; c.fillRect(1900, 420, 420, 260);
+    // röd lampa över mörkrumsdörren
+    blob(c, 2310, 100, 16, `rgba(230,50,40,${.6 + Math.sin(t * 2) * .25})`);
+    // markering när man pekar på något
+    if (hover) { c.strokeStyle = "rgba(217,164,65,.95)"; c.lineWidth = 4; c.setLineDash([14, 10]); c.strokeRect(hover.x + 4, hover.y + 4, hover.w - 8, hover.h - 8); c.setLineDash([]); }
+  }
+
+  // --- Modala fönster ---
+  function modal(html, cls = "") {
+    const root = $("modalRoot");
+    root.innerHTML = `<div class="modal-bg" id="mbg"><div class="modal ${cls}"><button class="close" id="mclose">×</button>${html}</div></div>`;
+    $("mclose").onclick = closeModal; $("mbg").onclick = e => { if (e.target.id === "mbg") closeModal(); };
+    sfx.click();
+  }
+  function closeModal() { $("modalRoot").innerHTML = ""; updateDeskHud(); }
+  const HEADLINES = [
+    ["SQUIRREL ELECTED HONORARY MAYOR OF CENTRAL PARK", "Rival candidate, a pigeon, demands a recount."],
+    ["AUTOMAT RUNS OUT OF PIE – 42ND STREET IN SHOCK", "Witnesses describe 'a lunch hour like no other.'"],
+    ["BROOKLYN WOMAN SAYS HER TOASTER PREDICTS THE WEATHER", "'Burnt toast means rain,' she insists."],
+    ["BEATNIK POET READS FOR 19 HOURS STRAIGHT", "Audience of two remains, both asleep."],
+    ["COUNCIL DEBATES: IS THE FEDORA 'TOO 1950s'?", "Hat makers march down Fifth Avenue in protest."],
+    ["TAXI DRIVER RETURNS LOST TUBA TO SYMPHONY", "Refuses tip, accepts one free concert."],
+    ["QUEENS MAN BUILDS ROCKET IN GARAGE", "Wife reports she is 'not amused.'"],
+    ["DOO-WOP QUARTET SINGS IN SUBWAY; TRAINS RUN LATE", "Commuters 'didn't mind one bit.'"],
+    ["SCIENTISTS: TV DINNERS 'HERE TO STAY'", "Mothers across the nation have mixed feelings."]
+  ];
+  function openPaper() {
+    const h = [...HEADLINES].sort((a, b) => ((game.day * 7 + a[0].length) % 9) - ((game.day * 7 + b[0].length) % 9));
+    const ads = JOBS.map(j => `<div class="ad ${game.done.has(j.id) ? "done" : ""}">${game.done.has(j.id) ? `<span class="stamp">DONE</span>` : ""}
+        <b>${j.client.toUpperCase()}</b> – ${j.title}.<br>${j.ad}
+        <div class="meta"><span>FEE: ${money(j.fee)}</span><span>DIFFICULTY: ${"★".repeat(j.stars)}${"☆".repeat(4 - j.stars)}</span><span>CALL: ${j.contact}</span></div></div>`).join("");
+    modal(`<div class="paper">
+      <div class="masthead"><h3>The Daily Chronicle</h3>
+        <div class="dateline"><span>NEW YORK, ${dateText().toUpperCase()}</span><span>FIVE CENTS</span></div></div>
+      <div class="lead">${h[0][0]}</div><p class="blurb">${h[0][1]}</p>
+      <div class="cols"><div><h4>${h[1][0]}</h4><p>${h[1][1]}</p></div><div><h4>${h[2][0]}</h4><p>${h[2][1]}</p></div></div>
+      <div class="classified"><h4>CLASSIFIED · PHOTOGRAPHERS WANTED</h4>${ads}
+        <p class="blurb" style="text-align:center">Pick up the telephone to call a client.</p></div></div>`);
+  }
+  function openPhone() {
+    const contacts = JOBS.map(j => `<button class="contact" data-job="${j.id}">${j.client}<span>${j.contact}</span></button>`).join("") +
+      `<button class="contact" data-abe="1">Abe's Camera Exchange<span>film &amp; gear</span></button>`;
+    modal(`<div class="phone"><h3>☎ Who will Dorothy call?</h3><div id="phoneBody">${contacts}</div></div>`);
+    document.querySelectorAll(".contact").forEach(b => b.onclick = () => call(b.dataset.job, !!b.dataset.abe));
+  }
+  function call(jobId, abe) {
+    sfx.ring();
+    const j = JOBS.find(q => q.id === jobId);
+    $("phoneBody").innerHTML = `<p class="ringing">Brrring… brrring…</p><div class="bubble hidden" id="bubble"></div><div class="row-btns" id="phoneBtns"></div>`;
+    setTimeout(() => {
+      const b = $("bubble"); b.classList.remove("hidden");
+      let who, text, btns = "";
+      if (abe) {
+        who = "ABE, CAMERA EXCHANGE";
+        text = `Abe speaking! Film? Sure thing, kid – ${term("ASA 100")}, $2.50 a roll. (ASA is film speed – today they call it ISO.) Tripods and close-up lenses? The shop's closed for renovation, come by soon.`;
+        btns = `<button class="btn solid" data-buy="1">Buy 1 roll · $2.50</button><button class="btn" data-buy="3">Buy 3 rolls · $7</button>`;
+      } else {
+        who = j.contact.toUpperCase();
+        if (game.done.has(j.id)) text = "We already have your pictures – thanks again, Dorothy!";
+        else if (j.needGear) text = `Do you have a ${term(j.needGear)}? No? Then I'm afraid I can't use you for this one.`;
+        else if (j.needPublished && game.published < j.needPublished) text = `Hmm. How many photos have you had published? Come back when you've got at least ${j.needPublished}.`;
+        else if (!game.rolls) { who = "DOROTHY (THINKING)"; text = "Wait – I'm out of film! I'd better call Abe's first."; }
+        else { text = `Wonderful! Be at ${j.place} tomorrow at eight sharp. We need ${term(j.brief)}.`;
+          btns = `<button class="btn solid" id="goBtn">Go to ${j.place}</button>`; }
+      }
+      typeInto(b, `<span class="who">${who}</span>${text}`, 14);
+      $("phoneBtns").innerHTML = btns + `<button class="btn" id="backBtn">Hang up</button>`;
+      $("backBtn").onclick = openPhone;
+      document.querySelectorAll("[data-buy]").forEach(x => x.onclick = () => {
+        const n = +x.dataset.buy, cost = n === 3 ? 7 : 2.5;
+        if (game.cash < cost) { typeInto(b, `<span class="who">${who}</span>Sorry kid, no credit. Come back when you've got the cash.`, 14); return; }
+        game.cash -= cost; game.rolls += n; sfx.cash(); updateDeskHud();
+        typeInto(b, `<span class="who">${who}</span>${n} ${n > 1 ? "rolls" : "roll"} of ASA 100 – I'll have the boy run ${n > 1 ? "them" : "it"} over. Good luck out there!`, 14);
+      });
+      if ($("goBtn")) $("goBtn").onclick = () => { closeModal(); game.day++; fadeThrough(() => startPark(j), 500); };
+    }, 2700);
+  }
+  function openGear() {
+    modal(`<div class="gear"><h3>Camera &amp; gear</h3><table>
+      <tr><td>Camera</td><td>Second-hand 35mm ${term("rangefinder")}<div class="note">You focus by lining up two images in the small window in the viewfinder.</div></td></tr>
+      <tr><td>Lens</td><td>50mm f/2.8 – a "normal" lens<div class="note">${term("Focal length")} 50mm sees roughly like the human eye. No zoom: to get closer, you walk closer.</div></td></tr>
+      <tr><td>Film</td><td>${game.rolls} × ASA 100, 12 exposures<div class="note">${term("ASA")} = film speed (today: ISO). Low ASA = fine grain, needs more light.</div></td></tr>
+      <tr><td>Cash</td><td>${money(game.cash)}</td></tr>
+      <tr><td>Published photos</td><td>${game.published}</td></tr>
+      <tr><td>Rent</td><td>${money(85)} due May 1</td></tr>
+    </table></div>`);
+  }
+  function openPortfolio() {
+    const items = game.portfolio.map(p => `<figure>${"<canvas></canvas>"}<figcaption>${p.client} · ${p.date} · ${p.score}/100</figcaption></figure>`).join("");
+    modal(`<div class="gear"><h3>Portfolio</h3>${game.portfolio.length ? `<div class="portfolio">${items}</div>` : `<p style="font-family:'Courier Prime'">No published prints yet. The darkroom is waiting.</p>`}</div>`);
+    document.querySelectorAll(".portfolio canvas").forEach((cv, i) => { cv.width = 360; cv.height = 240; cv.getContext("2d").drawImage(game.portfolio[i].img, 0, 0); });
+  }
+  function openStreet() {
+    modal(`<div class="gear"><h3>Abe's Camera Exchange</h3><p style="font-family:'Courier Prime';line-height:1.5">A hand-written sign hangs in the door:<br>
+      <b>"CLOSED FOR RENOVATION – BACK SOON! Film can be ordered by telephone. – Abe"</b><br><br>
+      Soon you'll be able to buy a tripod, a flash, a telephoto lens and faster film here.</p></div>`);
+  }
+  const OPEN = { paper: openPaper, phone: openPhone, camera: openGear, film: openGear, darkroom: openPortfolio, street: openStreet };
+
+  // =====================================================================
+  //  INMATNING: mus, touch, gyroskop, tangenter
+  // =====================================================================
+  const hitHot = (wx, wy) => HOT.find(h => wx > h.x && wx < h.x + h.w && wy > h.y && wy < h.y + h.h) || null;
+  canvas.addEventListener("mousemove", e => {
+    const p = toWorld(e.clientX, e.clientY);
+    if (mode === "park-aim" && !isTouch) { cam.cx = p.x; cam.cy = p.y; clampCam(); }
+    if (mode === "desk") {
+      hover = $("modalRoot").innerHTML ? null : hitHot(p.x, p.y);
+      const L = $("hoverLabel"); L.classList.toggle("hidden", !hover);
+      if (hover) { L.textContent = hover.label; L.style.left = e.clientX + "px"; L.style.top = e.clientY + "px"; }
+      canvas.style.cursor = hover ? "pointer" : "default";
+    } else canvas.style.cursor = mode === "park-aim" ? "crosshair" : "default";
+  });
+  canvas.addEventListener("wheel", e => { if (mode !== "park-aim") return; e.preventDefault(); cam.fw *= Math.exp(e.deltaY * .0012); clampCam(); }, { passive: false });
+  canvas.addEventListener("click", e => {
+    if (mode === "park-aim" && !isTouch) shoot();
+    if (mode === "desk") { const p = toWorld(e.clientX, e.clientY), h = hitHot(p.x, p.y); if (h) { $("hoverLabel").classList.add("hidden"); hover = null; OPEN[h.id](); } }
+  });
+  addEventListener("keydown", e => {
+    if (mode !== "park-aim") return;
+    if (e.code === "Space") { e.preventDefault(); shoot(); }
+    if (e.key === "g" || e.key === "G") cam.grid = !cam.grid;
+    if (e.key === "+") { cam.fw /= 1.15; clampCam(); } if (e.key === "-") { cam.fw *= 1.15; clampCam(); }
+  });
+  // touch: ett finger flyttar sökaren, två fingrar nyper för att zooma
+  let touchState = null;
+  canvas.addEventListener("touchstart", e => {
+    if (mode !== "park-aim") return;
+    const t = e.touches;
+    if (t.length === 1) touchState = { x: t[0].clientX, y: t[0].clientY };
+    if (t.length === 2) touchState = { d: Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY), fw: cam.fw };
+  }, { passive: true });
+  canvas.addEventListener("touchmove", e => {
+    if (mode !== "park-aim" || !touchState) return;
+    e.preventDefault();
+    const t = e.touches;
+    if (t.length === 1 && touchState.x !== undefined) {
+      cam.cx += (t[0].clientX - touchState.x) / S; cam.cy += (t[0].clientY - touchState.y) / S;
+      touchState.x = t[0].clientX; touchState.y = t[0].clientY;
+    } else if (t.length === 2 && touchState.d) {
+      cam.fw = touchState.fw * touchState.d / Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+    }
+    clampCam();
+  }, { passive: false });
+  canvas.addEventListener("touchend", () => { touchState = null; });
+  // gyroskop: vrid telefonen för att sikta (som att hålla en kamera)
+  let motionOn = false;
+  async function enableMotion() {
+    try {
+      if (typeof DeviceMotionEvent !== "undefined" && DeviceMotionEvent.requestPermission) {
+        if (await DeviceMotionEvent.requestPermission() !== "granted") return;
+      }
+      if (motionOn) return; motionOn = true;
+      addEventListener("devicemotion", e => {
+        if (mode !== "park-aim" || !e.rotationRate) return;
+        const r = e.rotationRate, dt = (e.interval || 16) > 1 ? (e.interval || 16) / 1000 : e.interval;
+        const ang = (screen.orientation && screen.orientation.angle) ?? window.orientation ?? 0;
+        let right, up;                                  // grader per sekund, i skärmens riktningar
+        if (ang === 90) { right = -(r.beta || 0); up = -(r.gamma || 0); }
+        else if (ang === -90 || ang === 270) { right = (r.beta || 0); up = (r.gamma || 0); }
+        else { right = -(r.gamma || 0); up = (r.beta || 0); }
+        const pxPerDeg = cam.fw / 40;                  // en 50mm-optik ser ungefär 40° i bredd
+        cam.cx += right * dt * pxPerDeg; cam.cy -= up * dt * pxPerDeg; clampCam();
+      });
+    } catch (err) { /* inga sensorer – dra med fingret i stället */ }
+  }
+
+  // =====================================================================
+  //  HUVUDLOOP
+  // =====================================================================
+  let last = performance.now(), clock = 0;
+  function frame(now) {
+    const dt = Math.min(.05, (now - last) / 1000); last = now; clock += dt;
+    if (mode === "park-idle" || mode === "park-aim") {
+      parkT += dt; updatePigeons(dt, parkT);
+      // ljudkulisser
+      if ((nextBird -= dt) < 0) { sfx.bird(); nextBird = 1.2 + Math.random() * 3.5; }
+      if ((nextDog -= dt) < 0) { sfx.dog(); nextDog = 14 + Math.random() * 18; }
+      if ((nextHorn -= dt) < 0) { sfx.horn(); nextHorn = 7 + Math.random() * 16; }
+      if (Math.floor(parkT * 8) % 8 === 0) updatePlace();
+      if (mode === "park-aim") {
+        session.time -= dt;
+        const s = Math.max(0, Math.ceil(session.time));
+        $("timeLeft").textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+        $("filmLeft").textContent = session.left;
+        $("gTime").classList.toggle("warn", s <= 10); $("gFilm").classList.toggle("warn", session.left <= 2);
+        $("distText").textContent = Math.round(cam.fw / 30) + " ft";
+        if (job.tutorial && hintStep === 0 && session.time < job.time - 9) hint(1);
+        if (session.time <= 0) endSession();
+      }
+    }
+    if (mode === "desk" && (nextHorn -= dt) < 0) { sfx.horn(); nextHorn = 12 + Math.random() * 20; }
+
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = "#000"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.setTransform(DPR * S, 0, 0, DPR * S, DPR * OX, DPR * OY);
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, SW, SH); ctx.clip();
+    if (mode === "park-idle" || mode === "park-aim" || mode === "developing") {
+      drawPark(ctx, parkT, { dorothy: mode === "park-idle" });
+      if (mode === "park-aim") drawViewfinder(ctx);
+    } else if (mode === "desk") drawDesk(ctx, clock);
+    ctx.restore();
+    requestAnimationFrame(frame);
+  }
+
+  // Starta när typsnitten laddats (de används i bakgrunderna)
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => { drawParkBg(); drawDeskBg(); });
+  drawParkBg(); drawDeskBg();
+  requestAnimationFrame(frame);
+
+  // Testhjälp: hoppa direkt till en del av spelet med ?scene=park|desk
+  const qs = new URLSearchParams(location.search).get("scene");
+  if (qs) { $("title").classList.add("hidden");
+    if (qs === "park") startPark(JOBS[0]);
+    if (qs === "desk") { firstDesk = true; openDesk(); } }
+  </script>
+</body>
+</html>
