@@ -171,7 +171,7 @@
     <h1>Raket<em>uppdraget</em></h1>
     <div class="stats">
       <div class="stat"><div class="label">År</div><div class="value" id="year">2026</div></div>
-      <div class="stat"><div class="label">Kassa</div><div class="value money" id="money">50 Mkr</div></div>
+      <div class="stat"><div class="label">Kassa</div><div class="value money" id="money">5,0 mdr kr</div></div>
       <div class="stat"><div class="label">Uppskjutningar</div><div class="value" id="launches">0</div></div>
     </div>
   </div>
@@ -187,7 +187,7 @@
     </div>
     <div class="row">
       <span class="label">Bränsle</span>
-      <span><span class="big" id="fuel">2.0 år</span> <span class="small" id="cost"></span></span>
+      <span><span class="big" id="fuel">2,0 år</span> <span class="small" id="cost"></span></span>
     </div>
     <input id="fuelSlider" type="range" min="0.1" max="40" step="0.1" value="2">
 
@@ -213,14 +213,14 @@
     let GAME_SPEED = 1;          // global hastighet: påverkar allt – planeter, raket och årsräknare
     let ROCKET_SPEED = 0.13;     // i "solsystemsradier" per år
     let TURN_RATE = 40;          // hur snabbt raketen kan svänga (radianer per år)
-    let FUEL_PRICE = 15;         // Mkr per år bränsle (gånger prismultipeln)
+    let FUEL_PRICE = 1.5;        // miljarder kr per år bränsle (gånger prismultipeln)
     // Tidsskala: hur många år som VISAS för varje år som spelet räknar med.
     // 1 = årsräknaren stämmer med jordens varv runt solen.
     let TIME_SCALE = 1;
     let INNER_MULT = 1.1;         // belöningsmultipel för Merkurius–Mars
     let OUTER_MULT = 1.7;         // belöningsmultipel för Jupiter–Neptunus
     let PRICE_MULT = 2;           // prismultipel för bränsle
-    let START_MONEY = 50; 
+    let START_MONEY = 5;  
 
     // orbit = andel av radien, size = förstorad storlek, period = omloppstid i år (verklig)
     // Avstånd i AU → andel av radien R
@@ -230,19 +230,23 @@
     const bodies = [
       // Banornas storlek: riktiga avstånd (AU), hoptryckta logaritmiskt så att allt får plats
       { name: "Solen",     color: "#ffcf6b", orbit: 0,           size: 18, period: 0 },
-      { name: "Merkurius", color: "#b8aea4", orbit: orbitOf(.387), size: 4.5, period: .241, reward: 200, inner: true },
-      { name: "Venus",     color: "#e8c58c", orbit: orbitOf(.723), size: 7,  period: .615, reward: 60, inner: true },
+      { name: "Merkurius", color: "#b8aea4", orbit: orbitOf(.387), size: 4.5, period: .241, reward: 20, inner: true },
+      { name: "Venus",     color: "#e8c58c", orbit: orbitOf(.723), size: 7,  period: .615, reward: 6, inner: true },
       { name: "Jorden",    color: "#5fa8ff", orbit: orbitOf(1),    size: 7.5, period: 1,   moon: true },
-      { name: "Mars",      color: "#e0703f", orbit: orbitOf(1.524), size: 6, period: 1.881, reward: 100, inner: true },
-      { name: "Jupiter",   color: "#d9a877", orbit: orbitOf(5.203), size: 22, period: 11.86, reward: 200, bands: true },
-      { name: "Saturnus",  color: "#e9d29a", orbit: orbitOf(9.537), size: 18, period: 29.46, reward: 450, rings: true },
-      { name: "Uranus",    color: "#9fe0e6", orbit: orbitOf(19.19), size: 13, period: 84.0,  reward: 600, thinRing: true },
-      { name: "Neptunus",  color: "#4f73ff", orbit: orbitOf(30.07), size: 12, period: 164.8, reward: 750 }
+      { name: "Mars",      color: "#e0703f", orbit: orbitOf(1.524), size: 6, period: 1.881, reward: 10, inner: true },
+      { name: "Jupiter",   color: "#d9a877", orbit: orbitOf(5.203), size: 22, period: 11.86, reward: 20, bands: true },
+      { name: "Saturnus",  color: "#e9d29a", orbit: orbitOf(9.537), size: 18, period: 29.46, reward: 45, rings: true },
+      { name: "Uranus",    color: "#9fe0e6", orbit: orbitOf(19.19), size: 13, period: 84.0,  reward: 60, thinRing: true },
+      { name: "Neptunus",  color: "#4f73ff", orbit: orbitOf(30.07), size: 12, period: 164.8, reward: 75 }
     ];
     const sun = bodies[0], earth = bodies[3];
     const targets = bodies.filter(b => b.reward);
-    const rewardOf = b => Math.round(b.reward * (b.inner ? INNER_MULT : OUTER_MULT));
-    const fuelPrice = () => FUEL_PRICE * PRICE_MULT / TIME_SCALE;   // Mkr per visat år
+    // Pengar räknas i miljarder kronor med en decimal
+    const r1 = v => Math.round(v * 10) / 10;
+    const kr = v => r1(v).toLocaleString("sv-SE", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " mdr kr";
+    const yrs = v => v.toFixed(1).replace(".", ",");   // år med decimalkomma
+    const rewardOf = b => r1(b.reward * (b.inner ? INNER_MULT : OUTER_MULT));
+    const fuelPrice = () => FUEL_PRICE * PRICE_MULT / TIME_SCALE;   // miljarder kr per år
     bodies.forEach(b => (b.a0 = Math.random() * Math.PI * 2));
 
     // ==================================================================
@@ -446,8 +450,8 @@
 
     function launch() {
       if (!target || rocket || money < fuelYears * fuelPrice() - 1e-9) return;
-      const cost = Math.round(fuelYears * fuelPrice());
-      money -= cost;
+      const cost = r1(fuelYears * fuelPrice());
+      money = r1(money - cost);
       launches++;
       const p = posAt(earth, elapsed);
       const start = { x: p.x, y: p.y };
@@ -460,7 +464,7 @@
         fuel: fuelYears / TIME_SCALE, fuelStart: fuelYears / TIME_SCALE, cost, target, trail: [], path: [{ ...start }]
       };
       updateUI(true);
-      setLog(`Raketen lyfter mot <b>${target.name}</b> med ${fuelYears.toFixed(1)} år bränsle.`);
+      setLog(`Raketen lyfter mot <b>${target.name}</b> med ${yrs(fuelYears)} år bränsle.`);
     }
 
     // ------------------------------------------------------------------
@@ -564,19 +568,19 @@
     function arrive() {
       const r = rocket, b = r.target;
       const leftover = Math.max(0, r.fuel);
-      const wastedMkr = Math.round(leftover * TIME_SCALE * fuelPrice());
+      const wasted = r1(leftover * TIME_SCALE * fuelPrice());
       const reward = rewardOf(b);
-      const result = reward - r.cost;
-      money += reward;
+      const result = r1(reward - r.cost);
+      money = r1(money + reward);
       const tp = posAt(b, elapsed);
       explode(r.x, r.y, ["#ffe6a8", "#ffb86b", b.color], 40);
       addFloater(tp.x, tp.y, [
         [`Framme vid ${b.name}!`, "#ffe6c4", "title"],
-        [`Belöning +${reward} · Bränsle −${r.cost} (slösat ${wastedMkr})`, "rgba(233,228,216,.8)", "small"],
-        [`${result >= 0 ? "+" : "−"}${Math.abs(result)} Mkr`, result >= 0 ? "#7ee0a0" : "#ff7a6b", "big"]
+        [`Belöning +${kr(reward)} · Bränsle −${kr(r.cost)} (slösat ${kr(wasted)})`, "rgba(233,228,216,.8)", "small"],
+        [`${result >= 0 ? "+" : "−"}${kr(Math.abs(result))}`, result >= 0 ? "#7ee0a0" : "#ff7a6b", "big"]
       ]);
-      setLog(`Framme vid <b>${b.name}</b>. ${(leftover * TIME_SCALE).toFixed(1)} år bränsle blev över – ${wastedMkr} Mkr slösat. ` +
-        `Resultat: <span class="${result >= 0 ? "plus" : "minus"}">${result >= 0 ? "+" : "−"}${Math.abs(result)} Mkr</span>`);
+      setLog(`Framme vid <b>${b.name}</b>. ${yrs(leftover * TIME_SCALE)} år bränsle blev över – ${kr(wasted)} slösat. ` +
+        `Resultat: <span class="${result >= 0 ? "plus" : "minus"}">${result >= 0 ? "+" : "−"}${kr(Math.abs(result))}</span>`);
       rocket = null;
       target = null;           // tillbaka till "Välj planet"
       if (!visited.has(b)) {
@@ -584,7 +588,7 @@
         if (visited.size === targets.length) {
           setTimeout(() => addFloater(0, -.15, [
             ["Alla planeter besökta!", "#7ee0a0", "title"],
-            [`År ${Math.floor(gameYear + elapsed * TIME_SCALE)} · ${launches} uppskjutningar · kassa ${money} Mkr`, "rgba(233,228,216,.85)", "small"]
+            [`År ${Math.floor(gameYear + elapsed * TIME_SCALE)} · ${launches} uppskjutningar · kassa ${kr(money)}`, "rgba(233,228,216,.85)", "small"]
           ]), 1500);
           $("log").innerHTML += `<br>🏆 <b>Uppdraget klart!</b> Du har besökt alla sju planeter. Fortsätt gärna och tjäna pengar.`;
         }
@@ -597,9 +601,9 @@
       explode(r.x, r.y, ["#ffffff", "#ffb86b", "#ff7a4a"], 30);
       addFloater(r.x, r.y, [
         ["SLÖSAD RAKET", "#ff7a6b", "title"],
-        [`−${r.cost} Mkr`, "#ff7a6b", "big"]
+        [`−${kr(r.cost)}`, "#ff7a6b", "big"]
       ]);
-      setLog(`Bränslet tog slut på väg mot <b>${r.target.name}</b>. <span class="minus">−${r.cost} Mkr</span>`);
+      setLog(`Bränslet tog slut på väg mot <b>${r.target.name}</b>. <span class="minus">−${kr(r.cost)}</span>`);
       rocket = null;
       updateUI(true);
     }
@@ -609,9 +613,9 @@
       explode(r.x, r.y, ["#fff3c0", "#ffb03a", "#ff5a2a"], 50);
       addFloater(r.x, r.y, [
         ["UPPBRÄND AV SOLEN", "#ff9a5a", "title"],
-        [`−${r.cost} Mkr`, "#ff7a6b", "big"]
+        [`−${kr(r.cost)}`, "#ff7a6b", "big"]
       ]);
-      setLog(`Raketen kom för nära solen och brann upp. <span class="minus">−${r.cost} Mkr</span>`);
+      setLog(`Raketen kom för nära solen och brann upp. <span class="minus">−${kr(r.cost)}</span>`);
       rocket = null;
       updateUI(true);
     }
@@ -682,7 +686,7 @@
       ctx.fillStyle = f > .25 ? "#ffb86b" : "#ff7a6b"; ctx.fillRect(x - w / 2, y + 14, w * f, 3);
       ctx.font = `600 10px "Space Grotesk", sans-serif`; ctx.textAlign = "center";
       ctx.fillStyle = "rgba(233,228,216,.75)";
-      ctx.fillText(`${Math.max(0, r.fuel * TIME_SCALE).toFixed(1)} år`, x, y + 28);
+      ctx.fillText(`${yrs(Math.max(0, r.fuel * TIME_SCALE))} år`, x, y + 28);
     }
 
     function updateEffects(dt) {
@@ -766,15 +770,15 @@
         b.chip.classList.toggle("visited", visited.has(b));
         b.chip.disabled = !!rocket;
       });
-      $("reward").textContent = target ? `${rewardOf(target)} Mkr` : "–";
+      $("reward").textContent = target ? kr(rewardOf(target)) : "–";
 
       // Bränsle – kan inte köpa mer än kassan räcker till
       const maxAfford = Math.floor((money / fuelPrice()) * 10 + 1e-9) / 10;
       if (!rocket && fuelYears > maxAfford && maxAfford >= .1) {
         fuelYears = maxAfford; $("fuelSlider").value = fuelYears;
       }
-      $("fuel").textContent = `${fuelYears.toFixed(1)} år`;
-      $("cost").textContent = `· ${Math.round(fuelYears * fuelPrice())} Mkr`;
+      $("fuel").textContent = `${yrs(fuelYears)} år`;
+      $("cost").textContent = `· ${kr(fuelYears * fuelPrice())}`;
       $("fuelSlider").max = 40;
       $("fuelSlider").disabled = !!rocket;
       $("launch").disabled = !target || !!rocket || fuelYears * fuelPrice() > money + 1e-9;
@@ -782,8 +786,8 @@
 
       // Kassa och räknare
       const m = $("money");
-      m.textContent = `${money} Mkr`;
-      m.classList.toggle("low", money < 50);
+      m.textContent = kr(money);
+      m.classList.toggle("low", money < 5);
       if (bump && money !== lastMoney) { m.classList.remove("bump"); void m.offsetWidth; m.classList.add("bump"); }
       lastMoney = money;
       $("launches").textContent = launches;
@@ -868,7 +872,7 @@
         ["Prismultipel bränsle", () => PRICE_MULT, v => PRICE_MULT = v, .1, 5, .1],
         ["Belöning inre planeter ×", () => INNER_MULT, v => INNER_MULT = v, .1, 5, .1],
         ["Belöning yttre planeter ×", () => OUTER_MULT, v => OUTER_MULT = v, .1, 5, .1],
-        ["Startkassa (Mkr)", () => START_MONEY, v => START_MONEY = v, 25, 2000, 25]
+        ["Startkassa (miljarder kr)", () => START_MONEY, v => START_MONEY = v, .5, 200, .5]
       ]],
       ["Tid", [
         ["Global hastighet × (1 = 15 s per år)", () => GAME_SPEED, v => GAME_SPEED = v, .1, 5, .1]
@@ -910,8 +914,8 @@
         items.forEach(it => lines.push(`${it[0]}: ${fmt(it[1](), it[5])}`));
       });
       lines.push("[Belöningar just nu]");
-      targets.forEach(b => lines.push(`${b.name}: ${rewardOf(b)} Mkr`));
-      lines.push(`Bränslepris: ${Math.round(fuelPrice() * 10) / 10} Mkr per år`);
+      targets.forEach(b => lines.push(`${b.name}: ${kr(rewardOf(b))}`));
+      lines.push(`Bränslepris: ${kr(fuelPrice())} per år`);
       return lines.join("\n");
     }
     document.getElementById("pCopy").onclick = () => {
