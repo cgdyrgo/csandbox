@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Flytta över – ekvationer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,800;1,9..144,500;1,9..144,600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f6f1e7; --card: #fffdf8; --ink: #1f2433; --muted: #7b7f8c; --line: #e6dfcf;
+      --x: #3d5a80; --num: #c8553d; --ok: #2a9d8f; --warn: #e4572e; --gold: #e9b44c;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--ink); font-family: "Space Grotesk", system-ui, sans-serif; }
+    body { display: flex; flex-direction: column; align-items: center; padding: 1.4rem 1rem 3rem; }
+    a { color: inherit; }
+    header { width: min(980px, 100%); display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap; }
+    h1 { font-family: "Fraunces", serif; font-weight: 800; font-size: clamp(1.8rem, 4.5vw, 2.8rem); margin: 0; line-height: 1; }
+    h1 em { font-style: italic; font-weight: 600; color: var(--warn); }
+    .kicker { letter-spacing: .25em; text-transform: uppercase; font-size: .7rem; color: var(--muted); margin-bottom: .4rem; }
+
+    /* Nivåväljare */
+    .levels { width: min(980px, 100%); display: flex; gap: .45rem; flex-wrap: wrap; margin: 1.2rem 0 1rem; }
+    .lvl { border: 1.5px solid var(--line); background: var(--card); border-radius: 12px; padding: .45rem .7rem; cursor: pointer;
+      font: inherit; font-size: .8rem; color: var(--ink); text-align: left; min-width: 92px; }
+    .lvl b { display: block; font-size: .95rem; }
+    .lvl .st { color: var(--gold); letter-spacing: .05em; font-size: .75rem; }
+    .lvl.on { border-color: var(--ink); background: var(--ink); color: #fff; }
+    .lvl:disabled { opacity: .4; cursor: default; }
+
+    /* Själva uppgiften */
+    .card { width: min(980px, 100%); background: var(--card); border: 1px solid var(--line); border-radius: 24px;
+      box-shadow: 0 20px 60px rgba(60, 50, 30, .08); padding: 1.4rem 1.6rem 1.6rem; position: relative; }
+    .topline { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+    .topline .name { font-family: "Fraunces", serif; font-size: 1.25rem; font-weight: 600; }
+    .topline .prog { color: var(--muted); font-size: .85rem; }
+    .dots { display: inline-flex; gap: 6px; margin-left: .6rem; vertical-align: middle; }
+    .dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--line); display: inline-block; }
+    .dots i.done { background: var(--ok); } .dots i.cur { background: var(--ink); }
+
+    .history { margin: 1rem 0 .2rem; min-height: 1.5rem; display: flex; flex-direction: column; align-items: center; gap: .15rem; }
+    .history .h { font-size: clamp(.95rem, 2.2vw, 1.15rem); color: var(--muted); display: flex; gap: .6rem; align-items: center; }
+    .history .h small { font-size: .7rem; letter-spacing: .1em; text-transform: uppercase; color: #b3ad9e; min-width: 9ch; text-align: right; }
+
+    .stage { position: relative; display: flex; justify-content: center; align-items: center; min-height: 170px; margin: .6rem 0 .4rem;
+      padding: 1rem 0; user-select: none; -webkit-user-select: none; touch-action: none; }
+    .eq { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; width: 100%; gap: .4rem;
+      font-size: clamp(1.9rem, 6.5vw, 3.6rem); font-weight: 500; transition: opacity .35s, transform .35s; }
+    .eq.fade { opacity: 0; transform: translateY(6px); }
+    .side { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: .12em; padding: .35em .3em; border-radius: 18px;
+      border: 2px dashed transparent; min-height: 1.9em; transition: background .2s, border-color .2s; }
+    .side.drop { background: rgba(42, 157, 143, .08); border-color: rgba(42, 157, 143, .5); }
+    .side.pick { background: rgba(233, 180, 76, .1); border-color: rgba(233, 180, 76, .6); cursor: pointer; }
+    .equals { font-weight: 400; padding: 0 .25em; color: var(--ink); position: relative; }
+    .equals::after { content: ""; position: absolute; left: 50%; top: -40%; bottom: -40%; width: 2px; background: var(--line); transform: translateX(-50%); z-index: -1; }
+
+    .t { display: inline-flex; align-items: center; padding: .02em .16em; border-radius: .25em; white-space: nowrap; line-height: 1.15; }
+    .t.drag { cursor: grab; transition: background .15s, transform .15s, box-shadow .15s; }
+    .t.drag:hover { background: rgba(31, 36, 51, .06); }
+    .t.sel { background: rgba(233, 180, 76, .3); box-shadow: 0 0 0 2px var(--gold); }
+    .t.hint { animation: pulse 1s ease-in-out 3; }
+    @keyframes pulse { 50% { background: rgba(233, 180, 76, .45); transform: scale(1.08); } }
+    .t.dragging { opacity: .25; }
+    .sign { color: var(--ink); margin-right: .12em; font-weight: 400; }
+    .xv { font-family: "Fraunces", serif; font-style: italic; color: var(--x); font-weight: 600; }
+    .num { color: var(--num); }
+    .coef { color: var(--x); }
+    .coef.drag, .wrap.drag { cursor: grab; border-radius: .2em; padding: 0 .08em; }
+    .coef.drag:hover, .wrap.drag:hover { background: rgba(31, 36, 51, .08); }
+    .paren { font-weight: 300; color: var(--muted); }
+    .wrap { color: var(--num); }
+    .frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; margin: 0 .1em; }
+    .frac > span { padding: 0 .1em; display: flex; align-items: center; gap: .1em; }
+    .frac > span:first-child { border-bottom: .06em solid currentColor; }
+    .frac.small { font-size: .62em; }
+    .cancel { position: relative; }
+    .cancel::after { content: ""; position: absolute; left: -6%; right: -6%; top: 50%; height: .08em; background: var(--warn); transform: rotate(-12deg);
+      animation: strike .5s .35s both; transform-origin: left; }
+    @keyframes strike { from { transform: rotate(-12deg) scaleX(0); } }
+    .new { color: var(--ok) !important; animation: pop .45s both; }
+    .new .num, .new .xv, .new .coef, .new .sign { color: var(--ok) !important; }
+    @keyframes pop { from { opacity: 0; transform: translateY(-.4em) scale(.8); } }
+
+    .ghost { position: fixed; z-index: 50; pointer-events: none; font-size: clamp(1.9rem, 6.5vw, 3.6rem); font-weight: 600;
+      background: #fff; border: 2px solid var(--ink); border-radius: .3em; padding: 0 .25em; transform: translate(-50%, -60%);
+      box-shadow: 0 12px 30px rgba(0,0,0,.15); transition: border-color .15s, color .15s; }
+    .ghost.flipped { border-color: var(--ok); color: var(--ok); }
+    .ghost .tag { position: absolute; left: 50%; top: 100%; transform: translate(-50%, .4em); font-size: .3em; font-weight: 600;
+      white-space: nowrap; background: var(--ok); color: #fff; padding: .25em .6em; border-radius: 99px; }
+
+    .explain { min-height: 3.2em; text-align: center; font-size: clamp(.95rem, 2.2vw, 1.1rem); line-height: 1.45; color: #3c4152; max-width: 62ch; margin: 0 auto; }
+    .explain b { color: var(--ink); }
+    .explain .bad { color: var(--warn); font-weight: 600; }
+    .explain .good { color: var(--ok); font-weight: 600; }
+    .controls { display: flex; justify-content: center; gap: .6rem; margin-top: 1.1rem; flex-wrap: wrap; }
+    .btn { font: inherit; font-weight: 600; border: 1.5px solid var(--ink); background: transparent; color: var(--ink); border-radius: 999px;
+      padding: .55rem 1.2rem; cursor: pointer; font-size: .9rem; }
+    .btn:hover:not(:disabled) { background: var(--ink); color: #fff; }
+    .btn.primary { background: var(--ink); color: #fff; }
+    .btn.primary:hover { background: #343b52; }
+    .btn:disabled { opacity: .35; cursor: default; }
+    .moves { text-align: center; color: var(--muted); font-size: .8rem; margin-top: .6rem; }
+
+    /* Klar-ruta */
+    .win { margin-top: 1rem; border-top: 1px dashed var(--line); padding-top: 1rem; text-align: center; animation: pop .5s both; }
+    .win .stars { font-size: 2rem; letter-spacing: .15em; color: var(--gold); }
+    .win .stars .off { color: var(--line); }
+    .check { display: inline-block; text-align: left; background: #f3f8f6; border: 1px solid #cfe5df; border-radius: 14px; padding: .8rem 1.1rem; margin: .6rem 0 1rem;
+      font-size: clamp(.95rem, 2.4vw, 1.15rem); line-height: 1.6; }
+    .check small { display: block; color: var(--muted); font-size: .75rem; letter-spacing: .1em; text-transform: uppercase; }
+    .hidden { display: none !important; }
+    footer { margin-top: 1.4rem; color: var(--muted); font-size: .8rem; }
+    @media (max-width: 600px) {
+      body { padding: 1rem .6rem 2rem; }
+      .card { padding: 1rem .6rem 1.2rem; border-radius: 18px; }
+      .levels { flex-wrap: nowrap; overflow-x: auto; padding-bottom: .3rem; scrollbar-width: none; }
+      .levels::-webkit-scrollbar { display: none; }
+      .lvl { flex: none; min-width: 84px; }
+      .eq, .ghost { font-size: 6.6vw; }
+      .side { flex-wrap: nowrap; padding: .3em .15em; }
+      .stage { min-height: 120px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <div class="kicker">Interaktiv matematik</div>
+      <h1>Flytta <em>över</em></h1>
+    </div>
+    <div style="color:var(--muted);font-size:.9rem;max-width:42ch">Dra en term till andra sidan av likhetstecknet och se vad som händer. Målet: få <span class="xv">x</span> ensamt.</div>
+  </header>
+
+  <nav class="levels" id="levels"></nav>
+
+  <main class="card">
+    <div class="topline">
+      <div class="name" id="lvlName"></div>
+      <div class="prog"><span id="taskNo"></span><span class="dots" id="dots"></span></div>
+    </div>
+    <div class="history" id="history"></div>
+    <div class="stage" id="stage"><div class="eq" id="eq"></div></div>
+    <div class="explain" id="explain"></div>
+    <div class="moves" id="moves"></div>
+    <div class="controls" id="controls">
+      <button class="btn" id="undoBtn">↶ Ångra</button>
+      <button class="btn" id="resetBtn">Börja om</button>
+      <button class="btn" id="hintBtn">💡 Tips</button>
+    </div>
+    <div class="win hidden" id="win"></div>
+  </main>
+  <footer><a href="index.html">← Startsidan</a></footer>
+
+  <script>
+  // =====================================================================
+  //  Bråk – så att vi kan räkna exakt (t.ex. 3/2)
+  // =====================================================================
+  const gcd = (a, b) => b ? gcd(b, a % b) : Math.abs(a);
+  function F(n, d = 1) { if (d < 0) { n = -n; d = -d; } const g = gcd(n, d) || 1; return { n: n / g, d: d / g }; }
+  const add = (a, b) => F(a.n * b.d + b.n * a.d, a.d * b.d);
+  const mul = (a, b) => F(a.n * b.n, a.d * b.d);
+  const div = (a, b) => F(a.n * b.d, a.d * b.n);
+  const neg = a => F(-a.n, a.d);
+  const isZero = a => a.n === 0, isOne = a => a.n === 1 && a.d === 1, isNeg = a => a.n < 0;
+  const abs = a => F(Math.abs(a.n), a.d);
+  const MINUS = "−";
+  // Tal som HTML: heltal eller staplat bråk
+  function numHTML(a, cls = "num") {
+    const v = abs(a);
+    return v.d === 1 ? `<span class="${cls}">${v.n}</span>` : `<span class="frac small ${cls}"><span>${v.n}</span><span>${v.d}</span></span>`;
+  }
+  const numText = a => (isNeg(a) ? MINUS : "") + (abs(a).d === 1 ? abs(a).n : abs(a).n + "/" + abs(a).d);
+
+  // =====================================================================
+  //  Ekvationen: två led, vart och ett med termer (+ ev. faktor framför parentes eller nämnare)
+  //  term = { c: bråk, x: true/false }
+  // =====================================================================
+  const T = (c, x = false) => ({ c: typeof c === "number" ? F(c) : c, x });
+  const side = (terms, extra = {}) => ({ terms, factor: null, divisor: null, ...extra });
+  const clone = eq => JSON.parse(JSON.stringify(eq));
+
+  function combine(terms) {
+    let cx = F(0), cn = F(0), hasX = false;
+    for (const t of terms) { if (t.x) { cx = add(cx, t.c); hasX = true; } else cn = add(cn, t.c); }
+    const out = [];
+    if (hasX && !isZero(cx)) out.push(T(cx, true));
+    if (!isZero(cn)) out.push(T(cn));
+    return out;
+  }
+
+  // ---- Rendering --------------------------------------------------------
+  // opts: { drag: bool, s: sidindex, mark: {i: "cancel"|"new"} }
+  function termHTML(t, i, first, opts = {}) {
+    const neg = isNeg(t.c), a = abs(t.c);
+    const sign = first ? (neg ? `<span class="sign">${MINUS}</span>` : "") : `<span class="sign">${neg ? MINUS : "+"}</span>`;
+    let body;
+    if (t.x) {
+      const coef = isOne(a) ? "" : (opts.coefDrag
+        ? `<span class="coef drag" data-kind="coef" data-s="${opts.s}">${numHTML(a, "")}</span>` : `<span class="coef">${numHTML(a, "")}</span>`);
+      // ensam −x: minustecknet hör till koefficienten (−1)
+      if (opts.coefDrag && isOne(a) && neg) {
+        return `<span class="t ${opts.mark || ""}"><span class="coef drag" data-kind="coef" data-s="${opts.s}">${MINUS}</span><span class="xv">x</span></span>`;
+      }
+      if (opts.coefDrag && neg) return `<span class="t ${opts.mark || ""}"><span class="coef drag" data-kind="coef" data-s="${opts.s}">${MINUS}${numHTML(a, "")}</span><span class="xv">x</span></span>`;
+      body = coef + `<span class="xv">x</span>`;
+    } else body = numHTML(a);
+    const attrs = opts.drag ? ` data-kind="term" data-s="${opts.s}" data-i="${i}"` : "";
+    return `<span class="t${opts.drag ? " drag" : ""} ${opts.mark || ""}"${attrs}>${sign}${body}</span>`;
+  }
+  function termsHTML(terms, s, opts = {}) {
+    if (!terms.length) return `<span class="t"><span class="num">0</span></span>`;
+    const lone = terms.length === 1 && terms[0].x && !isOne(terms[0].c);
+    return terms.map((t, i) => termHTML(t, i, i === 0, {
+      drag: opts.drag, s, mark: (opts.mark || {})[i],
+      coefDrag: opts.drag && opts.coefOK && lone
+    })).join("");
+  }
+  function sideHTML(sd, s, opts = {}) {
+    const wrapOK = opts.drag;
+    if (sd.factor) {
+      const f = `<span class="t${wrapOK ? " wrap drag" : " wrap"}" data-kind="factor" data-s="${s}">${isNeg(sd.factor) ? MINUS : ""}${numHTML(sd.factor, "")}</span>`;
+      return f + `<span class="paren">(</span>` + termsHTML(sd.terms, s, { ...opts, drag: false }) + `<span class="paren">)</span>`;
+    }
+    if (sd.divisor) {
+      return `<span class="frac"><span>${termsHTML(sd.terms, s, { ...opts, drag: false })}</span>` +
+        `<span><span class="t${wrapOK ? " wrap drag" : " wrap"}" data-kind="divisor" data-s="${s}">${numHTML(sd.divisor, "")}</span></span></span>`;
+    }
+    return termsHTML(sd.terms, s, { ...opts, coefOK: true });
+  }
+  function eqHTML(eq, drag) {
+    return `<div class="side" data-side="0">${sideHTML(eq[0], 0, { drag })}</div><div class="equals">=</div>` +
+      `<div class="side" data-side="1">${sideHTML(eq[1], 1, { drag })}</div>`;
+  }
+  // Kort textversion för historiken
+  function sideText(sd) {
+    let s = sd.terms.length ? sd.terms.map((t, i) => {
+      const a = abs(t.c), neg = isNeg(t.c);
+      const body = t.x ? (isOne(a) ? "" : numText(a)) + "x" : numText(a);
+      return (i === 0 ? (neg ? MINUS : "") : (neg ? ` ${MINUS} ` : " + ")) + body;
+    }).join("") : "0";
+    if (sd.factor) s = numText(sd.factor) + "(" + s + ")";
+    if (sd.divisor) s = (sd.terms.length > 1 ? "(" + s + ")" : s) + "/" + numText(sd.divisor);
+    return s;
+  }
+  const eqText = eq => sideText(eq[0]) + " = " + sideText(eq[1]);
+
+  // =====================================================================
+  //  Dragen: vad händer när något flyttas över?
+  //  Varje drag ger: ett mellanläge (för animationen), nästa ekvation och en förklaring.
+  // =====================================================================
+  const wrapName = sd => sd.factor ? `faktorn ${numText(sd.factor)} framför parentesen` : `nämnaren ${numText(sd.divisor)}`;
+  function tryMove(eq, kind, s, i) {
+    const A = eq[s], B = eq[1 - s], other = s ? "vänstra" : "högra";
+    if (kind === "term") {
+      if (B.factor || B.divisor) return { err: `På ${other} sidan finns ${wrapName(B)}. Flytta bort den först.` };
+      const t = A.terms[i], n = T(neg(t.c), t.x);
+      const tTxt = (t.x ? (isOne(abs(t.c)) ? "" : numText(abs(t.c))) + "x" : numText(abs(t.c)));
+      const verb = isNeg(t.c) ? "adderade" : "subtraherade";
+      const prep = isNeg(t.c) ? "till" : "från";
+      const midA = [...A.terms, n], midB = [...B.terms, n];
+      const markA = { [i]: "cancel", [midA.length - 1]: "cancel new" }, markB = { [midB.length - 1]: "new" };
+      const next = clone(eq);
+      next[s].terms = combine(A.terms.filter((_, k) => k !== i));
+      next[1 - s].terms = combine(midB);
+      const mid = s === 0
+        ? `<div class="side">${termsHTML(midA, 0, { mark: markA })}</div><div class="equals">=</div><div class="side">${termsHTML(midB, 1, { mark: markB })}</div>`
+        : `<div class="side">${termsHTML(midB, 0, { mark: markB })}</div><div class="equals">=</div><div class="side">${termsHTML(midA, 1, { mark: markA })}</div>`;
+      return { next, mid, tag: (isNeg(n.c) ? MINUS : "+") + tTxt,
+        explain: `Du ${verb} <b>${tTxt}</b> ${prep} <b>båda leden</b>. På ena sidan tar <b>${isNeg(t.c) ? MINUS : "+"}${tTxt}</b> och <b>${isNeg(n.c) ? MINUS : "+"}${tTxt}</b> ut varandra – därför ser det ut som att termen flyttade över och <b>bytte tecken</b>.`,
+        label: (isNeg(t.c) ? "+ " : MINUS + " ") + tTxt };
+    }
+    if (kind === "coef") {
+      const k = A.terms[0].c;
+      if (B.factor || B.divisor) return { err: `Flytta först bort ${wrapName(B)} på ${other} sidan.` };
+      const next = clone(eq);
+      next[s].terms = [T(1, true)];
+      next[1 - s].terms = combine(B.terms.map(t => T(div(t.c, k), t.x)));
+      const den = `<span class="new">${isNeg(k) ? "(" + MINUS : ""}${numHTML(abs(k), "num")}${isNeg(k) ? ")" : ""}</span>`;
+      const fr = h => `<span class="frac"><span>${h}</span><span>${den}</span></span>`;
+      const midSides = [fr(termsHTML(A.terms, s)), fr(termsHTML(B.terms, 1 - s))];
+      const mid = `<div class="side">${midSides[s]}</div><div class="equals">=</div><div class="side">${midSides[1 - s]}</div>`;
+      return { next, mid, tag: "÷ " + numText(k),
+        explain: `<b>${numText(k)}</b> gånger <span class="xv">x</span> – motsatsen till att multiplicera är att <b>dela</b>. Du delade <b>båda leden</b> med <b>${numText(k)}</b>: ${numText(k)}x / ${numText(k)} = x.`,
+        label: "÷ " + numText(k) };
+    }
+    if (kind === "factor" || kind === "divisor") {
+      if (B.factor || B.divisor) return { err: `Båda sidorna har något som måste bort – ta en i taget.` };
+      const k = kind === "factor" ? A.factor : A.divisor, next = clone(eq);
+      next[s].factor = null; next[s].divisor = null;
+      const op = kind === "factor" ? (c => div(c, k)) : (c => mul(c, k));
+      next[1 - s].terms = combine(B.terms.map(t => T(op(t.c), t.x)));
+      const kH = `<span class="new">${isNeg(k) ? "(" + MINUS : ""}${numHTML(abs(k), "num")}${isNeg(k) ? ")" : ""}</span>`;
+      let midA, midB;
+      if (kind === "factor") {
+        midA = `<span class="frac"><span>${numHTML(k, "wrap")}<span class="paren">(</span>${termsHTML(A.terms, s)}<span class="paren">)</span></span><span>${kH}</span></span>`;
+        midB = `<span class="frac"><span>${termsHTML(B.terms, 1 - s)}</span><span>${kH}</span></span>`;
+      } else {
+        midA = `<span class="frac"><span>${termsHTML(A.terms, s)}</span><span>${numHTML(k, "wrap")}</span></span><span class="sign">·</span>${kH}`;
+        midB = `${termsHTML(B.terms, 1 - s)}<span class="sign">·</span>${kH}`;
+      }
+      const sides = s === 0 ? [midA, midB] : [midB, midA];
+      const mid = `<div class="side">${sides[0]}</div><div class="equals">=</div><div class="side">${sides[1]}</div>`;
+      return kind === "factor"
+        ? { next, mid, tag: "÷ " + numText(k), label: "÷ " + numText(k),
+            explain: `Parentesen multipliceras med <b>${numText(k)}</b>. Du delade <b>båda leden</b> med <b>${numText(k)}</b> – då försvinner faktorn och parentesen behövs inte längre.` }
+        : { next, mid, tag: "· " + numText(k), label: "· " + numText(k),
+            explain: `<span class="xv">x</span> delas med <b>${numText(k)}</b>. Motsatsen till att dela är att <b>multiplicera</b>: du multiplicerade <b>båda leden</b> med <b>${numText(k)}</b>.` };
+    }
+  }
+  // Varför går ett drag inte? (dras termer ut ur en parentes, delas en koefficient för tidigt …)
+  function whyNot(eq, kind, s) {
+    const A = eq[s];
+    if (kind === "inner") return `Termerna sitter fast i ${wrapName(A)}. Flytta först över <b>${A.factor ? numText(A.factor) : numText(A.divisor)}</b> – ${A.factor ? "dela" : "multiplicera"} båda leden.`;
+    if (kind === "coefBusy") {
+      const c = A.terms.find(t => t.x), o = A.terms.find(t => !t.x);
+      return `Du kan inte dela bort <b>${numText(c.c)}</b> ännu – då måste <b>hela</b> ledet delas, även ${numText(o.c)}. Flytta först över <b>${o.c.n < 0 ? MINUS : "+"}${numText(abs(o.c))}</b>.`;
+    }
+    return "";
+  }
+  const solved = eq => {
+    for (const s of [0, 1]) {
+      const A = eq[s], B = eq[1 - s];
+      if (!A.factor && !A.divisor && !B.factor && !B.divisor && A.terms.length === 1 && A.terms[0].x && isOne(A.terms[0].c)
+        && B.terms.every(t => !t.x)) return { s, value: B.terms.length ? B.terms[0].c : F(0) };
+    }
+    return null;
+  };
+  // Tips: föreslå ett bra nästa drag
+  function suggest(eq) {
+    for (const s of [0, 1]) if (eq[s].factor) return { kind: "factor", s }; else if (eq[s].divisor) return { kind: "divisor", s };
+    const hasX = s => eq[s].terms.some(t => t.x), hasN = s => eq[s].terms.some(t => !t.x);
+    if (hasX(0) && hasX(1)) { const s = Math.abs(eq[1].terms.find(t => t.x).c.n) <= Math.abs(eq[0].terms.find(t => t.x).c.n) ? 1 : 0;
+      return { kind: "term", s, i: eq[s].terms.findIndex(t => t.x) }; }
+    const xs = hasX(0) ? 0 : 1;
+    if (hasN(xs) && eq[xs].terms.length > 1) return { kind: "term", s: xs, i: eq[xs].terms.findIndex(t => !t.x) };
+    if (eq[xs].terms.length === 1 && !isOne(eq[xs].terms[0].c)) return { kind: "coef", s: xs };
+    return null;
+  }
+
+  // =====================================================================
+  //  Nivåer och uppgifter
+  // =====================================================================
+  const R = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const nz = (a, b) => { let v; do v = R(a, b); while (!v); return v; };
+  const LEVELS = [
+    { name: "x + a = b", best: 1, gen: () => { const x = R(1, 9), a = R(1, 9); return [side([T(1, true), T(a)]), side([T(x + a)])]; },
+      intro: "Dra <b>+ a</b> över likhetstecknet till andra sidan." },
+    { name: "x − a = b", best: 1, gen: () => { const a = R(1, 9), x = R(a, a + 9); return [side([T(1, true), T(-a)]), side([T(x - a)])]; },
+      intro: "Ett minus som flyttar över blir … ja, vad blir det? Prova!" },
+    { name: "ax = b", best: 1, gen: () => { const a = R(2, 9), x = R(1, 9); return [side([T(a, true)]), side([T(a * x)])]; },
+      intro: "Talet framför <span class='xv'>x</span> är <b>multiplicerat</b> med x. Dra talet (inte x) till andra sidan." },
+    { name: "x / a = b", best: 1, gen: () => { const a = R(2, 6), b = R(1, 9); return [side([T(1, true)], { divisor: F(a) }), side([T(b)])]; },
+      intro: "Här <b>delas</b> <span class='xv'>x</span> med ett tal. Dra nämnaren till andra sidan." },
+    { name: "ax + b = c", best: 2, gen: () => { const a = R(2, 6), x = R(1, 9), b = nz(-9, 9); return [side([T(a, true), T(b)]), side([T(a * x + b)])]; },
+      intro: "Två steg: först termen utan x, sedan talet framför x." },
+    { name: "x på båda sidor", best: 3, gen: () => { const c = R(1, 4), a = c + R(1, 4), x = R(1, 8), b = nz(-9, 9); 
+        return [side([T(a, true), T(b)]), side([T(c, true), T((a - c) * x + b)].filter(t => !isZero(t.c)))]; },
+      intro: "Samla alla <span class='xv'>x</span> på ena sidan och alla tal på den andra." },
+    { name: "Negativa tal", best: 2, gen: () => { const a = R(1, 5), x = nz(-6, 6), b = nz(-9, 9); return [side([T(-a, true), T(b)]), side([T(-a * x + b)])]; },
+      intro: "Akta tecknen! Att dela med ett negativt tal byter tecken på allt." },
+    { name: "Parenteser", best: 2, gen: () => { const a = R(2, 5), b = nz(-6, 6), x = R(1, 8); return [side([T(1, true), T(b)], { factor: F(a) }), side([T(a * (x + b))])]; },
+      intro: "Talet framför parentesen multiplicerar hela parentesen. Börja med det." },
+    { name: "Bråksvar", best: 2, gen: () => { const a = R(2, 5); let p; do p = R(1, 13); while (p % a === 0); const b = nz(-8, 8);
+        return [side([T(a, true), T(b)]), side([T(p + b)])]; },
+      intro: "Svaret blir inte alltid ett heltal – ett bråk är också ett fint svar." }
+  ];
+  const TASKS = 5;
+
+  // Sparad framgång (stjärnor per nivå)
+  const save = JSON.parse(localStorage.getItem("flyttaover") || "{}");
+  const stars = save.stars || {};   // stars[level] = [s1..s5]
+  const persist = () => localStorage.setItem("flyttaover", JSON.stringify({ stars }));
+  const levelDone = l => (stars[l] || []).filter(Boolean).length >= TASKS;
+  const unlocked = l => l === 0 || levelDone(l - 1) || (stars[l] || []).length > 0;
+
+  let L = 0, task = 0, eq, start, past = [], moves = 0, busy = false, won = false, opId = 0;
+  const $ = id => document.getElementById(id);
+
+  function buildLevels() {
+    $("levels").innerHTML = LEVELS.map((lv, i) => {
+      const st = (stars[i] || []).reduce((a, b) => a + (b || 0), 0);
+      return `<button class="lvl ${i === L ? "on" : ""}" data-l="${i}" ${unlocked(i) ? "" : "disabled"}>
+        <small>Nivå ${i + 1}${unlocked(i) ? "" : " 🔒"}</small><b>${lv.name}</b><span class="st">${st ? "★ " + st + "/" + TASKS * 3 : "&nbsp;"}</span></button>`;
+    }).join("");
+    document.querySelectorAll(".lvl").forEach(b => b.onclick = () => startLevel(+b.dataset.l));
+  }
+  function startLevel(l) { L = l; task = 0; buildLevels(); newTask(); }
+  function newTask() {
+    eq = LEVELS[L].gen(); start = clone(eq); past = []; moves = 0; won = false; busy = false; opId++;
+    $("eq").classList.remove("fade");
+    $("win").classList.add("hidden"); $("controls").classList.remove("hidden");
+    $("lvlName").innerHTML = `Nivå ${L + 1}: ${LEVELS[L].name}`;
+    $("taskNo").textContent = `Uppgift ${task + 1} av ${TASKS}`;
+    $("dots").innerHTML = Array.from({ length: TASKS }, (_, i) => `<i class="${(stars[L] || [])[i] ? "done" : ""} ${i === task ? "cur" : ""}"></i>`).join("");
+    $("history").innerHTML = "";
+    say(LEVELS[L].intro);
+    render();
+  }
+  function say(h) { $("explain").innerHTML = h; }
+  function render() {
+    $("eq").innerHTML = eqHTML(eq, !won);
+    $("moves").textContent = moves ? `Drag: ${moves}` : "";
+    $("undoBtn").disabled = !past.length || busy;
+    $("resetBtn").disabled = !past.length || busy;
+    bindDrag();
+  }
+
+  // ---- Utföra ett drag (med animation) ----
+  function perform(kind, s, i) {
+    if (busy || won) return;
+    const r = tryMove(eq, kind, s, i);
+    if (!r) return;
+    if (r.err) { say(`<span class="bad">Det går inte riktigt.</span> ${r.err}`); return; }
+    busy = true; moves++;
+    const before = eqText(eq), id = ++opId;
+    // 1. visa mellanläget: samma sak händer på båda sidor
+    $("eq").innerHTML = r.mid; say(r.explain);
+    setTimeout(() => {
+      if (id !== opId) return;           // man hann byta uppgift
+      $("eq").classList.add("fade");
+      setTimeout(() => {
+        if (id !== opId) return;
+        past.push(clone(eq));
+        $("history").insertAdjacentHTML("beforeend", `<div class="h"><small>${r.label}</small>${before}</div>`);
+        eq = r.next; busy = false;
+        const sv = solved(eq);
+        if (sv) { won = true; if (sv.s === 1) eq = [eq[1], eq[0]]; }
+        render(); $("eq").classList.remove("fade");
+        if (sv) finish(sv.value);
+      }, 300);
+    }, 1900);
+  }
+  $("undoBtn").onclick = () => { if (!past.length || busy) return; eq = past.pop(); moves++; $("history").lastElementChild?.remove(); say("Ett steg tillbaka. (Ångra räknas som ett drag.)"); render(); };
+  $("resetBtn").onclick = () => { if (busy) return; eq = clone(start); past = []; $("history").innerHTML = ""; say(LEVELS[L].intro); render(); };
+  $("hintBtn").onclick = () => {
+    if (busy || won) return;
+    const h = suggest(eq); if (!h) return;
+    const sel = h.kind === "term" ? `[data-kind="term"][data-s="${h.s}"][data-i="${h.i}"]` : `[data-kind="${h.kind}"][data-s="${h.s}"]`;
+    const el = document.querySelector(sel); if (el) { el.classList.remove("hint"); void el.offsetWidth; el.classList.add("hint"); }
+    const words = { term: "Prova att flytta den markerade termen.", coef: "Nu står bara talet framför x i vägen – dra det över.",
+      factor: "Börja med talet framför parentesen.", divisor: "Dra nämnaren till andra sidan." };
+    say("💡 " + words[h.kind]);
+  };
+
+  function finish(value) {
+    const best = LEVELS[L].best, st = moves <= best ? 3 : moves <= best + 1 ? 2 : 1;
+    stars[L] = stars[L] || []; stars[L][task] = Math.max(stars[L][task] || 0, st); persist();
+    // kontroll: sätt in svaret i ursprungsekvationen
+    const val = sd => { let v = F(0); for (const t of sd.terms) v = add(v, t.x ? mul(t.c, value) : t.c);
+      if (sd.factor) v = mul(v, sd.factor); if (sd.divisor) v = div(v, sd.divisor); return v; };
+    const sub = sd => sideText(sd).replace(/(\d)x/g, `$1·(${numText(value)})`).replace(/x/g, `(${numText(value)})`);
+    const lv = val(start[0]), rv = val(start[1]);
+    say(`<span class="good">Snyggt!</span> <span class="xv">x</span> står ensamt: <b>x = ${numText(value)}</b>.`);
+    $("controls").classList.add("hidden");
+    const last = task === TASKS - 1;
+    $("win").innerHTML = `
+      <div class="stars">${"★".repeat(st)}<span class="off">${"★".repeat(3 - st)}</span></div>
+      <div style="color:var(--muted);font-size:.85rem">${moves} drag · bästa möjliga: ${best}</div>
+      <div class="check"><small>Kontroll – sätt in x = ${numText(value)} i ursprungsekvationen</small>
+        ${eqText(start)}<br>${sub(start[0])} = ${sub(start[1])}<br><b>${numText(lv)} = ${numText(rv)}</b> ${lv.n === rv.n && lv.d === rv.d ? "✓" : "✗"}</div><br>
+      <button class="btn primary" id="nextBtn">${last ? (L < LEVELS.length - 1 ? "Nästa nivå →" : "Börja om från nivå 1") : "Nästa uppgift →"}</button>
+      ${st < 3 ? `<button class="btn" id="againBtn" style="margin-left:.4rem">Försök igen</button>` : ""}`;
+    $("win").classList.remove("hidden");
+    $("nextBtn").onclick = () => { if (last) startLevel(L < LEVELS.length - 1 ? L + 1 : 0); else { task++; newTask(); } };
+    if ($("againBtn")) $("againBtn").onclick = () => { eq = clone(start); past = []; moves = 0; won = false; busy = false; opId++; $("history").innerHTML = "";
+      $("win").classList.add("hidden"); $("controls").classList.remove("hidden"); say(LEVELS[L].intro); render(); };
+    buildLevels();
+  }
+
+  // =====================================================================
+  //  Dra och släpp (mus och touch) – eller tryck på termen och sedan på andra sidan
+  // =====================================================================
+  let picked = null;
+  function bindDrag() {
+    picked = null;
+    document.querySelectorAll("#eq .side").forEach(sd => sd.onclick = () => {
+      if (picked && +sd.dataset.side !== picked.s) { const p = picked; clearPick(); perform(p.kind, p.s, p.i); }
+    });
+    document.querySelectorAll("#eq .drag").forEach(el => {
+      el.onpointerdown = e => startDrag(e, el);
+    });
+    // termer som sitter fast i parentes/nämnare, eller x-term som inte får delas än
+    document.querySelectorAll("#eq .t:not(.drag)").forEach(el => {
+      if (el.closest(".drag")) return;
+      el.onpointerdown = e => {
+        if (busy || won) return;
+        const sd = el.closest(".side"); if (!sd) return;
+        const s = +sd.dataset.side, A = eq[s];
+        if (A.factor || A.divisor) say(`<span class="bad">Inte än.</span> ` + whyNot(eq, "inner", s));
+        else if (el.querySelector(".coef") && A.terms.length > 1) say(`<span class="bad">Inte än.</span> ` + whyNot(eq, "coefBusy", s));
+      };
+    });
+  }
+  function clearPick() { document.querySelectorAll(".sel,.pick").forEach(x => x.classList.remove("sel", "pick")); picked = null; }
+  function startDrag(e, el) {
+    if (busy || won) return;
+    e.preventDefault(); e.stopPropagation();
+    const kind = el.dataset.kind, s = +el.dataset.s, i = el.dataset.i !== undefined ? +el.dataset.i : null;
+    const preview = tryMove(eq, kind, s, i);
+    const ghost = document.createElement("div"); ghost.className = "ghost";
+    const orig = el.textContent.trim();
+    ghost.innerHTML = orig; document.body.appendChild(ghost);
+    const eqSign = document.querySelector("#eq .equals").getBoundingClientRect(), midX = eqSign.left + eqSign.width / 2;
+    const otherSide = document.querySelector(`#eq .side[data-side="${1 - s}"]`);
+    let moved = false; const x0 = e.clientX, y0 = e.clientY;
+    const place = ev => {
+      ghost.style.left = ev.clientX + "px"; ghost.style.top = ev.clientY + "px";
+      const across = s === 0 ? ev.clientX > midX : ev.clientX < midX;
+      if (Math.hypot(ev.clientX - x0, ev.clientY - y0) > 6 && !moved) { moved = true; el.classList.add("dragging"); }
+      ghost.classList.toggle("flipped", across && !!preview && !preview.err);
+      ghost.innerHTML = across && preview && !preview.err ? `${preview.tag}<span class="tag">på båda sidor</span>` : orig;
+      otherSide.classList.toggle("drop", across);
+    };
+    place(e);
+    ghost.style.opacity = 0;
+    const move = ev => { if (moved || Math.hypot(ev.clientX - x0, ev.clientY - y0) > 6) ghost.style.opacity = 1; place(ev); };
+    const up = ev => {
+      removeEventListener("pointermove", move); removeEventListener("pointerup", up);
+      ghost.remove(); el.classList.remove("dragging"); otherSide.classList.remove("drop");
+      if (!moved) {           // ett tryck: markera, tryck sedan på andra sidan
+        clearPick(); picked = { kind, s, i }; el.classList.add("sel"); otherSide.classList.add("pick");
+        say("Tryck nu på <b>andra sidan</b> av likhetstecknet för att flytta dit.");
+        return;
+      }
+      const across = s === 0 ? ev.clientX > midX : ev.clientX < midX;
+      if (across) perform(kind, s, i);
+    };
+    addEventListener("pointermove", move); addEventListener("pointerup", up);
+  }
+
+  // Start: första olåsta nivå som inte är klar
+  L = Math.max(0, LEVELS.findIndex((_, i) => !levelDone(i))); if (L < 0) L = 0;
+  buildLevels(); newTask();
+  </script>
+</body>
+</html>
