@@ -490,6 +490,12 @@
       const w = omegaAt(Math.hypot(x, y)) * driftFactor(Math.hypot(x, y));
       return { x: -y * w, y: x * w };
     }
+    // Vrid en punkt runt solen lika mycket som rotationen hinner på tiden dt (år)
+    function rotateWithSystem(x, y, dt) {
+      const r = Math.hypot(x, y), a = omegaAt(r) * driftFactor(r) * dt;
+      const c = Math.cos(a), s = Math.sin(a);
+      return { x: x * c - y * s, y: x * s + y * c };
+    }
     function planetVel(b) {
       const p = posAt(b, elapsed), w = Math.PI * 2 / b.period;
       return { x: -p.y * w, y: p.x * w };
@@ -509,11 +515,10 @@
         const p0 = posAt(b, elapsed);
         let rx = p0.x - x, ry = p0.y - y;          // planeten sett från raketen
         for (let t = PLAN_STEP; t < Math.min(PLAN_HORIZON, bestT); t += PLAN_STEP) {
-          const w = omegaAt(Math.hypot(x, y)) * driftFactor(Math.hypot(x, y));
           const wh = Math.atan2(y, x) + h;
-          const nx0 = x + (Math.cos(wh) * ROCKET_SPEED - y * w) * PLAN_STEP;
-          y += (Math.sin(wh) * ROCKET_SPEED + x * w) * PLAN_STEP;
-          x = nx0;
+          const tx = Math.cos(wh) * ROCKET_SPEED * PLAN_STEP, ty = Math.sin(wh) * ROCKET_SPEED * PLAN_STEP;
+          const rot = rotateWithSystem(x, y, PLAN_STEP);
+          x = rot.x + tx; y = rot.y + ty;
           const p = posAt(b, elapsed + t);
           const nx = p.x - x, ny = p.y - y;
           // Närmaste avstånd under hela steget (så att snabba planeter inte "hoppar förbi")
@@ -543,8 +548,10 @@
       const drift = driftAt(r.x, r.y);
       const vx = Math.cos(r.heading) * ROCKET_SPEED + drift.x;
       const vy = Math.sin(r.heading) * ROCKET_SPEED + drift.y;
-      r.x += vx * dtY;
-      r.y += vy * dtY;
+      // Rotationen räknas exakt (vridning runt solen) – raka steg skulle knuffa raketen utåt
+      const rot = rotateWithSystem(r.x, r.y, dtY);
+      r.x = rot.x + Math.cos(r.heading) * ROCKET_SPEED * dtY;
+      r.y = rot.y + Math.sin(r.heading) * ROCKET_SPEED * dtY;
       r.dir = Math.atan2(vy, vx);   // raketen ritas i den riktning den faktiskt färdas
       r.fuel -= dtY;
       r.trail.push({ x: r.x, y: r.y });
