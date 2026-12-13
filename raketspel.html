@@ -171,7 +171,7 @@
     <h1>Raket<em>uppdraget</em></h1>
     <div class="stats">
       <div class="stat"><div class="label">År</div><div class="value" id="year">2026</div></div>
-      <div class="stat"><div class="label">Kassa</div><div class="value money" id="money">5 mdr kr</div></div>
+      <div class="stat"><div class="label">Kassa</div><div class="value money" id="money">10 mdr kr</div></div>
       <div class="stat"><div class="label">Uppskjutningar</div><div class="value" id="launches">0</div></div>
     </div>
   </div>
@@ -210,17 +210,17 @@
     // Inställningar för spelet
     // ==================================================================
     let SECONDS_PER_YEAR = 15;   // ett jordår tar 15 sekunder (vid global hastighet 1)
-    let GAME_SPEED = 1;          // global hastighet: påverkar allt – planeter, raket och årsräknare
-    let ROCKET_SPEED = 0.13;     // i "solsystemsradier" per år
-    let TURN_RATE = 40;          // hur snabbt raketen kan svänga (radianer per år)
+    let GAME_SPEED = 5;          // global hastighet: påverkar allt – planeter, raket och årsräknare
+    let ROCKET_SPEED = 0.1;      // i "solsystemsradier" per år
+    let TURN_RATE = 88;          // hur snabbt raketen kan svänga (radianer per år)
     let FUEL_PRICE = 1.5;        // miljarder kr per år bränsle (gånger prismultipeln)
     // Tidsskala: hur många år som VISAS för varje år som spelet räknar med.
     // 1 = årsräknaren stämmer med jordens varv runt solen.
     let TIME_SCALE = 1;
-    let INNER_MULT = 1.1;         // belöningsmultipel för Merkurius–Mars
-    let OUTER_MULT = 1.7;         // belöningsmultipel för Jupiter–Neptunus
-    let PRICE_MULT = 2;           // prismultipel för bränsle
-    let START_MONEY = 5;  
+    let INNER_MULT = 2;           // belöningsmultipel för Merkurius–Mars
+    let OUTER_MULT = 3.1;         // belöningsmultipel för Jupiter–Neptunus
+    let PRICE_MULT = 5;           // prismultipel för bränsle
+    let START_MONEY = 10; 
 
     // orbit = andel av radien, size = förstorad storlek, period = omloppstid i år (verklig)
     // Avstånd i AU → andel av radien R
@@ -870,9 +870,9 @@
         ["Solens farozon (× solradie)", () => SUN_DANGER, v => SUN_DANGER = v, 1, 3, .05]
       ]],
       ["Ekonomi", [
-        ["Prismultipel bränsle", () => PRICE_MULT, v => PRICE_MULT = v, .1, 5, .1],
-        ["Belöning inre planeter ×", () => INNER_MULT, v => INNER_MULT = v, .1, 5, .1],
-        ["Belöning yttre planeter ×", () => OUTER_MULT, v => OUTER_MULT = v, .1, 5, .1],
+        ["Prismultipel bränsle", () => PRICE_MULT, v => PRICE_MULT = v, .1, 20, .1],
+        ["Belöning inre planeter ×", () => INNER_MULT, v => INNER_MULT = v, .1, 10, .1],
+        ["Belöning yttre planeter ×", () => OUTER_MULT, v => OUTER_MULT = v, .1, 10, .1],
         ["Startkassa (miljarder kr)", () => START_MONEY, v => START_MONEY = v, .5, 200, .5]
       ]],
       ["Tid", [
