@@ -171,7 +171,7 @@
     <h1>Raket<em>uppdraget</em></h1>
     <div class="stats">
       <div class="stat"><div class="label">År</div><div class="value" id="year">2026</div></div>
-      <div class="stat"><div class="label">Kassa</div><div class="value money" id="money">5,0 mdr kr</div></div>
+      <div class="stat"><div class="label">Kassa</div><div class="value money" id="money">5 mdr kr</div></div>
       <div class="stat"><div class="label">Uppskjutningar</div><div class="value" id="launches">0</div></div>
     </div>
   </div>
@@ -243,9 +243,10 @@
     const targets = bodies.filter(b => b.reward);
     // Pengar räknas i miljarder kronor med en decimal
     const r1 = v => Math.round(v * 10) / 10;
-    const kr = v => r1(v).toLocaleString("sv-SE", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " mdr kr";
+    // Visas i hela miljarder, avrundat nedåt (spelet räknar internt med decimaler)
+    const kr = v => Math.floor(r1(v) + 1e-9).toLocaleString("sv-SE") + " mdr kr";
     const yrs = v => v.toFixed(1).replace(".", ",");   // år med decimalkomma
-    const rewardOf = b => r1(b.reward * (b.inner ? INNER_MULT : OUTER_MULT));
+    const rewardOf = b => Math.floor(b.reward * (b.inner ? INNER_MULT : OUTER_MULT) + 1e-9);
     const fuelPrice = () => FUEL_PRICE * PRICE_MULT / TIME_SCALE;   // miljarder kr per år
     bodies.forEach(b => (b.a0 = Math.random() * Math.PI * 2));
 
