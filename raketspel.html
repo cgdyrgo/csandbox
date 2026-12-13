@@ -220,10 +220,10 @@
     let SECONDS_PER_YEAR = 15;   // ett jordår tar 15 sekunder (vid global hastighet 1)
     let GAME_SPEED = 1;          // global hastighet: påverkar allt – planeter, raket och årsräknare
     let ROCKET_SPEED = 0.1;      // i "solsystemsradier" per år
-    // Bränslevikt (tillfällig testparameter): 1 = ingen effekt. 2 = 2 års bränsle ger halv fart,
-    // 0,5 år ger dubbel fart. Farten bestäms vid uppskjutningen och är sedan konstant.
+    // Bränslevikt (tillfällig testparameter): 1 = ingen effekt. 2 = 2 års bränsle ger halv fart.
+    // Under 1 år bränsle påverkas farten inte. Farten bestäms vid uppskjutningen och är sedan konstant.
     let FUEL_WEIGHT = 1;
-    const speedForFuel = years => ROCKET_SPEED * Math.pow(years, -Math.log2(FUEL_WEIGHT));
+    const speedForFuel = years => ROCKET_SPEED * Math.pow(Math.max(1, years), -Math.log2(FUEL_WEIGHT));
     let TURN_RATE = 88;          // hur snabbt raketen kan svänga (radianer per år)
     let FUEL_PRICE = 1.5;        // miljarder kr per år bränsle (gånger prismultipeln)
     // Tidsskala: hur många år som VISAS för varje år som spelet räknar med.
