@@ -171,7 +171,7 @@
     <h1>Raket<em>uppdraget</em></h1>
     <div class="stats">
       <div class="stat"><div class="label">År</div><div class="value" id="year">2026</div></div>
-      <div class="stat"><div class="label">Kassa</div><div class="value money" id="money">75 Mkr</div></div>
+      <div class="stat"><div class="label">Kassa</div><div class="value money" id="money">50 Mkr</div></div>
       <div class="stat"><div class="label">Uppskjutningar</div><div class="value" id="launches">0</div></div>
     </div>
   </div>
@@ -209,7 +209,7 @@
     // ==================================================================
     // Inställningar för spelet
     // ==================================================================
-    let SECONDS_PER_YEAR = 20;   // ett jordår tar 20 sekunder
+    let SECONDS_PER_YEAR = 15;   // ett jordår tar 15 sekunder
     let ROCKET_SPEED = 0.3;      // i "solsystemsradier" per år
     let TURN_RATE = 40;          // hur snabbt raketen kan svänga (radianer per år)
     let FUEL_PRICE = 100;        // Mkr per spelår bränsle (se TIME_SCALE)
@@ -217,10 +217,10 @@
     // Ändrar bara siffrorna (årtal och bränsle), inte hur spelet känns.
     // 7–10 gör att en bra resa till Jupiter tar ungefär 2–3 år, som i verkligheten.
     let TIME_SCALE = 7;
-    let INNER_MULT = .6;         // belöningsmultipel för Merkurius–Mars
-    let OUTER_MULT = 1;          // belöningsmultipel för Jupiter–Neptunus
-    let PRICE_MULT = 1.9;         // prismultipel för bränsle
-    let START_MONEY = 75; 
+    let INNER_MULT = 1.1;         // belöningsmultipel för Merkurius–Mars
+    let OUTER_MULT = 1.7;         // belöningsmultipel för Jupiter–Neptunus
+    let PRICE_MULT = 2;           // prismultipel för bränsle
+    let START_MONEY = 50; 
 
     // orbit = andel av radien, size = förstorad storlek, period = omloppstid i år (verklig)
     // Avstånd i AU → andel av radien R
@@ -235,9 +235,9 @@
       { name: "Jorden",    color: "#5fa8ff", orbit: orbitOf(1),    size: 7.5, period: 1,   moon: true },
       { name: "Mars",      color: "#e0703f", orbit: orbitOf(1.524), size: 6, period: 1.881, reward: 100, inner: true },
       { name: "Jupiter",   color: "#d9a877", orbit: orbitOf(5.203), size: 22, period: 11.86, reward: 200, bands: true },
-      { name: "Saturnus",  color: "#e9d29a", orbit: orbitOf(9.537), size: 18, period: 29.46, reward: 300, rings: true },
-      { name: "Uranus",    color: "#9fe0e6", orbit: orbitOf(19.19), size: 13, period: 84.0,  reward: 400, thinRing: true },
-      { name: "Neptunus",  color: "#4f73ff", orbit: orbitOf(30.07), size: 12, period: 164.8, reward: 500 }
+      { name: "Saturnus",  color: "#e9d29a", orbit: orbitOf(9.537), size: 18, period: 29.46, reward: 450, rings: true },
+      { name: "Uranus",    color: "#9fe0e6", orbit: orbitOf(19.19), size: 13, period: 84.0,  reward: 600, thinRing: true },
+      { name: "Neptunus",  color: "#4f73ff", orbit: orbitOf(30.07), size: 12, period: 164.8, reward: 750 }
     ];
     const sun = bodies[0], earth = bodies[3];
     const targets = bodies.filter(b => b.reward);
