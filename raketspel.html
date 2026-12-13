@@ -823,12 +823,12 @@
     // Bränslereglaget är inte linjärt: låga värden får mer plats.
     //   0–3 år   → 40 % av reglaget, steg 0,1 år
     //   3–10 år  → 35 % av reglaget, steg 0,5 år
-    //   10–40 år → 25 % av reglaget, steg 1 år
+    //   10–50 år → 25 % av reglaget, steg 1 år
     const FUEL_SCALE = [
       // [reglagets start, slut (0–1000), år start, år slut, steg]
       [0,   400, 0,  3,  .1],
       [400, 750, 3,  10, .5],
-      [750, 1000, 10, 40, 1]
+      [750, 1000, 10, 50, 1]
     ];
     function posToYears(pos) {
       const [p0, p1, y0, y1, step] = FUEL_SCALE.find(seg => pos <= seg[1]);
