@@ -171,7 +171,7 @@
     <h1>Raket<em>uppdraget</em></h1>
     <div class="stats">
       <div class="stat"><div class="label">År</div><div class="value" id="year">2026</div></div>
-      <div class="stat"><div class="label">Kassa</div><div class="value money" id="money">500 Mkr</div></div>
+      <div class="stat"><div class="label">Kassa</div><div class="value money" id="money">50 Mkr</div></div>
       <div class="stat"><div class="label">Uppskjutningar</div><div class="value" id="launches">0</div></div>
     </div>
   </div>
@@ -213,14 +213,14 @@
     let GAME_SPEED = 1;          // global hastighet: påverkar allt – planeter, raket och årsräknare
     let ROCKET_SPEED = 0.13;     // i "solsystemsradier" per år
     let TURN_RATE = 40;          // hur snabbt raketen kan svänga (radianer per år)
-    let FUEL_PRICE = 150;        // Mkr per år bränsle (gånger prismultipeln)
+    let FUEL_PRICE = 15;         // Mkr per år bränsle (gånger prismultipeln)
     // Tidsskala: hur många år som VISAS för varje år som spelet räknar med.
     // 1 = årsräknaren stämmer med jordens varv runt solen.
     let TIME_SCALE = 1;
     let INNER_MULT = 1.1;         // belöningsmultipel för Merkurius–Mars
     let OUTER_MULT = 1.7;         // belöningsmultipel för Jupiter–Neptunus
     let PRICE_MULT = 2;           // prismultipel för bränsle
-    let START_MONEY = 500;
+    let START_MONEY = 50; 
 
     // orbit = andel av radien, size = förstorad storlek, period = omloppstid i år (verklig)
     // Avstånd i AU → andel av radien R
@@ -230,14 +230,14 @@
     const bodies = [
       // Banornas storlek: riktiga avstånd (AU), hoptryckta logaritmiskt så att allt får plats
       { name: "Solen",     color: "#ffcf6b", orbit: 0,           size: 18, period: 0 },
-      { name: "Merkurius", color: "#b8aea4", orbit: orbitOf(.387), size: 4.5, period: .241, reward: 2000, inner: true },
-      { name: "Venus",     color: "#e8c58c", orbit: orbitOf(.723), size: 7,  period: .615, reward: 600, inner: true },
+      { name: "Merkurius", color: "#b8aea4", orbit: orbitOf(.387), size: 4.5, period: .241, reward: 200, inner: true },
+      { name: "Venus",     color: "#e8c58c", orbit: orbitOf(.723), size: 7,  period: .615, reward: 60, inner: true },
       { name: "Jorden",    color: "#5fa8ff", orbit: orbitOf(1),    size: 7.5, period: 1,   moon: true },
-      { name: "Mars",      color: "#e0703f", orbit: orbitOf(1.524), size: 6, period: 1.881, reward: 1000, inner: true },
-      { name: "Jupiter",   color: "#d9a877", orbit: orbitOf(5.203), size: 22, period: 11.86, reward: 2000, bands: true },
-      { name: "Saturnus",  color: "#e9d29a", orbit: orbitOf(9.537), size: 18, period: 29.46, reward: 4500, rings: true },
-      { name: "Uranus",    color: "#9fe0e6", orbit: orbitOf(19.19), size: 13, period: 84.0,  reward: 6000, thinRing: true },
-      { name: "Neptunus",  color: "#4f73ff", orbit: orbitOf(30.07), size: 12, period: 164.8, reward: 7500 }
+      { name: "Mars",      color: "#e0703f", orbit: orbitOf(1.524), size: 6, period: 1.881, reward: 100, inner: true },
+      { name: "Jupiter",   color: "#d9a877", orbit: orbitOf(5.203), size: 22, period: 11.86, reward: 200, bands: true },
+      { name: "Saturnus",  color: "#e9d29a", orbit: orbitOf(9.537), size: 18, period: 29.46, reward: 450, rings: true },
+      { name: "Uranus",    color: "#9fe0e6", orbit: orbitOf(19.19), size: 13, period: 84.0,  reward: 600, thinRing: true },
+      { name: "Neptunus",  color: "#4f73ff", orbit: orbitOf(30.07), size: 12, period: 164.8, reward: 750 }
     ];
     const sun = bodies[0], earth = bodies[3];
     const targets = bodies.filter(b => b.reward);
@@ -783,7 +783,7 @@
       // Kassa och räknare
       const m = $("money");
       m.textContent = `${money} Mkr`;
-      m.classList.toggle("low", money < 500);
+      m.classList.toggle("low", money < 50);
       if (bump && money !== lastMoney) { m.classList.remove("bump"); void m.offsetWidth; m.classList.add("bump"); }
       lastMoney = money;
       $("launches").textContent = launches;
@@ -868,7 +868,7 @@
         ["Prismultipel bränsle", () => PRICE_MULT, v => PRICE_MULT = v, .1, 5, .1],
         ["Belöning inre planeter ×", () => INNER_MULT, v => INNER_MULT = v, .1, 5, .1],
         ["Belöning yttre planeter ×", () => OUTER_MULT, v => OUTER_MULT = v, .1, 5, .1],
-        ["Startkassa (Mkr)", () => START_MONEY, v => START_MONEY = v, 250, 20000, 250]
+        ["Startkassa (Mkr)", () => START_MONEY, v => START_MONEY = v, 25, 2000, 25]
       ]],
       ["Tid", [
         ["Global hastighet × (1 = 15 s per år)", () => GAME_SPEED, v => GAME_SPEED = v, .1, 5, .1]
