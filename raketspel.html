@@ -187,9 +187,9 @@
     </div>
     <div class="row">
       <span class="label">Bränsle</span>
-      <span><span class="big" id="fuel">0.20 år</span> <span class="small" id="cost"></span></span>
+      <span><span class="big" id="fuel">2.0 år</span> <span class="small" id="cost"></span></span>
     </div>
-    <input id="fuelSlider" type="range" min="0.01" max="5" step="0.01" value="0.2">
+    <input id="fuelSlider" type="range" min="0.1" max="40" step="0.1" value="2">
 
     <button class="launch" id="launch" disabled>Skjut upp 🚀</button>
     <div class="log" id="log">Välj en planet, fyll på bränsle och skjut upp din första raket.</div>
@@ -209,10 +209,11 @@
     // ==================================================================
     // Inställningar för spelet
     // ==================================================================
-    let SECONDS_PER_YEAR = 15;   // ett jordår tar 15 sekunder
-    let ROCKET_SPEED = 0.3;      // i "solsystemsradier" per år
+    let SECONDS_PER_YEAR = 15;   // ett jordår tar 15 sekunder (vid global hastighet 1)
+    let GAME_SPEED = 1;          // global hastighet: påverkar allt – planeter, raket och årsräknare
+    let ROCKET_SPEED = 0.13;     // i "solsystemsradier" per år
     let TURN_RATE = 40;          // hur snabbt raketen kan svänga (radianer per år)
-    let FUEL_PRICE = 100;        // Mkr per spelår bränsle (se TIME_SCALE)
+    let FUEL_PRICE = 15;         // Mkr per år bränsle (gånger prismultipeln)
     // Tidsskala: hur många år som VISAS för varje år som spelet räknar med.
     // 1 = årsräknaren stämmer med jordens varv runt solen.
     let TIME_SCALE = 1;
@@ -459,7 +460,7 @@
         fuel: fuelYears / TIME_SCALE, fuelStart: fuelYears / TIME_SCALE, cost, target, trail: [], path: [{ ...start }]
       };
       updateUI(true);
-      setLog(`Raketen lyfter mot <b>${target.name}</b> med ${fuelYears.toFixed(2)} år bränsle.`);
+      setLog(`Raketen lyfter mot <b>${target.name}</b> med ${fuelYears.toFixed(1)} år bränsle.`);
     }
 
     // ------------------------------------------------------------------
@@ -496,7 +497,7 @@
     // Åt vilket håll ska raketen styra? Vi provar många riktningar i förväg,
     // låter en "spökraket" flyga varje väg (med rotationen) och väljer den
     // riktning som når planeten snabbast.
-    const PLAN_DIRS = 96, PLAN_STEP = .01, PLAN_HORIZON = 6;
+    const PLAN_DIRS = 96, PLAN_STEP = .02, PLAN_HORIZON = 40;
     function aimHeading(from, b) {
       const reach = radiusN(b) + .012;
       let best = null, bestT = Infinity, closest = null, closestD = Infinity;
@@ -574,7 +575,7 @@
         [`Belöning +${reward} · Bränsle −${r.cost} (slösat ${wastedMkr})`, "rgba(233,228,216,.8)", "small"],
         [`${result >= 0 ? "+" : "−"}${Math.abs(result)} Mkr`, result >= 0 ? "#7ee0a0" : "#ff7a6b", "big"]
       ]);
-      setLog(`Framme vid <b>${b.name}</b>. ${(leftover * TIME_SCALE).toFixed(2)} år bränsle blev över – ${wastedMkr} Mkr slösat. ` +
+      setLog(`Framme vid <b>${b.name}</b>. ${(leftover * TIME_SCALE).toFixed(1)} år bränsle blev över – ${wastedMkr} Mkr slösat. ` +
         `Resultat: <span class="${result >= 0 ? "plus" : "minus"}">${result >= 0 ? "+" : "−"}${Math.abs(result)} Mkr</span>`);
       rocket = null;
       target = null;           // tillbaka till "Välj planet"
@@ -681,7 +682,7 @@
       ctx.fillStyle = f > .25 ? "#ffb86b" : "#ff7a6b"; ctx.fillRect(x - w / 2, y + 14, w * f, 3);
       ctx.font = `600 10px "Space Grotesk", sans-serif`; ctx.textAlign = "center";
       ctx.fillStyle = "rgba(233,228,216,.75)";
-      ctx.fillText(`${Math.max(0, r.fuel * TIME_SCALE).toFixed(2)} år`, x, y + 28);
+      ctx.fillText(`${Math.max(0, r.fuel * TIME_SCALE).toFixed(1)} år`, x, y + 28);
     }
 
     function updateEffects(dt) {
@@ -725,7 +726,7 @@
     // ==================================================================
     let hovered = null;
     const visited = new Set();   // planeter man har nått
-    let target = null, money = START_MONEY, launches = 0, fuelYears = .2;
+    let target = null, money = START_MONEY, launches = 0, fuelYears = 2;
     const $ = id => document.getElementById(id);
 
     const chipsBox = $("chips");
@@ -768,13 +769,13 @@
       $("reward").textContent = target ? `${rewardOf(target)} Mkr` : "–";
 
       // Bränsle – kan inte köpa mer än kassan räcker till
-      const maxAfford = Math.floor((money / fuelPrice()) * 100 + 1e-9) / 100;
-      if (!rocket && fuelYears > maxAfford && maxAfford >= .01) {
+      const maxAfford = Math.floor((money / fuelPrice()) * 10 + 1e-9) / 10;
+      if (!rocket && fuelYears > maxAfford && maxAfford >= .1) {
         fuelYears = maxAfford; $("fuelSlider").value = fuelYears;
       }
-      $("fuel").textContent = `${fuelYears.toFixed(2)} år`;
+      $("fuel").textContent = `${fuelYears.toFixed(1)} år`;
       $("cost").textContent = `· ${Math.round(fuelYears * fuelPrice())} Mkr`;
-      $("fuelSlider").max = 5 * TIME_SCALE;
+      $("fuelSlider").max = 40;
       $("fuelSlider").disabled = !!rocket;
       $("launch").disabled = !target || !!rocket || fuelYears * fuelPrice() > money + 1e-9;
       $("launch").textContent = rocket ? "Raketen är på väg…" : "Skjut upp 🚀";
@@ -788,7 +789,7 @@
       $("launches").textContent = launches;
 
       // Konkurs: ingen raket i luften och inte råd med minsta bränslemängd
-      if (!rocket && money < .01 * fuelPrice()) {
+      if (!rocket && money < .1 * fuelPrice()) {
         $("overText").textContent =
           `Kassan tog slut år ${Math.floor(gameYear + elapsed * TIME_SCALE)} efter ${launches} uppskjutningar.`;
         setTimeout(() => $("over").classList.remove("hidden"), 1800);
@@ -815,7 +816,7 @@
       const dt = Math.min(.05, (nowMs - last) / 1000);
       last = nowMs;
       clock += dt;
-      const dtY = dt / SECONDS_PER_YEAR;
+      const dtY = dt * GAME_SPEED / SECONDS_PER_YEAR;
       elapsed += dtY;
 
       const yr = Math.floor(gameYear + elapsed * TIME_SCALE);
@@ -870,7 +871,7 @@
         ["Startkassa (Mkr)", () => START_MONEY, v => START_MONEY = v, 25, 2000, 25]
       ]],
       ["Tid", [
-        ["Sekunder per jordår", () => SECONDS_PER_YEAR, v => SECONDS_PER_YEAR = v, 2, 40, 1]
+        ["Global hastighet × (1 = 15 s per år)", () => GAME_SPEED, v => GAME_SPEED = v, .1, 5, .1]
       ]],
       ["Omloppstid i år (lägre = snabbare)", bodies.filter(b => b.orbit).map(b => {
         const max = Math.max(5, Math.ceil(b.period * 3)), step = b.period < 2 ? .01 : .1;
