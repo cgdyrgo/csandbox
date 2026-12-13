@@ -187,9 +187,9 @@
     </div>
     <div class="row">
       <span class="label">Bränsle</span>
-      <span><span class="big" id="fuel">3.0 år</span> <span class="small" id="cost"></span></span>
+      <span><span class="big" id="fuel">0.20 år</span> <span class="small" id="cost"></span></span>
     </div>
-    <input id="fuelSlider" type="range" min="0.1" max="50" step="0.1" value="3">
+    <input id="fuelSlider" type="range" min="0.01" max="5" step="0.01" value="0.2">
 
     <button class="launch" id="launch" disabled>Skjut upp 🚀</button>
     <div class="log" id="log">Välj en planet, fyll på bränsle och skjut upp din första raket.</div>
@@ -214,9 +214,8 @@
     let TURN_RATE = 40;          // hur snabbt raketen kan svänga (radianer per år)
     let FUEL_PRICE = 100;        // Mkr per spelår bränsle (se TIME_SCALE)
     // Tidsskala: hur många år som VISAS för varje år som spelet räknar med.
-    // Ändrar bara siffrorna (årtal och bränsle), inte hur spelet känns.
-    // 7–10 gör att en bra resa till Jupiter tar ungefär 2–3 år, som i verkligheten.
-    let TIME_SCALE = 7;
+    // 1 = årsräknaren stämmer med jordens varv runt solen.
+    let TIME_SCALE = 1;
     let INNER_MULT = 1.1;         // belöningsmultipel för Merkurius–Mars
     let OUTER_MULT = 1.7;         // belöningsmultipel för Jupiter–Neptunus
     let PRICE_MULT = 2;           // prismultipel för bränsle
@@ -460,7 +459,7 @@
         fuel: fuelYears / TIME_SCALE, fuelStart: fuelYears / TIME_SCALE, cost, target, trail: [], path: [{ ...start }]
       };
       updateUI(true);
-      setLog(`Raketen lyfter mot <b>${target.name}</b> med ${fuelYears.toFixed(1)} år bränsle.`);
+      setLog(`Raketen lyfter mot <b>${target.name}</b> med ${fuelYears.toFixed(2)} år bränsle.`);
     }
 
     // ------------------------------------------------------------------
@@ -575,7 +574,7 @@
         [`Belöning +${reward} · Bränsle −${r.cost} (slösat ${wastedMkr})`, "rgba(233,228,216,.8)", "small"],
         [`${result >= 0 ? "+" : "−"}${Math.abs(result)} Mkr`, result >= 0 ? "#7ee0a0" : "#ff7a6b", "big"]
       ]);
-      setLog(`Framme vid <b>${b.name}</b>. ${(leftover * TIME_SCALE).toFixed(1)} år bränsle blev över – ${wastedMkr} Mkr slösat. ` +
+      setLog(`Framme vid <b>${b.name}</b>. ${(leftover * TIME_SCALE).toFixed(2)} år bränsle blev över – ${wastedMkr} Mkr slösat. ` +
         `Resultat: <span class="${result >= 0 ? "plus" : "minus"}">${result >= 0 ? "+" : "−"}${Math.abs(result)} Mkr</span>`);
       rocket = null;
       target = null;           // tillbaka till "Välj planet"
@@ -682,7 +681,7 @@
       ctx.fillStyle = f > .25 ? "#ffb86b" : "#ff7a6b"; ctx.fillRect(x - w / 2, y + 14, w * f, 3);
       ctx.font = `600 10px "Space Grotesk", sans-serif`; ctx.textAlign = "center";
       ctx.fillStyle = "rgba(233,228,216,.75)";
-      ctx.fillText(`${Math.max(0, r.fuel * TIME_SCALE).toFixed(1)} år`, x, y + 28);
+      ctx.fillText(`${Math.max(0, r.fuel * TIME_SCALE).toFixed(2)} år`, x, y + 28);
     }
 
     function updateEffects(dt) {
@@ -726,7 +725,7 @@
     // ==================================================================
     let hovered = null;
     const visited = new Set();   // planeter man har nått
-    let target = null, money = START_MONEY, launches = 0, fuelYears = 3;
+    let target = null, money = START_MONEY, launches = 0, fuelYears = .2;
     const $ = id => document.getElementById(id);
 
     const chipsBox = $("chips");
@@ -769,11 +768,11 @@
       $("reward").textContent = target ? `${rewardOf(target)} Mkr` : "–";
 
       // Bränsle – kan inte köpa mer än kassan räcker till
-      const maxAfford = Math.floor((money / fuelPrice()) * 10 + 1e-9) / 10;
-      if (!rocket && fuelYears > maxAfford && maxAfford >= .1) {
+      const maxAfford = Math.floor((money / fuelPrice()) * 100 + 1e-9) / 100;
+      if (!rocket && fuelYears > maxAfford && maxAfford >= .01) {
         fuelYears = maxAfford; $("fuelSlider").value = fuelYears;
       }
-      $("fuel").textContent = `${fuelYears.toFixed(1)} år`;
+      $("fuel").textContent = `${fuelYears.toFixed(2)} år`;
       $("cost").textContent = `· ${Math.round(fuelYears * fuelPrice())} Mkr`;
       $("fuelSlider").max = 5 * TIME_SCALE;
       $("fuelSlider").disabled = !!rocket;
@@ -789,7 +788,7 @@
       $("launches").textContent = launches;
 
       // Konkurs: ingen raket i luften och inte råd med minsta bränslemängd
-      if (!rocket && money < .1 * fuelPrice()) {
+      if (!rocket && money < .01 * fuelPrice()) {
         $("overText").textContent =
           `Kassan tog slut år ${Math.floor(gameYear + elapsed * TIME_SCALE)} efter ${launches} uppskjutningar.`;
         setTimeout(() => $("over").classList.remove("hidden"), 1800);
@@ -871,8 +870,7 @@
         ["Startkassa (Mkr)", () => START_MONEY, v => START_MONEY = v, 25, 2000, 25]
       ]],
       ["Tid", [
-        ["Sekunder per jordår", () => SECONDS_PER_YEAR, v => SECONDS_PER_YEAR = v, 2, 40, 1],
-        ["Tidsskala (visade år per spelår)", () => TIME_SCALE, v => { fuelYears *= v / TIME_SCALE; TIME_SCALE = v; document.getElementById("fuelSlider").max = 5 * v; document.getElementById("fuelSlider").value = fuelYears; }, 1, 20, .5]
+        ["Sekunder per jordår", () => SECONDS_PER_YEAR, v => SECONDS_PER_YEAR = v, 2, 40, 1]
       ]],
       ["Omloppstid i år (lägre = snabbare)", bodies.filter(b => b.orbit).map(b => {
         const max = Math.max(5, Math.ceil(b.period * 3)), step = b.period < 2 ? .01 : .1;
@@ -912,7 +910,7 @@
       });
       lines.push("[Belöningar just nu]");
       targets.forEach(b => lines.push(`${b.name}: ${rewardOf(b)} Mkr`));
-      lines.push(`Bränslepris: ${Math.round(fuelPrice() * 10) / 10} Mkr per visat år`);
+      lines.push(`Bränslepris: ${Math.round(fuelPrice() * 10) / 10} Mkr per år`);
       return lines.join("\n");
     }
     document.getElementById("pCopy").onclick = () => {
