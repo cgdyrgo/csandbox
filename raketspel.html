@@ -660,8 +660,7 @@
           $("overTitle").textContent = "Uppdraget klart!";
           $("overTitle").classList.add("win");
           $("overText").innerHTML =
-            `Du nådde alla sju planeter på <b>${yrs(years)} år</b> och <b>${launches} uppskjutningar</b>.<br>` +
-            `Kassa kvar: ${kr(money)}`;
+            `Du nådde alla sju planeter på <b>${yrs(years)} år</b> och <b>${launches} uppskjutningar</b>.`;
           setTimeout(() => $("over").classList.remove("hidden"), 1800);
         }
       }
