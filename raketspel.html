@@ -185,7 +185,7 @@
       <span class="label">Bränsle</span>
       <span><span class="big" id="fuel">2,0 år</span> <span class="small" id="cost"></span></span>
     </div>
-    <input id="fuelSlider" type="range" min="0.1" max="40" step="0.1" value="2">
+    <input id="fuelSlider" type="range" min="0" max="1000" step="1" value="133">
 
     <button class="launch" id="launch" disabled>Skjut upp 🚀</button>
     <div class="log" id="log">Välj en planet, fyll på bränsle och skjut upp din första raket.</div>
@@ -745,7 +745,27 @@
       updateUI();
     }
 
-    $("fuelSlider").oninput = e => { fuelYears = +e.target.value; updateUI(); };
+    // Bränslereglaget är inte linjärt: låga värden får mer plats.
+    //   0–3 år   → 20 % av reglaget, steg 0,1 år
+    //   3–10 år  → 40 % av reglaget, steg 0,2 år
+    //   10–40 år → 40 % av reglaget, steg 0,5 år
+    const FUEL_SCALE = [
+      // [reglagets start, slut (0–1000), år start, år slut, steg]
+      [0,   200, 0,  3,  .1],
+      [200, 600, 3,  10, .2],
+      [600, 1000, 10, 40, .5]
+    ];
+    function posToYears(pos) {
+      const [p0, p1, y0, y1, step] = FUEL_SCALE.find(seg => pos <= seg[1]);
+      const y = y0 + (pos - p0) / (p1 - p0) * (y1 - y0);
+      return Math.max(.1, Math.round(y / step) * step);
+    }
+    function yearsToPos(y) {
+      const [p0, p1, y0, y1] = FUEL_SCALE.find(seg => y <= seg[3]) || FUEL_SCALE[FUEL_SCALE.length - 1];
+      return Math.round(p0 + (y - y0) / (y1 - y0) * (p1 - p0));
+    }
+    $("fuelSlider").oninput = e => { fuelYears = Math.round(posToYears(+e.target.value) * 10) / 10; updateUI(); };
+    $("fuelSlider").value = yearsToPos(fuelYears);
     $("launch").onclick = launch;
     $("restart").onclick = () => {
       money = START_MONEY; launches = 0; target = null; rocket = null; visited.clear();
@@ -772,11 +792,10 @@
       // Bränsle – kan inte köpa mer än kassan räcker till
       const maxAfford = Math.floor((money / fuelPrice()) * 10 + 1e-9) / 10;
       if (!rocket && fuelYears > maxAfford && maxAfford >= .1) {
-        fuelYears = maxAfford; $("fuelSlider").value = fuelYears;
+        fuelYears = maxAfford; $("fuelSlider").value = yearsToPos(fuelYears);
       }
       $("fuel").textContent = `${yrs(fuelYears)} år`;
       $("cost").textContent = `· ${kr(fuelYears * fuelPrice())}`;
-      $("fuelSlider").max = 40;
       $("fuelSlider").disabled = !!rocket;
       $("launch").disabled = !target || !!rocket || fuelYears * fuelPrice() > money + 1e-9;
       $("launch").textContent = rocket ? "Raketen är på väg…" : "Skjut upp 🚀";
