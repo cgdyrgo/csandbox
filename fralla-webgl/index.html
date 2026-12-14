@@ -3,20 +3,28 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mörk surdegsfralla – WebGL</title>
-<meta name="claude:search" content="Ett WebGL-test där en animerad 3D-modell av en mörk surdegsfralla lyfter, svävar, snurrar och landar på en helt vit bakgrund. Två rader serif-text glider in och ut i takt med animationen. Liknar en produktreklam eller en produktvisualisering i webbläsaren, byggd med three.js.">
+<title>Sortiment – WebGL</title>
+<meta name="description" content="WebGL-test: en sortimentsväljare där animerade 3D-produkter (en mörk surdegsfralla och Blenders apa Susanne) laddas från separata GLB-filer, lyfter, snurrar och landar på vit bakgrund.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;1,400&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light}
+:root{color-scheme:light;--ink:#3b2a20;--muted:#8a7a70}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;background:#fff;overflow:hidden}
 canvas{display:block;width:100%;height:100%;touch-action:none}
-#txt{position:fixed;left:7vw;top:31%;pointer-events:none;color:#3b2a20;font-family:"EB Garamond",Garamond,"Times New Roman",serif;font-weight:400;line-height:1.02;white-space:nowrap}
+#txt{position:fixed;left:7vw;top:31%;pointer-events:none;color:var(--ink);font-family:"EB Garamond",Garamond,"Times New Roman",serif;font-weight:400;line-height:1.02;white-space:nowrap}
 #txt div{opacity:0;will-change:transform,opacity}
-#l1{font-style:italic}
-#load{position:fixed;inset:auto 0 24px 0;text-align:center;font:14px/1.4 "EB Garamond",serif;color:#8a7a70}
+#txt .it{font-style:italic}
+#measure{position:absolute;visibility:hidden;white-space:nowrap;font:400 100px "EB Garamond",Garamond,serif}
+#load{position:fixed;inset:auto 0 92px 0;text-align:center;font:15px/1.4 "EB Garamond",serif;color:var(--muted);transition:opacity .3s}
+#load.hidden{opacity:0}
+#picker{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:6px;border-radius:999px;background:rgba(255,255,255,.82);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 1px 2px rgba(59,42,32,.08),0 6px 24px rgba(59,42,32,.10);font-family:"EB Garamond",Garamond,serif}
+#picker span{padding:0 10px 0 14px;font-size:14px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+#picker button{appearance:none;border:0;cursor:pointer;font:inherit;font-size:19px;color:var(--ink);background:transparent;padding:9px 22px;border-radius:999px;transition:background .25s,color .25s}
+#picker button:hover{background:rgba(59,42,32,.07)}
+#picker button[aria-pressed="true"]{background:var(--ink);color:#fff}
+#picker button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 @media (max-aspect-ratio:1/1){#txt{top:9%;left:8vw}}
 </style>
 <script type="importmap">
@@ -27,13 +35,27 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </script>
 </head>
 <body>
-<div id="txt"><div id="l1">Mörk</div><div id="l2">surdegsfralla</div></div>
+<div id="txt"></div>
+<span id="measure" aria-hidden="true">surdegsfralla</span>
 <div id="load">Laddar modellen …</div>
+<nav id="picker" aria-label="Sortiment">
+  <span>Sortiment</span>
+  <button type="button" data-id="fralla">Fralla</button>
+  <button type="button" data-id="apa">Apa</button>
+</nav>
 <script type="module">
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+
+// ---- Sortimentet: lägg till fler produkter här (en GLB-fil var) ----
+const PRODUCTS = {
+  fralla: { file:'models/fralla.glb',  ctrl:'fralla_ctrl',
+            lines:[{text:'Mörk', italic:true}, {text:'surdegsfralla'}], shadow:[5.6, 3.6] },
+  apa:    { file:'models/susanne.glb', ctrl:'susanne_ctrl',
+            lines:[{text:'Susanne'}], shadow:[4.4, 3.0] },
+};
 
 const CLIP_END = 6.0, PAUSE = 0.5, CYCLE = CLIP_END + PAUSE;
 const LINE_DELAY = 4/24;
@@ -70,7 +92,7 @@ g.fillStyle = grd; g.fillRect(0,0,256,256);
 const shadowTex = new THREE.CanvasTexture(sc); shadowTex.colorSpace = THREE.SRGBColorSpace;
 const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1,1),
   new THREE.MeshBasicMaterial({map:shadowTex, transparent:true, depthWrite:false, toneMapped:false}));
-shadow.rotation.x = -Math.PI/2; shadow.position.y = 0.002;
+shadow.rotation.x = -Math.PI/2; shadow.position.y = 0.002; shadow.visible = false;
 scene.add(shadow);
 
 const camera = new THREE.PerspectiveCamera(23, 1, 0.1, 200);
@@ -89,7 +111,7 @@ function frame(){
   controls.target.copy(target);
   camera.position.set(0, target.y + d*Math.sin(el), d*Math.cos(el));
   camera.lookAt(target);
-  // Frallan på högra tredjedelen (liggande bild), centrerad lite lägre på stående
+  // Produkten på högra tredjedelen (liggande bild), centrerad lite lägre på stående
   if (wide) camera.setViewOffset(w, h, -0.18*w, 0, w, h);
   else camera.setViewOffset(w, h, 0, -0.12*h, w, h);
   camera.updateProjectionMatrix();
@@ -97,12 +119,21 @@ function frame(){
   fitText();
 }
 
-// Text: "surdegsfralla" ≈ 30 % av bildbredden
-const txt = document.getElementById('txt'), l1 = document.getElementById('l1'), l2 = document.getElementById('l2');
+// Text: samma typstorlek för alla produkter ("surdegsfralla" ≈ 30 % av bildbredden)
+const txt = document.getElementById('txt'), measure = document.getElementById('measure');
+let lineEls = [];
 function fitText(){
-  txt.style.fontSize = '100px';
   const share = innerWidth/innerHeight >= 1 ? 0.30 : 0.62;
-  txt.style.fontSize = (100 * share * innerWidth / l2.scrollWidth) + 'px';
+  txt.style.fontSize = (100 * share * innerWidth / measure.getBoundingClientRect().width) + 'px';
+}
+function setLines(lines){
+  txt.replaceChildren(...lines.map(l => {
+    const d = document.createElement('div');
+    d.textContent = l.text; if (l.italic) d.className = 'it';
+    return d;
+  }));
+  lineEls = [...txt.children];
+  lineEls.forEach(el => { el.style.opacity = 0; });
 }
 
 // Easing
@@ -129,41 +160,81 @@ addEventListener('resize', frame);
 frame();
 document.fonts && document.fonts.ready.then(frame);
 
+// ---- Laddning och byte av produkt ----
+const loader = new GLTFLoader();
+const cache = {};          // id -> Promise<{root, ctrl, mixer, action, clip}>
 const loadEl = document.getElementById('load');
-// GLB:n ligger base64-kodad i en JS-modul (värden serverar inte .glb)
-const glb = (await import('./models/fralla-glb.js')).default;
-const bin = Uint8Array.from(atob(glb), c => c.charCodeAt(0)).buffer;
-new GLTFLoader().parse(bin, '', gltf => {
-  loadEl.remove();
-  scene.add(gltf.scene);
-  const ctrl = gltf.scene.getObjectByName('fralla_ctrl') || gltf.scene;
-  const mixer = new THREE.AnimationMixer(gltf.scene);
-  const clip = THREE.AnimationClip.findByName(gltf.animations, 'fralla_ctrlAction') || gltf.animations[0];
-  const action = mixer.clipAction(clip);
-  action.setLoop(THREE.LoopOnce); action.clampWhenFinished = true; action.play();
+const buttons = [...document.querySelectorAll('#picker button')];
+let current = null, active = null, request = 0, T = 0;
 
-  const clock = new THREE.Clock(); let T = 0;
-  const wp = new THREE.Vector3();
-  renderer.setAnimationLoop(() => {
-    T += Math.min(clock.getDelta(), 0.1);
+function load(id){
+  if (!cache[id]) {
+    const p = PRODUCTS[id];
+    cache[id] = loader.loadAsync(p.file).then(gltf => {
+      const root = gltf.scene;
+      const mixer = new THREE.AnimationMixer(root);
+      const clip = gltf.animations[0];
+      const action = mixer.clipAction(clip);
+      action.setLoop(THREE.LoopOnce); action.clampWhenFinished = true; action.play();
+      return {root, ctrl: root.getObjectByName(p.ctrl) || root, mixer, action, clip};
+    });
+    cache[id].catch(() => { delete cache[id]; });
+  }
+  return cache[id];
+}
+
+async function select(id){
+  if (!PRODUCTS[id]) id = 'fralla';
+  buttons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.id === id)));
+  if (id === current) return;
+  current = id;
+  history.replaceState(null, '', '#' + id);
+  const my = ++request;
+  loadEl.textContent = 'Laddar modellen …'; loadEl.classList.remove('hidden');
+  try {
+    const item = await load(id);
+    if (my !== request) return;               // användaren hann välja något annat
+    if (active) scene.remove(active.root);
+    active = item;
+    scene.add(item.root);
+    setLines(PRODUCTS[id].lines);
+    shadow.visible = true;
+    T = 0;                                    // starta animation och text från början
+    loadEl.classList.add('hidden');
+  } catch (err) {
+    if (my !== request) return;
+    loadEl.textContent = 'Kunde inte ladda modellen.'; console.error(err);
+  }
+}
+buttons.forEach(b => b.addEventListener('click', () => select(b.dataset.id)));
+addEventListener('hashchange', () => select(location.hash.slice(1)));
+
+const clock = new THREE.Clock();
+const wp = new THREE.Vector3();
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 0.1);
+  if (active) {
+    T += dt;
     const t = T % CYCLE;                        // en gemensam klocka för mixer och text
-    action.time = Math.min(t, clip.duration);
-    mixer.update(0);
+    active.action.time = Math.min(t, active.clip.duration);
+    active.mixer.update(0);
 
-    ctrl.getWorldPosition(wp);
+    active.ctrl.getWorldPosition(wp);
     const hgt = Math.max(0, wp.y);
-    const s = 1 + hgt*0.32;
+    const s = 1 + hgt*0.32, [sw, sd] = PRODUCTS[current].shadow;
     shadow.position.x = wp.x; shadow.position.z = wp.z;
-    shadow.scale.set(5.6*s, 3.6*s, 1);
+    shadow.scale.set(sw*s, sd*s, 1);
     shadow.material.opacity = 0.62 / (1 + hgt*0.9);
 
-    lineState(t, l1);
-    lineState(t - LINE_DELAY, l2);
+    lineEls.forEach((el, i) => lineState(t - i*LINE_DELAY, el));
+  }
+  controls.update();
+  renderer.render(scene, camera);
+});
 
-    controls.update();
-    renderer.render(scene, camera);
-  });
-}, err => { loadEl.textContent = 'Kunde inte ladda modellen.'; console.error(err); });
+select(location.hash.slice(1) || 'fralla');
+// Förladda den andra produkten i bakgrunden så att bytet går snabbt
+setTimeout(() => Object.keys(PRODUCTS).forEach(load), 1500);
 </script>
 </body>
 </html>
