@@ -3,320 +3,371 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>DJ Alva Strand – Bröllops-DJ i Västra Götaland</title>
+<title>ALVA STRAND – Exklusiv bröllops-DJ · Västra Götaland</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Manrope:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
   :root{
-    --ink:#16121f; --ink2:#1f1a2b; --panel:#251f33; --line:#3a3248;
-    --text:#f4eee6; --mute:#b4aabb; --gold:#e2bd7f; --gold2:#f3d9a8; --rose:#e8a5a0; --ok:#7fd1a2; --bad:#e07a7a;
-    --serif:"Cormorant Garamond", Georgia, serif; --sans:"Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --bg:#050505; --bg2:#0b0b0c; --line:#1d1d1f; --line2:#2b2b2e;
+    --text:#f4f4f2; --mute:#8b8b8f; --dim:#55555a; --gold:#d8c39a; --ok:#9fe0bd; --bad:#ff6b6b;
+    --wide:"Archivo", "Arial Black", sans-serif; --sans:"Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   }
   *{box-sizing:border-box}
   html{scroll-behavior:smooth}
-  body{margin:0;background:var(--ink);color:var(--text);font-family:var(--sans);line-height:1.6;-webkit-font-smoothing:antialiased}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-weight:400;line-height:1.6;-webkit-font-smoothing:antialiased}
   a{color:inherit}
-  .wrap{max-width:1160px;margin:0 auto;padding:0 24px}
-  .eyebrow{font-size:.76rem;letter-spacing:.24em;text-transform:uppercase;color:var(--gold)}
-  h1,h2,h3{font-family:var(--serif);font-weight:500;line-height:1.02;margin:0}
-  h2{font-size:clamp(2.3rem,4.6vw,3.6rem);margin:.2em 0 .3em}
-  h2 em,h1 em{font-style:italic;color:var(--gold2)}
-  .lead{color:var(--mute);max-width:36em}
-  .btn{display:inline-block;padding:14px 26px;border-radius:99px;font-weight:600;font-size:.95rem;text-decoration:none;border:1px solid var(--line);background:none;color:var(--text);cursor:pointer;font-family:inherit;transition:transform .2s, background .2s}
-  .btn:hover{transform:translateY(-2px)}
-  .btn.gold{background:linear-gradient(135deg,var(--gold2),var(--gold));color:#2a1d0c;border:0}
+  ::selection{background:#fff;color:#000}
+  .wrap{max-width:1280px;margin:0 auto;padding:0 32px}
+  .label{font-family:var(--wide);font-stretch:125%;font-weight:600;font-size:.68rem;letter-spacing:.32em;text-transform:uppercase;color:var(--mute)}
+  .label.g{color:var(--gold)}
+  h1,h2,h3{font-family:var(--wide);font-stretch:125%;font-weight:800;text-transform:uppercase;line-height:.92;letter-spacing:-.01em;margin:0}
+  h2{font-size:clamp(2.4rem,6vw,5.2rem);margin:.25em 0 .35em}
+  h2 .o, h1 .o{color:transparent;-webkit-text-stroke:1.5px var(--text)}
+  .lead{color:var(--mute);max-width:34em;font-size:1.05rem}
+  .btn{display:inline-flex;align-items:center;gap:12px;padding:17px 30px;font-family:var(--wide);font-stretch:125%;font-weight:700;font-size:.74rem;letter-spacing:.22em;text-transform:uppercase;text-decoration:none;border:1px solid var(--text);background:none;color:var(--text);cursor:pointer;transition:background .25s,color .25s}
+  .btn:hover{background:var(--text);color:#000}
+  .btn.solid{background:var(--text);color:#000}
+  .btn.solid:hover{background:transparent;color:var(--text)}
+  .btn .ar{transition:transform .25s}
+  .btn:hover .ar{transform:translateX(4px)}
 
-  nav{position:fixed;inset:0 0 auto;z-index:30;background:rgba(22,18,31,.75);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid rgba(255,255,255,.05)}
-  nav .wrap{display:flex;align-items:center;height:64px;gap:24px}
-  .logo{font-family:var(--serif);font-size:1.5rem;text-decoration:none;white-space:nowrap}
-  .logo b{color:var(--gold);font-weight:500}
-  nav ul{list-style:none;display:flex;gap:22px;margin:0 0 0 auto;padding:0}
-  nav ul a{text-decoration:none;color:var(--mute);font-size:.9rem}
-  nav ul a:hover{color:var(--text)}
-  nav .btn{padding:9px 18px;font-size:.85rem}
+  /* nav */
+  nav{position:fixed;inset:0 0 auto;z-index:30;mix-blend-mode:normal;transition:background .3s,border-color .3s;border-bottom:1px solid transparent}
+  nav.solid{background:rgba(5,5,5,.86);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-color:var(--line)}
+  nav .wrap{display:flex;align-items:center;height:76px;gap:36px}
+  .logo{font-family:var(--wide);font-stretch:125%;font-weight:900;font-size:1.05rem;letter-spacing:.18em;text-decoration:none;white-space:nowrap}
+  .logo span{font-weight:300}
+  nav ul{list-style:none;display:flex;gap:30px;margin:0 0 0 auto;padding:0}
+  nav ul a{text-decoration:none;font-family:var(--wide);font-stretch:125%;font-size:.68rem;font-weight:600;letter-spacing:.24em;text-transform:uppercase;color:#bdbdc0}
+  nav ul a:hover{color:#fff}
+  nav .btn{padding:12px 20px}
 
   /* hero */
-  .hero{position:relative;min-height:100vh;display:flex;align-items:center;overflow:hidden;padding:100px 0 60px}
+  .hero{position:relative;height:100vh;min-height:640px;overflow:hidden;display:flex;align-items:flex-end}
   .hero canvas{position:absolute;inset:0;width:100%;height:100%}
-  .hero::after{content:"";position:absolute;inset:0;background:radial-gradient(80% 60% at 30% 50%,rgba(22,18,31,.25),rgba(22,18,31,.92));pointer-events:none}
-  .hero .wrap{position:relative;z-index:2}
-  .hero h1{font-size:clamp(3.2rem,8vw,6.8rem);margin:.15em 0 .25em;max-width:10.5em}
-  .hero p{font-size:1.15rem;color:#d9d0dc;max-width:32em}
-  .hero .cta{display:flex;gap:14px;margin-top:32px;flex-wrap:wrap}
-  .usp{display:flex;gap:34px;margin-top:54px;flex-wrap:wrap;color:var(--mute);font-size:.88rem}
-  .usp b{display:block;color:var(--text);font-family:var(--serif);font-size:1.6rem;font-weight:500;line-height:1.1}
+  .hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,5,5,.55) 0%,rgba(5,5,5,0) 30%,rgba(5,5,5,0) 55%,rgba(5,5,5,.94) 100%);pointer-events:none}
+  .hero .wrap{position:relative;z-index:2;width:100%;padding-bottom:64px}
+  .hero h1{font-size:clamp(3rem,10.5vw,10.5rem);line-height:.86;margin:.18em 0 .28em}
+  .hero-row{display:flex;justify-content:space-between;align-items:flex-end;gap:30px;flex-wrap:wrap}
+  .hero-row p{max-width:28em;color:#cfcfd2;margin:0}
+  .hero .cta{display:flex;gap:12px;flex-wrap:wrap}
+  .credit{position:absolute;right:32px;top:96px;z-index:2;font-size:.64rem;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,.45);font-family:var(--wide);font-stretch:125%}
 
-  section{padding:110px 0 30px}
-  .center{text-align:center}
-  .center .lead{margin:0 auto}
+  /* ticker */
+  .ticker{border-top:1px solid var(--line);border-bottom:1px solid var(--line);overflow:hidden;white-space:nowrap;padding:22px 0}
+  .ticker div{display:inline-block;animation:tick 40s linear infinite;font-family:var(--wide);font-stretch:125%;font-weight:800;font-size:1.4rem;letter-spacing:.06em;text-transform:uppercase}
+  .ticker span{margin:0 26px}
+  .ticker i{font-style:normal;color:var(--dim)}
+  @keyframes tick{to{transform:translateX(-50%)}}
 
-  /* steg */
-  .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:44px}
-  .stp{background:var(--ink2);border:1px solid var(--line);border-radius:18px;padding:26px}
-  .stp .n{font-family:var(--serif);font-size:2.6rem;color:var(--gold);line-height:1}
-  .stp h4{margin:10px 0 6px;font-size:1.02rem}
-  .stp p{margin:0;color:var(--mute);font-size:.9rem}
+  section{padding:140px 0 40px}
+  .head{display:grid;grid-template-columns:1.3fr 1fr;gap:40px;align-items:end;margin-bottom:60px}
+  .head p{margin:0 0 .7em}
+
+  /* stats */
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line)}
+  .stat{padding:36px 28px 10px 0;border-right:1px solid var(--line);margin-right:28px}
+  .stat:last-child{border:0}
+  .stat b{display:block;font-family:var(--wide);font-stretch:125%;font-weight:800;font-size:clamp(2.4rem,4.6vw,4rem);line-height:1}
+  .stat span{font-size:.86rem;color:var(--mute)}
+
+  /* galleri */
+  .gallery{display:grid;grid-template-columns:1.5fr 1fr;grid-template-rows:1fr 1fr;gap:14px;height:min(78vw,820px)}
+  .shot{position:relative;overflow:hidden;background:#000}
+  .shot:first-child{grid-row:span 2}
+  .shot canvas{width:100%;height:100%;display:block;transition:transform 1.2s cubic-bezier(.2,.7,.2,1)}
+  .shot:hover canvas{transform:scale(1.03)}
+  .shot figcaption{position:absolute;left:20px;bottom:18px;right:20px;display:flex;justify-content:space-between;align-items:flex-end;font-family:var(--wide);font-stretch:125%;text-transform:uppercase}
+  .shot figcaption b{font-weight:800;font-size:1.15rem;letter-spacing:.02em}
+  .shot figcaption span{font-size:.6rem;letter-spacing:.2em;color:rgba(255,255,255,.6)}
 
   /* paket */
-  .packs{display:grid;grid-template-columns:1fr 1.12fr 1fr;gap:20px;margin-top:48px;align-items:stretch}
-  .pack{position:relative;background:var(--ink2);border:1px solid var(--line);border-radius:22px;padding:34px 30px;display:flex;flex-direction:column}
-  .pack.best{background:linear-gradient(170deg,#3a2c22,#21192a 60%);border-color:#6d5638;transform:translateY(-14px);box-shadow:0 30px 60px -30px rgba(226,189,127,.35)}
-  .pack .flag{position:absolute;top:-13px;left:50%;transform:translateX(-50%);background:linear-gradient(135deg,var(--gold2),var(--gold));color:#2a1d0c;font-size:.72rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;padding:6px 14px;border-radius:99px;white-space:nowrap}
-  .pack h3{font-size:2rem}
-  .pack .hrs{color:var(--mute);font-size:.9rem;margin-top:4px}
-  .price{font-family:var(--serif);font-size:3.2rem;margin:18px 0 4px;line-height:1}
-  .price small{font-family:var(--sans);font-size:.85rem;color:var(--mute);font-weight:400}
-  .pack ul{list-style:none;padding:0;margin:20px 0 28px;flex:1}
-  .pack li{padding:8px 0 8px 28px;position:relative;font-size:.93rem;border-top:1px solid rgba(255,255,255,.06)}
-  .pack li::before{content:"✓";position:absolute;left:0;color:var(--gold);font-weight:700}
-  .pack li.no{color:#776d82}
-  .pack li.no::before{content:"–";color:#776d82}
-  .pack .btn{text-align:center}
+  .packs{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line)}
+  .pack{padding:44px 36px;border-right:1px solid var(--line);display:flex;flex-direction:column;position:relative}
+  .pack:last-child{border-right:0}
+  .pack.best{background:var(--text);color:#0a0a0a}
+  .pack.best .hrs,.pack.best li{color:#3c3c40}
+  .pack.best li{border-color:rgba(0,0,0,.1)}
+  .pack.best li::before{color:#0a0a0a}
+  .pack.best .btn{background:#0a0a0a;color:#fff;border-color:#0a0a0a}
+  .pack.best .btn:hover{background:transparent;color:#0a0a0a}
+  .pack .flag{position:absolute;top:22px;right:24px;font-family:var(--wide);font-stretch:125%;font-size:.6rem;font-weight:700;letter-spacing:.24em;text-transform:uppercase;border:1px solid currentColor;padding:6px 10px}
+  .pack h3{font-size:1.5rem;line-height:1.05}
+  .pack .hrs{color:var(--mute);font-size:.86rem;margin-top:10px;min-height:3.2em}
+  .price{font-family:var(--wide);font-stretch:125%;font-weight:800;font-size:3.6rem;line-height:1;margin:26px 0 4px;letter-spacing:-.02em}
+  .price small{display:block;font-family:var(--sans);font-size:.76rem;font-weight:500;letter-spacing:.12em;text-transform:uppercase;margin-top:10px;opacity:.6}
+  .pack ul{list-style:none;padding:0;margin:28px 0 34px;flex:1}
+  .pack li{padding:10px 0 10px 26px;position:relative;font-size:.9rem;border-top:1px solid var(--line);color:#c9c9cc}
+  .pack li::before{content:"";position:absolute;left:2px;top:18px;width:10px;height:1px;background:currentColor}
+  .pack li.no{opacity:.35;text-decoration:line-through}
+  .pack .btn{justify-content:center}
 
-  .addons{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:30px}
-  .addon{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:16px 20px;border:1px solid var(--line);border-radius:14px;font-size:.92rem}
-  .addon span{color:var(--mute);font-size:.82rem;display:block}
-  .addon b{color:var(--gold2);white-space:nowrap;font-weight:600}
-  .note{color:var(--mute);font-size:.85rem;margin-top:18px}
+  .addons{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);border-top:0}
+  .addon{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:20px 28px;border-right:1px solid var(--line);border-top:1px solid var(--line);font-size:.9rem}
+  .addon:nth-child(3n){border-right:0}
+  .addon span{color:var(--mute);font-size:.78rem;display:block}
+  .addon b{font-family:var(--wide);font-stretch:125%;font-weight:700;font-size:.82rem;white-space:nowrap}
+  .note{color:var(--dim);font-size:.8rem;margin-top:18px}
+
+  /* omdömen */
+  .reviews{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .rev{border:1px solid var(--line);padding:38px 34px;display:flex;flex-direction:column;background:linear-gradient(180deg,#0d0d0e,#070707)}
+  .rev .score{font-family:var(--wide);font-stretch:125%;font-weight:900;font-size:5.2rem;line-height:.85;letter-spacing:-.03em}
+  .rev .score small{font-size:1.4rem;font-weight:300;color:var(--mute);letter-spacing:0}
+  .rev .stars{letter-spacing:.3em;color:var(--gold);font-size:.8rem;margin:16px 0 22px}
+  .rev q{font-size:1.12rem;line-height:1.5;flex:1;quotes:"”" "”"}
+  .rev .again{display:flex;align-items:center;gap:10px;margin-top:26px;padding-top:18px;border-top:1px solid var(--line);font-family:var(--wide);font-stretch:125%;font-size:.64rem;font-weight:700;letter-spacing:.2em;text-transform:uppercase}
+  .rev .again i{width:18px;height:18px;border-radius:50%;background:var(--text);color:#000;display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-size:.7rem}
+  .rev .who{font-size:.82rem;color:var(--mute);margin-top:12px}
+  .rev .who b{color:var(--text);font-weight:600}
+  .rev-note{font-size:.72rem;color:var(--dim);margin-top:16px}
+  .bigq{text-align:center;padding:40px 0 0}
+  .bigq p{font-family:var(--wide);font-stretch:125%;font-weight:800;text-transform:uppercase;font-size:clamp(1.8rem,4.4vw,3.8rem);line-height:1.02;max-width:16em;margin:0 auto}
 
   /* område */
-  .area{display:grid;grid-template-columns:1fr 1fr;gap:50px;align-items:center}
-  .map{background:var(--ink2);border:1px solid var(--line);border-radius:22px;padding:20px}
-  .map svg{width:100%;height:auto;display:block}
-  .towns{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
-  .towns span{font-size:.84rem;padding:6px 13px;border:1px solid var(--line);border-radius:99px;color:#d9d0dc}
+  .towns{display:flex;flex-wrap:wrap;gap:0;border-top:1px solid var(--line);border-left:1px solid var(--line)}
+  .towns span{flex:1 0 25%;padding:22px 24px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);font-family:var(--wide);font-stretch:125%;font-weight:700;font-size:.86rem;letter-spacing:.12em;text-transform:uppercase;transition:background .2s,color .2s}
+  .towns span:hover{background:var(--text);color:#000}
+  .towns span small{display:block;font-family:var(--sans);font-weight:400;letter-spacing:0;text-transform:none;font-size:.74rem;color:var(--mute);margin-top:2px}
 
   /* bokning */
-  .booking{display:grid;grid-template-columns:1fr 1.15fr;gap:28px;margin-top:44px;align-items:start}
-  .card{background:var(--ink2);border:1px solid var(--line);border-radius:22px;padding:28px}
-  .cal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
-  .cal-head h3{font-size:1.7rem;text-transform:capitalize}
-  .cal-head button{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:none;color:var(--text);font-size:1.1rem;cursor:pointer}
-  .cal-head button:disabled{opacity:.25;cursor:default}
-  .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
-  .cal .dow{font-size:.72rem;color:var(--mute);text-align:center;padding-bottom:4px;letter-spacing:.06em}
-  .day{aspect-ratio:1;border-radius:12px;border:1px solid transparent;background:rgba(255,255,255,.03);color:var(--text);font:inherit;font-size:.92rem;cursor:pointer;position:relative;display:flex;align-items:center;justify-content:center;transition:background .15s,border-color .15s}
-  .day:hover:not(:disabled){border-color:var(--gold)}
-  .day.empty{background:none;cursor:default}
+  .booking{display:grid;grid-template-columns:1fr 1.15fr;gap:14px;align-items:start}
+  .card{border:1px solid var(--line);padding:34px;background:var(--bg2)}
+  .cal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px}
+  .cal-head h3{font-size:1.2rem;letter-spacing:.06em}
+  .cal-head button{width:42px;height:42px;border:1px solid var(--line2);background:none;color:var(--text);font-size:1rem;cursor:pointer}
+  .cal-head button:hover:not(:disabled){background:var(--text);color:#000}
+  .cal-head button:disabled{opacity:.2;cursor:default}
+  .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+  .cal .dow{font-family:var(--wide);font-stretch:125%;font-size:.6rem;font-weight:700;letter-spacing:.16em;color:var(--dim);text-align:center;padding-bottom:6px;text-transform:uppercase}
+  .day{aspect-ratio:1;border:1px solid var(--line);background:none;color:var(--text);font:inherit;font-size:.9rem;cursor:pointer;position:relative;display:flex;align-items:center;justify-content:center;transition:background .15s,border-color .15s,color .15s}
+  .day:hover:not(:disabled){border-color:var(--text)}
+  .day.empty{border:0;cursor:default}
   .day:disabled{cursor:not-allowed}
-  .day.past{color:#5d5468;background:none}
-  .day.booked{color:#8a7f95;background:repeating-linear-gradient(135deg,rgba(224,122,122,.12) 0 6px,rgba(224,122,122,.04) 6px 12px);text-decoration:line-through}
-  .day.few::after{content:"";position:absolute;bottom:6px;width:5px;height:5px;border-radius:50%;background:var(--gold)}
-  .day.free::after{content:"";position:absolute;bottom:6px;width:5px;height:5px;border-radius:50%;background:var(--ok)}
+  .day.past{color:#333;border-color:transparent}
+  .day.booked{color:#4a4a4e;border-color:transparent;background:repeating-linear-gradient(135deg,#141415 0 5px,transparent 5px 10px)}
+  .day.few::after,.day.free::after{content:"";position:absolute;bottom:6px;width:4px;height:4px;border-radius:50%}
+  .day.few::after{background:var(--gold)}
+  .day.free::after{background:var(--ok)}
   .day.sat{font-weight:700}
-  .day.mine{background:rgba(226,189,127,.15);border-color:rgba(226,189,127,.4)}
-  .day.sel{background:linear-gradient(135deg,var(--gold2),var(--gold));color:#2a1d0c;border-color:transparent}
-  .day.sel::after{background:#2a1d0c}
-  .legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:16px;font-size:.78rem;color:var(--mute)}
-  .legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:middle}
-  .seltxt{margin-top:18px;padding:14px 16px;border-radius:12px;background:rgba(255,255,255,.04);font-size:.92rem;color:var(--mute)}
-  .seltxt b{color:var(--text)}
+  .day.mine{border-color:var(--gold)}
+  .day.sel{background:var(--text);color:#000;border-color:var(--text)}
+  .day.sel::after{background:#000}
+  .legend{display:flex;gap:18px;flex-wrap:wrap;margin-top:18px;font-size:.74rem;color:var(--mute)}
+  .legend i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:7px;vertical-align:middle}
+  .seltxt{margin-top:20px;padding:16px 18px;border:1px solid var(--line);font-size:.9rem;color:var(--mute)}
+  .seltxt b{color:var(--text);font-weight:600}
 
   form .row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-  label{display:block;font-size:.8rem;color:var(--mute);margin:14px 0 6px;letter-spacing:.02em}
-  input,select,textarea{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:#1a1524;color:var(--text);font:inherit;font-size:.95rem}
-  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold)}
-  textarea{min-height:90px;resize:vertical}
+  label{display:block;font-family:var(--wide);font-stretch:125%;font-size:.6rem;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--mute);margin:18px 0 8px}
+  input,select,textarea{width:100%;padding:13px 0;border:0;border-bottom:1px solid var(--line2);background:transparent;color:var(--text);font:inherit;font-size:.98rem;border-radius:0}
+  select option{background:#111}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--text)}
+  input[type=date],input[type=time]{color-scheme:dark}
+  textarea{min-height:80px;resize:vertical}
   .invalid{border-color:var(--bad)!important}
-  .err{color:var(--bad);font-size:.78rem;margin-top:4px;min-height:0}
-  .opts{display:grid;gap:8px}
-  .opt{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;cursor:pointer;font-size:.92rem;transition:border-color .15s,background .15s}
-  .opt:hover{border-color:#5a4d6a}
-  .opt input{width:auto;accent-color:var(--gold);margin:0}
-  .opt .p{margin-left:auto;color:var(--gold2);white-space:nowrap;font-weight:600}
-  .opt:has(input:checked){border-color:var(--gold);background:rgba(226,189,127,.07)}
-  .opt small{display:block;color:var(--mute);font-size:.78rem}
-  .sum{margin-top:22px;border-top:1px solid var(--line);padding-top:16px}
-  .sum .l{display:flex;justify-content:space-between;font-size:.9rem;color:var(--mute);padding:3px 0}
-  .sum .tot{display:flex;justify-content:space-between;align-items:baseline;margin-top:8px;font-size:1rem}
-  .sum .tot b{font-family:var(--serif);font-size:2.2rem;font-weight:500;color:var(--gold2)}
-  .consent{display:flex;gap:10px;align-items:flex-start;font-size:.82rem;color:var(--mute);margin-top:16px}
-  .consent input{width:auto;margin-top:3px;accent-color:var(--gold)}
-  form .btn{width:100%;margin-top:18px;font-size:1rem}
+  .err{color:var(--bad);font-size:.78rem;margin-top:4px}
+  .opts{display:grid;gap:6px}
+  .opt{display:flex;align-items:center;gap:14px;padding:14px 16px;border:1px solid var(--line);cursor:pointer;font-family:var(--sans);font-size:.92rem;letter-spacing:0;text-transform:none;font-weight:500;color:var(--text);margin:0;transition:border-color .15s,background .15s}
+  .opt:hover{border-color:var(--line2)}
+  .opt input{width:auto;accent-color:#fff;margin:0}
+  .opt .p{margin-left:auto;font-family:var(--wide);font-stretch:125%;font-weight:700;font-size:.78rem;white-space:nowrap}
+  .opt:has(input:checked){border-color:var(--text);background:#121213}
+  .opt small{display:block;color:var(--mute);font-size:.76rem;font-weight:400}
+  .sum{margin-top:26px;border-top:1px solid var(--line2);padding-top:18px}
+  .sum .l{display:flex;justify-content:space-between;font-size:.88rem;color:var(--mute);padding:3px 0}
+  .sum .tot{display:flex;justify-content:space-between;align-items:baseline;margin-top:12px}
+  .sum .tot span{font-family:var(--wide);font-stretch:125%;font-size:.64rem;font-weight:700;letter-spacing:.2em;text-transform:uppercase}
+  .sum .tot b{font-family:var(--wide);font-stretch:125%;font-size:2.4rem;font-weight:800;letter-spacing:-.02em}
+  .consent{display:flex!important;gap:12px;align-items:flex-start;font-family:var(--sans)!important;font-size:.82rem!important;letter-spacing:0!important;text-transform:none!important;font-weight:400!important;color:var(--mute);margin-top:20px!important}
+  .consent input{width:auto;margin-top:3px;accent-color:#fff}
+  form .btn{width:100%;justify-content:center;margin-top:20px;padding:20px}
 
   /* om */
-  .about{display:grid;grid-template-columns:1fr 1.1fr;gap:50px;align-items:center}
-  .ph{aspect-ratio:4/5;border-radius:22px;overflow:hidden;border:1px solid var(--line)}
-  .ph svg{width:100%;height:100%;display:block}
-  .about p{color:#d9d0dc}
-  .facts{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:26px}
-  .facts div{border-top:1px solid var(--line);padding-top:10px;font-size:.84rem;color:var(--mute)}
-  .facts b{display:block;font-family:var(--serif);font-size:1.8rem;color:var(--text);font-weight:500;line-height:1.1}
+  .about{display:grid;grid-template-columns:1fr 1fr;gap:70px;align-items:center}
+  .about .shot{aspect-ratio:4/5}
+  .about p{color:#c9c9cc}
 
   /* faq */
-  .faq{max-width:780px;margin:40px auto 0}
-  details{border-top:1px solid var(--line);padding:18px 4px}
-  details:last-child{border-bottom:1px solid var(--line)}
-  summary{cursor:pointer;font-size:1.05rem;font-weight:500;list-style:none;display:flex;justify-content:space-between;gap:20px}
+  .faq{border-top:1px solid var(--line)}
+  details{border-bottom:1px solid var(--line);padding:26px 0}
+  summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:20px;font-family:var(--wide);font-stretch:125%;font-weight:700;font-size:1rem;letter-spacing:.04em;text-transform:uppercase}
   summary::-webkit-details-marker{display:none}
-  summary::after{content:"+";color:var(--gold);font-size:1.4rem;line-height:1;transition:transform .2s}
+  summary::after{content:"+";font-weight:300;font-size:1.6rem;line-height:.8;transition:transform .25s}
   details[open] summary::after{transform:rotate(45deg)}
-  details p{color:var(--mute);margin:10px 0 0}
+  details p{color:var(--mute);margin:14px 0 0;max-width:46em}
 
-  footer{padding:100px 0 50px;text-align:center;color:var(--mute);font-size:.88rem}
-  footer .logo{font-size:2rem;display:block;margin-bottom:10px;color:var(--text)}
-  .fine{margin-top:40px;font-size:.76rem;color:#776d82}
+  footer{padding:160px 0 50px;border-top:1px solid var(--line);margin-top:120px}
+  footer .big{font-family:var(--wide);font-stretch:125%;font-weight:900;font-size:clamp(3rem,13vw,13rem);line-height:.8;letter-spacing:-.02em;text-transform:uppercase;margin:0 0 50px}
+  footer .big span{color:transparent;-webkit-text-stroke:1.5px var(--text)}
+  .fgrid{display:flex;justify-content:space-between;gap:30px;flex-wrap:wrap;color:var(--mute);font-size:.86rem}
+  .fgrid b{display:block;color:var(--text);font-family:var(--wide);font-stretch:125%;font-size:.62rem;letter-spacing:.24em;text-transform:uppercase;margin-bottom:8px}
+  .fine{margin-top:60px;font-size:.72rem;color:var(--dim)}
 
   /* modal */
-  .modal{position:fixed;inset:0;z-index:60;background:rgba(10,8,14,.8);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;padding:20px}
+  .modal{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.85);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);display:none;align-items:center;justify-content:center;padding:20px}
   .modal.open{display:flex}
-  .box{max-width:520px;width:100%;background:var(--ink2);border:1px solid var(--line);border-radius:22px;padding:34px;max-height:90vh;overflow:auto;animation:pop .35s cubic-bezier(.2,.8,.2,1)}
-  @keyframes pop{from{transform:scale(.94);opacity:0}}
-  .box h3{font-size:2.2rem;margin-bottom:6px}
-  .box dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:.9rem;margin:18px 0}
+  .box{max-width:540px;width:100%;background:#0b0b0c;border:1px solid var(--line2);padding:44px;max-height:90vh;overflow:auto;animation:pop .4s cubic-bezier(.2,.8,.2,1)}
+  @keyframes pop{from{transform:translateY(20px);opacity:0}}
+  .box h3{font-size:2rem;margin:14px 0 10px}
+  .box dl{display:grid;grid-template-columns:auto 1fr;gap:8px 18px;font-size:.9rem;margin:24px 0;padding:20px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
   .box dt{color:var(--mute)}
   .box dd{margin:0}
-  .box .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
-  .ring{width:64px;height:64px;border-radius:50%;background:rgba(127,209,162,.12);display:flex;align-items:center;justify-content:center;font-size:1.8rem;color:var(--ok);margin-bottom:14px}
+  .box .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}
 
-  @media (max-width:920px){
+  .rv{opacity:0;transform:translateY(30px);transition:opacity 1s,transform 1s cubic-bezier(.2,.7,.2,1)}
+  .rv.in{opacity:1;transform:none}
+
+  @media (max-width:960px){
     nav ul{display:none}
     nav .btn{margin-left:auto}
-    .steps{grid-template-columns:1fr 1fr}
-    .packs{grid-template-columns:1fr;max-width:480px;margin-left:auto;margin-right:auto}
-    .pack.best{transform:none;order:-1}
+    .head,.booking,.about{grid-template-columns:1fr;gap:24px}
+    .stats{grid-template-columns:1fr 1fr}
+    .stat{margin-right:0;padding-right:16px;border-right:0;border-bottom:1px solid var(--line)}
+    .gallery{grid-template-columns:1fr;grid-template-rows:none;height:auto}
+    .shot{aspect-ratio:4/3}
+    .shot:first-child{grid-row:auto;aspect-ratio:4/5}
+    .packs{grid-template-columns:1fr}
+    .pack{border-right:0;border-bottom:1px solid var(--line)}
+    .pack.best{order:-1}
     .addons{grid-template-columns:1fr}
-    .area,.booking,.about{grid-template-columns:1fr}
-    .ph{max-width:380px}
+    .addon{border-right:0}
+    .reviews{grid-template-columns:1fr}
+    .towns span{flex-basis:50%}
+    section{padding:100px 0 30px}
   }
-  @media (max-width:520px){
-    .wrap{padding:0 18px}
-    .steps{grid-template-columns:1fr}
+  @media (max-width:540px){
+    .wrap{padding:0 20px}
+    .credit{right:20px;top:88px}
     form .row{grid-template-columns:1fr;gap:0}
-    .card{padding:20px}
-    .cal{gap:4px}
-    .day{border-radius:9px;font-size:.85rem}
-    .usp{gap:22px}
-    .facts{grid-template-columns:1fr 1fr 1fr}
+    .card{padding:22px}
+    .day{font-size:.82rem}
+    .hero .wrap{padding-bottom:40px}
+    .btn{padding:15px 22px}
+    nav .btn{padding:10px 14px;font-size:.62rem}
+    .logo{font-size:.86rem}
   }
+  @media (prefers-reduced-motion: reduce){ .ticker div{animation:none} }
 </style>
 </head>
 <body>
 
-<nav>
+<nav id="nav">
   <div class="wrap">
-    <a class="logo" href="#top">DJ Alva <b>Strand</b></a>
+    <a class="logo" href="#top">ALVA <span>STRAND</span></a>
     <ul>
-      <li><a href="#paket">Paket & priser</a></li>
+      <li><a href="#paket">Paket</a></li>
+      <li><a href="#omdomen">Omdömen</a></li>
       <li><a href="#omrade">Område</a></li>
-      <li><a href="#om">Om mig</a></li>
       <li><a href="#fragor">Frågor</a></li>
     </ul>
-    <a class="btn gold" href="#boka">Boka datum</a>
+    <a class="btn solid" href="#boka">Boka</a>
   </div>
 </nav>
 
 <header class="hero" id="top">
-  <canvas id="lights"></canvas>
+  <canvas data-scene="hero"></canvas>
+  <div class="credit">Bröllop · Marstrand · 23:47</div>
   <div class="wrap">
-    <div class="eyebrow">Bröllops-DJ · Västra Götaland</div>
-    <h1>Ett dansgolv som är <em>fullt</em> till sista låten.</h1>
-    <p>Jag spelar på bröllop från Strömstad till Skövde – med professionellt ljud, snygg dansgolvsbelysning och musik som passar både mormor och kompisgänget. Ni planerar kvällen, jag sköter stämningen.</p>
-    <div class="cta">
-      <a class="btn gold" href="#boka">Se lediga datum</a>
-      <a class="btn" href="#paket">Paket & priser</a>
-    </div>
-    <div class="usp">
-      <div><b>13 000 kr</b>Komplett 4-timmarspaket</div>
-      <div><b>Hela VG</b>Resa ingår i regionen</div>
-      <div><b>Allt ingår</b>Ljud, ljus & mikrofon</div>
+    <div class="label g">Exklusiv bröllops-DJ — Västra Götaland</div>
+    <h1>Natten<br>ni aldrig<br><span class="o">glömmer</span></h1>
+    <div class="hero-row">
+      <p>Klubbkänsla på ert bröllop. Ljud och ljus i konsertklass, en DJ som läser av rummet – och ett dansgolv som inte tömmer sig förrän lamporna tänds.</p>
+      <div class="cta">
+        <a class="btn solid" href="#boka">Se lediga datum <span class="ar">→</span></a>
+        <a class="btn" href="#paket">Paket</a>
+      </div>
     </div>
   </div>
 </header>
 
-<section id="sa-funkar-det">
-  <div class="wrap center">
-    <div class="eyebrow">Så funkar det</div>
-    <h2>Från förfrågan till <em>första dansen</em></h2>
-    <p class="lead">Enkelt och tryggt – ni vet exakt vad som ingår och vad det kostar redan från början.</p>
-    <div class="steps" style="text-align:left">
-      <div class="stp"><div class="n">1</div><h4>Välj datum</h4><p>Kolla kalendern och skicka en förfrågan med ert datum och paket.</p></div>
-      <div class="stp"><div class="n">2</div><h4>Bekräftelse</h4><p>Jag svarar inom 24 timmar. När bokningen bekräftas är datumet ert.</p></div>
-      <div class="stp"><div class="n">3</div><h4>Musikmöte</h4><p>Vi går igenom första dansen, önskelåtar, ”spela inte”-lista och kvällens schema.</p></div>
-      <div class="stp"><div class="n">4</div><h4>Festen</h4><p>Jag riggar i god tid innan, spelar hela kvällen och plockar undan efteråt.</p></div>
+<div class="ticker" aria-hidden="true"><div id="tick"></div></div>
+
+<section>
+  <div class="wrap">
+    <div class="stats rv">
+      <div class="stat"><b>10/10</b><span>Snittbetyg från brudpar</span></div>
+      <div class="stat"><b>100%</b><span>Skulle anlita igen</span></div>
+      <div class="stat"><b>4H</b><span>Komplett paket · 13 000 kr</span></div>
+      <div class="stat"><b>VG</b><span>Resa ingår i hela regionen</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="bilder" style="padding-top:60px">
+  <div class="wrap">
+    <div class="gallery rv">
+      <figure class="shot" style="margin:0"><canvas data-scene="floor"></canvas><figcaption><b>Dansgolvet</b><span>Borås · 00:12</span></figcaption></figure>
+      <figure class="shot" style="margin:0"><canvas data-scene="first"></canvas><figcaption><b>Första dansen</b><span>Kungälv · 21:05</span></figcaption></figure>
+      <figure class="shot" style="margin:0"><canvas data-scene="booth"></canvas><figcaption><b>DJ-båset</b><span>Göteborg · 22:30</span></figcaption></figure>
     </div>
   </div>
 </section>
 
 <section id="paket">
-  <div class="wrap center">
-    <div class="eyebrow">Paket & priser</div>
-    <h2>Välj det som passar <em>er</em> kväll</h2>
-    <p class="lead">Fasta priser inklusive moms och utrustning. Resor inom Västra Götaland ingår alltid.</p>
-
-    <div class="packs" style="text-align:left" id="packs"></div>
-
-    <div class="addons" style="text-align:left" id="addonsShow"></div>
+  <div class="wrap">
+    <div class="head rv">
+      <div><div class="label">Paket & priser</div><h2>Välj er<br><span class="o">kväll</span></h2></div>
+      <p class="lead">Fasta priser inklusive moms, utrustning, riggning och resa inom Västra Götaland. Inga dolda avgifter.</p>
+    </div>
+    <div class="packs rv" id="packs"></div>
+    <div class="addons rv" id="addonsShow"></div>
     <p class="note">Alla priser inkl. moms. Bokningen bekräftas med en handpenning på 2 000 kr som dras av från slutpriset.</p>
   </div>
 </section>
 
-<section id="omrade">
-  <div class="wrap area">
-    <div>
-      <div class="eyebrow">Område</div>
-      <h2>Hela <em>Västra Götaland</em> – utan reseavgift</h2>
-      <p class="lead">Jag utgår från Göteborg och spelar på slott, lador, skärgårdshotell och festlokaler i hela regionen. Utanför Västra Götaland går det också bra – då tillkommer en reseersättning.</p>
-      <div class="towns">
-        <span>Göteborg</span><span>Kungälv</span><span>Marstrand</span><span>Alingsås</span><span>Borås</span><span>Trollhättan</span><span>Vänersborg</span><span>Uddevalla</span><span>Lysekil</span><span>Strömstad</span><span>Lidköping</span><span>Skara</span><span>Skövde</span><span>Mariestad</span><span>Falköping</span><span>Ulricehamn</span>
-      </div>
+<section id="omdomen">
+  <div class="wrap">
+    <div class="head rv">
+      <div><div class="label">Omdömen</div><h2>10 av 10.<br><span class="o">Varje gång.</span></h2></div>
+      <p class="lead">Efter varje bröllop får brudparet betygsätta kvällen – och svara på den viktigaste frågan: skulle ni anlita mig igen?</p>
     </div>
-    <div class="map">
-      <svg viewBox="0 0 400 400" aria-label="Förenklad karta över Västra Götaland">
-        <defs>
-          <radialGradient id="mg" cx="50%" cy="50%" r="60%"><stop offset="0" stop-color="#3a2f4a"/><stop offset="1" stop-color="#271f33"/></radialGradient>
-        </defs>
-        <rect width="400" height="400" fill="#1c1726" rx="14"/>
-        <path d="M95 22 L150 30 L170 70 L215 88 L262 92 L300 120 L360 132 L378 190 L352 248 L338 300 L300 352 L240 372 L196 350 L160 318 L120 302 L100 268 L80 230 L70 190 L58 140 L70 90 L64 50Z" fill="url(#mg)" stroke="#e2bd7f" stroke-opacity=".5" stroke-width="1.5"/>
-        <path d="M215 88 C230 140 250 170 300 190 C320 160 330 140 300 120 L262 92Z" fill="#2b3954" opacity=".85"/>
-        <text x="268" y="150" fill="#7f8db0" font-size="10" font-family="Manrope" letter-spacing="2">VÄNERN</text>
-        <g font-family="Manrope" font-size="10" fill="#d9d0dc">
-          <g><circle cx="118" cy="258" r="6" fill="#e2bd7f"/><circle cx="118" cy="258" r="14" fill="none" stroke="#e2bd7f" stroke-opacity=".5"><animate attributeName="r" values="6;22;6" dur="3s" repeatCount="indefinite"/><animate attributeName="stroke-opacity" values=".7;0;.7" dur="3s" repeatCount="indefinite"/></circle><text x="128" y="262" font-weight="700" fill="#f3d9a8">Göteborg</text></g>
-          <circle cx="112" cy="226" r="3"/><text x="70" y="222">Kungälv</text>
-          <circle cx="92" cy="232" r="3"/><text x="36" y="246">Marstrand</text>
-          <circle cx="178" cy="236" r="3"/><text x="186" y="240">Alingsås</text>
-          <circle cx="206" cy="300" r="3"/><text x="214" y="304">Borås</text>
-          <circle cx="168" cy="152" r="3"/><text x="176" y="148">Trollhättan</text>
-          <circle cx="108" cy="140" r="3"/><text x="62" y="130">Uddevalla</text>
-          <circle cx="92" cy="48" r="3"/><text x="102" y="52">Strömstad</text>
-          <circle cx="262" cy="200" r="3"/><text x="270" y="214">Lidköping</text>
-          <circle cx="318" cy="250" r="3"/><text x="326" y="254">Skövde</text>
-          <circle cx="262" cy="340" r="3"/><text x="270" y="344">Ulricehamn</text>
-        </g>
-      </svg>
+    <div class="reviews" id="reviews"></div>
+    <div class="bigq rv"><p>”Denna DJ vill vi anlita igen – på vår tioårsdag.”</p></div>
+  </div>
+</section>
+
+<section id="omrade">
+  <div class="wrap">
+    <div class="head rv">
+      <div><div class="label">Område</div><h2>Hela Västra<br><span class="o">Götaland</span></h2></div>
+      <p class="lead">Slott, lador, skärgårdshotell och festlokaler – från Strömstad i norr till Ulricehamn i söder. Resan ingår alltid inom regionen.</p>
+    </div>
+    <div class="towns rv">
+      <span>Göteborg<small>Hemmaplan</small></span><span>Marstrand<small>Skärgård</small></span><span>Kungälv<small>Bohuslän</small></span><span>Alingsås<small>Ingår</small></span>
+      <span>Borås<small>Ingår</small></span><span>Trollhättan<small>Ingår</small></span><span>Uddevalla<small>Ingår</small></span><span>Strömstad<small>Ingår</small></span>
+      <span>Lidköping<small>Ingår</small></span><span>Skövde<small>Ingår</small></span><span>Lysekil<small>Ingår</small></span><span>Ulricehamn<small>Ingår</small></span>
     </div>
   </div>
 </section>
 
 <section id="boka">
   <div class="wrap">
-    <div class="center">
-      <div class="eyebrow">Boka</div>
-      <h2>Kolla datum & <em>skicka förfrågan</em></h2>
-      <p class="lead">Välj ert bröllopsdatum i kalendern, fyll i uppgifterna och se priset direkt. Förfrågan är inte bindande – jag återkommer inom 24 timmar.</p>
+    <div class="head rv">
+      <div><div class="label">Boka</div><h2>Säkra<br><span class="o">ert datum</span></h2></div>
+      <p class="lead">Välj datum i kalendern, fyll i uppgifterna och se priset direkt. Förfrågan är inte bindande – svar inom 24 timmar.</p>
     </div>
-
     <div class="booking">
       <div class="card">
         <div class="cal-head">
-          <button id="prev" aria-label="Föregående månad">‹</button>
+          <button id="prev" aria-label="Föregående månad">←</button>
           <h3 id="monthTitle"></h3>
-          <button id="next" aria-label="Nästa månad">›</button>
+          <button id="next" aria-label="Nästa månad">→</button>
         </div>
         <div class="cal" id="cal"></div>
         <div class="legend">
           <span><i style="background:var(--ok)"></i>Ledigt</span>
-          <span><i style="background:var(--gold)"></i>Förfrågan inne – snart fullt</span>
-          <span><i style="background:var(--bad)"></i>Bokat</span>
+          <span><i style="background:var(--gold)"></i>Förfrågan inne</span>
+          <span><i style="background:#333"></i>Bokat</span>
         </div>
-        <div class="seltxt" id="seltxt">Inget datum valt ännu. Lördagar är mest populära – boka i god tid!</div>
+        <div class="seltxt" id="seltxt">Inget datum valt. Sommarlördagar bokas först – var ute i god tid.</div>
       </div>
 
       <form class="card" id="form" novalidate>
         <div class="row">
-          <div><label for="names">Era namn *</label><input id="names" placeholder="t.ex. Sara & Ahmed" required></div>
-          <div><label for="date">Bröllopsdatum *</label><input id="date" type="date" required></div>
+          <div><label for="names">Era namn *</label><input id="names" placeholder="Sara & Ahmed" required></div>
+          <div><label for="date">Datum *</label><input id="date" type="date" required></div>
         </div>
         <div class="err" id="dateErr"></div>
         <div class="row">
@@ -333,27 +384,22 @@
               <option>Ulricehamn</option><option>Annan ort i Västra Götaland</option><option value="utanfor">Utanför Västra Götaland</option>
             </select>
           </div>
-          <div><label for="venue">Festlokal</label><input id="venue" placeholder="t.ex. Bohus Slottsgård"></div>
+          <div><label for="venue">Festlokal</label><input id="venue" placeholder="Lokalens namn"></div>
         </div>
         <div class="row">
           <div><label for="guests">Antal gäster</label><input id="guests" type="number" min="1" max="500" placeholder="ca 80"></div>
-          <div><label for="start">Musiken startar ca</label><input id="start" type="time" value="21:00"></div>
+          <div><label for="start">Musiken startar</label><input id="start" type="time" value="21:00"></div>
         </div>
-
         <label>Paket *</label>
         <div class="opts" id="packOpts"></div>
-
         <label>Tillval</label>
         <div class="opts" id="addOpts"></div>
-
-        <label for="msg">Berätta om er dag & musiksmak</label>
-        <textarea id="msg" placeholder="Första dansen, favoritartister, låtar som absolut inte får spelas…"></textarea>
-
+        <label for="msg">Er musik & er kväll</label>
+        <textarea id="msg" placeholder="Första dansen, favoritartister, låtar som inte får spelas…"></textarea>
         <div class="sum" id="sum"></div>
-
         <label class="consent"><input type="checkbox" id="gdpr" required> Jag godkänner att mina uppgifter sparas för att hantera förfrågan.</label>
         <div class="err" id="formErr"></div>
-        <button class="btn gold" type="submit">Skicka förfrågan</button>
+        <button class="btn solid" type="submit">Skicka förfrågan <span class="ar">→</span></button>
       </form>
     </div>
   </div>
@@ -361,114 +407,98 @@
 
 <section id="om">
   <div class="wrap about">
-    <div class="ph">
-      <svg viewBox="0 0 400 500" aria-hidden="true">
-        <defs>
-          <radialGradient id="ab" cx="50%" cy="20%" r="90%"><stop offset="0" stop-color="#5a3a5e"/><stop offset=".6" stop-color="#241b30"/><stop offset="1" stop-color="#140f1b"/></radialGradient>
-          <linearGradient id="beam1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e2bd7f" stop-opacity=".55"/><stop offset="1" stop-color="#e2bd7f" stop-opacity="0"/></linearGradient>
-          <linearGradient id="beam2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8a5a0" stop-opacity=".45"/><stop offset="1" stop-color="#e8a5a0" stop-opacity="0"/></linearGradient>
-          <linearGradient id="deck" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#3a3346"/><stop offset="1" stop-color="#18141f"/></linearGradient>
-          <linearGradient id="skin" x1="0" x2="1"><stop offset="0" stop-color="#e3b896"/><stop offset="1" stop-color="#b68464"/></linearGradient>
-        </defs>
-        <rect width="400" height="500" fill="url(#ab)"/>
-        <path d="M80 0 L20 500 L160 500Z" fill="url(#beam1)"><animateTransform attributeName="transform" type="rotate" values="-8 80 0;8 80 0;-8 80 0" dur="7s" repeatCount="indefinite"/></path>
-        <path d="M320 0 L240 500 L380 500Z" fill="url(#beam2)"><animateTransform attributeName="transform" type="rotate" values="6 320 0;-8 320 0;6 320 0" dur="6s" repeatCount="indefinite"/></path>
-        <!-- person -->
-        <path d="M110 420 C118 330 160 300 200 300 C240 300 282 330 290 420Z" fill="#1d1824"/>
-        <rect x="186" y="262" width="28" height="44" rx="10" fill="url(#skin)"/>
-        <path d="M148 210 C140 150 170 120 204 122 C246 124 266 160 258 214 C256 240 262 280 270 300 L232 300 L232 230 L170 230 L168 300 L136 300 C146 276 150 240 148 210Z" fill="#2a1a14"/>
-        <ellipse cx="202" cy="216" rx="48" ry="58" fill="url(#skin)"/>
-        <path d="M152 206 C156 160 182 138 210 140 C240 144 256 170 254 200 C232 184 196 176 160 196Z" fill="#2a1a14"/>
-        <path d="M144 210 C144 166 170 140 202 140 C234 140 260 166 260 210" fill="none" stroke="#111" stroke-width="9"/>
-        <rect x="134" y="200" width="20" height="34" rx="8" fill="#111"/><rect x="250" y="200" width="20" height="34" rx="8" fill="#111"/>
-        <path d="M186 214 q6 -4 12 0 M208 214 q6 -4 12 0" stroke="#2a1a14" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-        <path d="M190 244 Q203 254 216 244" stroke="#8a4a40" stroke-width="3" fill="none" stroke-linecap="round"/>
-        <!-- DJ-bord -->
-        <rect x="40" y="380" width="320" height="120" fill="url(#deck)"/>
-        <rect x="40" y="376" width="320" height="8" fill="#e2bd7f" opacity=".6"/>
-        <circle cx="120" cy="420" r="26" fill="#111" stroke="#555" stroke-width="2"/><circle cx="120" cy="420" r="6" fill="#e2bd7f"/>
-        <circle cx="280" cy="420" r="26" fill="#111" stroke="#555" stroke-width="2"/><circle cx="280" cy="420" r="6" fill="#e8a5a0"/>
-        <rect x="176" y="398" width="48" height="44" rx="4" fill="#111"/>
-        <g fill="#e2bd7f"><rect x="184" y="406" width="4" height="28" rx="2"/><rect x="198" y="414" width="4" height="20" rx="2"/><rect x="212" y="404" width="4" height="30" rx="2"/></g>
-      </svg>
-    </div>
-    <div>
-      <div class="eyebrow">Om mig</div>
-      <h2>Hej, jag är <em>Alva</em>.</h2>
-      <p>Jag har spelat på fester sedan jag var 17 och har specialiserat mig på bröllop de senaste åren. Det bästa jag vet är ögonblicket när dansgolvet går från tre modiga gäster till att hela släkten är med.</p>
-      <p>Jag läser av rummet hela kvällen – från lugn musik under middagen till 80-talsklassiker, schlager, hiphop, house och musik från era rötter. Ni bestämmer ramarna, jag ser till att det håller hela vägen.</p>
-      <p>Tal, lekar och första dansen? Jag samarbetar gärna med toastmaster och fixar trådlös mikrofon så att alla hörs.</p>
-      <div class="facts">
-        <div><b>Hela kvällen</b>Från middag till sista dansen</div>
-        <div><b>Pro-ljud</b>Aktiva högtalare + subbas</div>
-        <div><b>Backup</b>Reservutrustning alltid med</div>
-      </div>
+    <figure class="shot rv" style="margin:0"><canvas data-scene="dj"></canvas><figcaption><b>Alva Strand</b><span>DJ · Göteborg</span></figcaption></figure>
+    <div class="rv">
+      <div class="label">Om mig</div>
+      <h2>Klubb&shy;känsla.<br><span class="o">Bröllops&shy;hjärta.</span></h2>
+      <p>Jag har spelat på klubbar och fester i över tio år – och de senaste åren nästan bara på bröllop. Det jag tar med mig från klubben är energin: uppbyggnaden, dropparna och känslan när hela rummet hoppar samtidigt.</p>
+      <p>Men ett bröllop är inte en klubb. Mormor ska också dansa. Jag läser av rummet hela kvällen och blandar house och klubbhits med 80-tal, schlager, hiphop och musik från era rötter – i den ordning som håller golvet fullt.</p>
+      <p>Tal, lekar och första dansen? Jag samarbetar med toastmaster och har trådlös mikrofon med så att alla hörs.</p>
     </div>
   </div>
 </section>
 
 <section id="fragor">
   <div class="wrap">
-    <div class="center">
-      <div class="eyebrow">Vanliga frågor</div>
-      <h2>Bra att <em>veta</em></h2>
+    <div class="head rv">
+      <div><div class="label">Frågor</div><h2>Bra att<br><span class="o">veta</span></h2></div>
+      <p class="lead">Hittar ni inte svaret? Skriv det i förfrågan så svarar jag.</p>
     </div>
     <div class="faq">
-      <details><summary>Vad ingår i utrustningen?</summary><p>Professionella aktiva högtalare anpassade efter lokalen, mixerbord, trådlös mikrofon för tal och dansgolvsbelysning. I Kvällens stora paket ingår även subbas och rörliga ljus. Jag har alltid reservutrustning med mig.</p></details>
-      <details><summary>Kan vi förlänga på plats?</summary><p>Ja! Om det fortfarande är fullt på dansgolvet kan vi förlänga med en timme i taget för 2 000 kr, så länge lokalen tillåter.</p></details>
-      <details><summary>Får vi önska musik?</summary><p>Absolut. Innan bröllopet har vi ett musikmöte där ni skickar önskelista och en ”spela inte”-lista. Gästerna får också önska låtar under kvällen.</p></details>
-      <details><summary>När räknas de 4 timmarna?</summary><p>Speltiden räknas från att musiken startar. Riggning och nedmontering ingår och påverkar inte er tid.</p></details>
-      <details><summary>Hur fungerar betalningen?</summary><p>När datumet bekräftas betalas en handpenning på 2 000 kr. Resten faktureras efter bröllopet med 10 dagars betalningsvillkor.</p></details>
-      <details><summary>Spelar du utanför Västra Götaland?</summary><p>Ja, men då tillkommer reseersättning. Skriv var ni ska gifta er i förfrågan så får ni ett exakt pris.</p></details>
+      <details><summary>Vad ingår i utrustningen?</summary><p>Professionella aktiva högtalare anpassade efter lokalen, mixerbord, trådlös mikrofon och dansgolvsbelysning. I Signature-paketet ingår även subbas, rörliga ljus och rök. Reservutrustning finns alltid med.</p></details>
+      <details><summary>Kan vi förlänga på plats?</summary><p>Ja. Är golvet fortfarande fullt förlänger vi en timme i taget för 2 000 kr, så länge lokalen tillåter.</p></details>
+      <details><summary>Får vi önska musik?</summary><p>Absolut. Inför bröllopet har vi ett musikmöte där ni skickar önskelista och ”spela inte”-lista. Gästerna kan också önska under kvällen.</p></details>
+      <details><summary>När räknas de 4 timmarna?</summary><p>Från att musiken startar. Riggning och nedmontering ingår och påverkar inte er tid.</p></details>
+      <details><summary>Hur fungerar betalningen?</summary><p>Handpenning 2 000 kr när datumet bekräftas. Resten faktureras efter bröllopet, 10 dagar netto.</p></details>
+      <details><summary>Spelar du utanför Västra Götaland?</summary><p>Ja, då tillkommer reseersättning. Skriv var ni ska gifta er så får ni ett exakt pris.</p></details>
     </div>
   </div>
 </section>
 
 <footer>
-  <a class="logo" href="#top">DJ Alva <b style="color:var(--gold);font-weight:500">Strand</b></a>
-  Bröllops-DJ i Västra Götaland · alva@example.com · 070-000 00 00
-  <p class="fine">Detta är en exempelsida – DJ Alva Strand är påhittad och förfrågningar skickas inte på riktigt.<br><a href="index.html">← Tillbaka till sandlådan</a></p>
+  <div class="wrap">
+    <div class="big">Alva<br><span>Strand</span></div>
+    <div class="fgrid">
+      <div><b>Kontakt</b>alva@example.com<br>070-000 00 00</div>
+      <div><b>Område</b>Hela Västra Götaland<br>Utgår från Göteborg</div>
+      <div><b>Följ</b>Instagram · TikTok · SoundCloud</div>
+      <div><a class="btn" href="#boka">Boka datum <span class="ar">→</span></a></div>
+    </div>
+    <p class="fine">Bilderna är illustrationer ritade i kod. Förfrågningar skickas inte på riktigt. <a href="index.html">← Tillbaka till sandlådan</a></p>
+  </div>
 </footer>
 
-<div class="modal" id="modal" role="dialog" aria-modal="true">
-  <div class="box" id="mbox"></div>
-</div>
+<div class="modal" id="modal" role="dialog" aria-modal="true"><div class="box" id="mbox"></div></div>
 
 <script>
 /* ===== Data ===== */
 const PACKS = [
-  { id:"mingel", name:"Mingel & middag", hrs:2, price:7500, desc:"Stämningsmusik under mingel och middag – perfekt för det mindre bröllopet.",
-    inc:["2 timmars speltid","Högtalare för upp till 80 gäster","Trådlös mikrofon för tal","Musikmöte innan bröllopet","Resa inom Västra Götaland"], no:["Dansgolvsbelysning"] },
-  { id:"kvall", name:"Kvällens stora", hrs:4, price:13000, best:true, desc:"Hela festen – från första dansen till sista låten.",
-    inc:["4 timmars speltid","Komplett ljud med subbas för upp till 200 gäster","Dansgolvsbelysning med rörliga ljus","Trådlös mikrofon för tal och lekar","Musikmöte + önskelista","Riggning & nedmontering","Resa inom Västra Götaland"], no:[] },
-  { id:"dans", name:"Dansgolvet", hrs:3, price:10000, desc:"Fokus på festen efter middagen – tre timmar fullt ös.",
-    inc:["3 timmars speltid","Ljud för upp till 120 gäster","Enkel dansgolvsbelysning","Trådlös mikrofon","Musikmöte innan bröllopet","Resa inom Västra Götaland"], no:[] },
+  { id:"mingel", name:"Mingel & Middag", hrs:2, price:7500, desc:"Stämningsmusik under mingel och middag.",
+    inc:["2 timmars speltid","Ljud för upp till 80 gäster","Trådlös mikrofon för tal","Musikmöte innan bröllopet","Resa inom Västra Götaland"], no:["Dansgolvsbelysning","Subbas"] },
+  { id:"signature", name:"Signature Night", hrs:4, price:13000, best:true, desc:"Hela festen – från första dansen till sista låten.",
+    inc:["4 timmars speltid","Konsertljud med subbas, upp till 200 gäster","Rörliga ljus, strobe & rök","Trådlös mikrofon för tal och lekar","Musikmöte + önskelista","Riggning & nedmontering","Resa inom Västra Götaland"], no:[] },
+  { id:"dans", name:"Dancefloor", hrs:3, price:10000, desc:"Tre timmar fullt ös efter middagen.",
+    inc:["3 timmars speltid","Ljud för upp till 120 gäster","Dansgolvsbelysning","Trådlös mikrofon","Musikmöte innan bröllopet","Resa inom Västra Götaland"], no:["Rök & strobe"] },
 ];
 const ADDONS = [
   { id:"hour", name:"Extra timme", note:"Förläng festen", price:2000 },
   { id:"vigsel", name:"Ljud till vigseln", note:"Högtalare + mikrofon, även utomhus", price:2500 },
-  { id:"mingelljud", name:"Mingelmusik", note:"Extra rigg för mingel på annan plats", price:1500 },
-  { id:"rok", name:"Rökmaskin & ljuseffekter", note:"Lätt dis som gör ljuset magiskt", price:1200 },
-  { id:"uplight", name:"Uplights i lokalen", note:"8 trådlösa färgljus längs väggarna", price:1800 },
-  { id:"tidig", name:"Tidig riggning dagen innan", note:"När lokalen kräver det", price:1000 },
+  { id:"mingelljud", name:"Mingelmusik", note:"Extra rigg på annan plats", price:1500 },
+  { id:"co2", name:"CO₂-kanoner", note:"Klubbmoment på dansgolvet", price:2900 },
+  { id:"uplight", name:"Uplights i lokalen", note:"8 trådlösa färgljus", price:1800 },
+  { id:"tidig", name:"Riggning dagen innan", note:"När lokalen kräver det", price:1000 },
+];
+const REVIEWS = [
+  { q:"Dansgolvet var fullt från första låten till sista. Våra gäster pratar fortfarande om det. Denna DJ vill vi anlita igen.", who:"Svenne & Svea Svennarsson", where:"Bröllop i Marstrand" },
+  { q:"Hon fick både vår mormor och våra kompisar från klubben att dansa samtidigt. Proffsig från första mejlet till sista ackordet.", who:"Svenne Svennarsson", where:"Bröllop i Borås" },
+  { q:"Ljudet och ljuset förvandlade en lada till en klubb. Smidig, lyhörd och helt fantastisk stämning. 10 av 10 – utan tvekan.", who:"Svenne & Lotta Svennarsson", where:"Bröllop i Alingsås" },
 ];
 const fmt = n => n.toLocaleString("sv-SE") + " kr";
 
-/* ===== Paketkort ===== */
-document.getElementById("packs").innerHTML = [PACKS[0], PACKS[1], PACKS[2]].map(p => `
+document.getElementById("tick").innerHTML = (()=>{ const s = ["Bröllop","Göteborg","Marstrand","Borås","Trollhättan","Skövde","Klubbkänsla","Uddevalla","Lidköping","Strömstad","10 / 10"].map(w=>`<span>${w}</span><i>✦</i>`).join(""); return s+s; })();
+
+document.getElementById("packs").innerHTML = PACKS.map(p => `
   <div class="pack ${p.best?"best":""}">
-    ${p.best?'<div class="flag">Mest bokade</div>':""}
-    <h3>${p.name}</h3>
-    <div class="hrs">${p.hrs} timmar · ${p.desc}</div>
-    <div class="price">${p.price.toLocaleString("sv-SE")} <small>kr inkl. moms</small></div>
+    ${p.best?'<div class="flag">Mest bokad</div>':""}
+    <div class="label" style="color:inherit;opacity:.55">${p.hrs} timmar</div>
+    <h3 style="margin-top:12px">${p.name}</h3>
+    <div class="hrs">${p.desc}</div>
+    <div class="price">${p.price.toLocaleString("sv-SE")}<small>kr inkl. moms</small></div>
     <ul>${p.inc.map(i=>`<li>${i}</li>`).join("")}${p.no.map(i=>`<li class="no">${i}</li>`).join("")}</ul>
-    <a class="btn ${p.best?"gold":""}" href="#boka" data-pick="${p.id}">Välj ${p.name}</a>
+    <a class="btn ${p.best?"":""}" href="#boka" data-pick="${p.id}">Välj ${p.name} <span class="ar">→</span></a>
   </div>`).join("");
 document.getElementById("addonsShow").innerHTML = ADDONS.map(a=>`<div class="addon"><div>${a.name}<span>${a.note}</span></div><b>+${fmt(a.price)}</b></div>`).join("");
+document.getElementById("reviews").innerHTML = REVIEWS.map(r=>`
+  <div class="rev rv">
+    <div class="score">10<small> / 10</small></div>
+    <div class="stars">★★★★★</div>
+    <q>${r.q}</q>
+    <div class="again"><i>✓</i>Skulle anlita igen: Ja</div>
+    <div class="who"><b>${r.who}</b> · ${r.where}</div>
+  </div>`).join("");
 
-/* ===== Formulärets paket/tillval ===== */
 document.getElementById("packOpts").innerHTML = PACKS.slice().sort((a,b)=>b.price-a.price).map(p=>`
-  <label class="opt"><input type="radio" name="pack" value="${p.id}" ${p.best?"checked":""}><span>${p.name}<small>${p.hrs} timmar${p.best?" · inkl. full utrustning":""}</small></span><span class="p">${fmt(p.price)}</span></label>`).join("");
+  <label class="opt"><input type="radio" name="pack" value="${p.id}" ${p.best?"checked":""}><span>${p.name}<small>${p.hrs} timmar${p.best?" · full utrustning":""}</small></span><span class="p">${fmt(p.price)}</span></label>`).join("");
 document.getElementById("addOpts").innerHTML = ADDONS.map(a=>`
   <label class="opt"><input type="checkbox" name="add" value="${a.id}"><span>${a.name}<small>${a.note}</small></span><span class="p">+${fmt(a.price)}</span></label>`).join("");
 document.querySelectorAll("[data-pick]").forEach(a => a.addEventListener("click", () => {
@@ -479,11 +509,9 @@ document.querySelectorAll("[data-pick]").forEach(a => a.addEventListener("click"
 const today = new Date(); today.setHours(0,0,0,0);
 const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 const mine = JSON.parse(localStorage.getItem("djAlvaReq") || "[]");
-// påhittad beläggning: deterministisk utifrån datum, högre på sommarlördagar
 function status(d){
   if(d < today) return "past";
-  const key = iso(d);
-  let h = 0; for(const ch of key) h = (h*31 + ch.charCodeAt(0)) >>> 0;
+  let h = 0; for(const ch of iso(d)) h = (h*31 + ch.charCodeAt(0)) >>> 0;
   const r = (h % 1000)/1000, m = d.getMonth(), wd = d.getDay();
   const season = (m>=4 && m<=8) ? 1 : (m===3||m===9) ? .5 : .2;
   const pBooked = wd===6 ? .55*season+.05 : wd===5 ? .3*season : .04*season;
@@ -494,11 +522,9 @@ function status(d){
 let view = new Date(today.getFullYear(), today.getMonth(), 1);
 const maxView = new Date(today.getFullYear()+2, today.getMonth(), 1);
 let selected = null;
-const calEl = document.getElementById("cal");
-
+const calEl = document.getElementById("cal"), dateIn = document.getElementById("date");
 function renderCal(){
-  const title = view.toLocaleDateString("sv-SE", {month:"long", year:"numeric"});
-  document.getElementById("monthTitle").textContent = title;
+  document.getElementById("monthTitle").textContent = view.toLocaleDateString("sv-SE", {month:"long", year:"numeric"});
   document.getElementById("prev").disabled = view <= new Date(today.getFullYear(), today.getMonth(), 1);
   document.getElementById("next").disabled = view >= maxView;
   let html = ["Mån","Tis","Ons","Tor","Fre","Lör","Sön"].map(d=>`<div class="dow">${d}</div>`).join("");
@@ -512,36 +538,27 @@ function renderCal(){
   }
   calEl.innerHTML = html;
 }
-calEl.addEventListener("click", e => {
-  const b = e.target.closest(".day[data-d]"); if(!b || b.disabled) return;
-  pick(b.dataset.d, true);
-});
+calEl.addEventListener("click", e => { const b = e.target.closest(".day[data-d]"); if(b && !b.disabled) pick(b.dataset.d, true); });
 function pick(k, fromCal){
   selected = k;
-  const d = new Date(k+"T12:00");
-  const st = status(d);
-  const t = document.getElementById("seltxt");
+  const d = new Date(k+"T12:00"), st = status(d), t = document.getElementById("seltxt");
   const nice = d.toLocaleDateString("sv-SE",{weekday:"long", day:"numeric", month:"long", year:"numeric"});
-  if(st==="booked"){ t.innerHTML = `<b>${nice}</b> är tyvärr redan bokat. Välj gärna ett annat datum.`; }
-  else if(st==="past"){ t.innerHTML = `Det datumet har redan passerat.`; }
-  else t.innerHTML = `Valt datum: <b>${nice}</b> – ${st==="few" ? "det finns redan en förfrågan, så skicka er snabbt!" : "ledigt! 🎉"}${mine.includes(k)?"<br>Ni har redan skickat en förfrågan för detta datum.":""}`;
-  if(fromCal) document.getElementById("date").value = k;
-  if(fromCal && innerWidth < 920) document.getElementById("form").scrollIntoView({behavior:"smooth"});
+  if(st==="booked") t.innerHTML = `<b>${nice}</b> är redan bokat. Välj gärna ett annat datum.`;
+  else if(st==="past") t.innerHTML = `Det datumet har redan passerat.`;
+  else t.innerHTML = `<b>${nice}</b> — ${st==="few" ? "det finns redan en förfrågan, var snabba." : "ledigt."}${mine.includes(k)?"<br>Ni har redan skickat en förfrågan för detta datum.":""}`;
+  if(fromCal) dateIn.value = k;
+  if(fromCal && innerWidth < 960) document.getElementById("form").scrollIntoView({behavior:"smooth"});
   renderCal(); validateDate();
 }
 document.getElementById("prev").onclick = () => { view = new Date(view.getFullYear(), view.getMonth()-1, 1); renderCal(); };
 document.getElementById("next").onclick = () => { view = new Date(view.getFullYear(), view.getMonth()+1, 1); renderCal(); };
-const dateIn = document.getElementById("date");
 dateIn.min = iso(today); dateIn.max = iso(new Date(today.getFullYear()+2, today.getMonth()+1, 0));
 dateIn.addEventListener("change", () => {
   if(!dateIn.value) return;
-  const d = new Date(dateIn.value+"T00:00");
-  view = new Date(d.getFullYear(), d.getMonth(), 1);
-  pick(dateIn.value, false);
+  const d = new Date(dateIn.value+"T00:00"); view = new Date(d.getFullYear(), d.getMonth(), 1); pick(dateIn.value, false);
 });
 function validateDate(){
-  const e = document.getElementById("dateErr"); e.textContent = "";
-  dateIn.classList.remove("invalid");
+  const e = document.getElementById("dateErr"); e.textContent = ""; dateIn.classList.remove("invalid");
   if(!dateIn.value) return false;
   const st = status(new Date(dateIn.value+"T00:00"));
   if(st==="booked"){ e.textContent = "Det datumet är redan bokat – välj ett annat."; dateIn.classList.add("invalid"); return false; }
@@ -550,14 +567,13 @@ function validateDate(){
 }
 renderCal();
 
-/* ===== Prisöversikt ===== */
+/* ===== Pris ===== */
 const form = document.getElementById("form");
 function calc(){
   const p = PACKS.find(x => x.id === form.querySelector("input[name=pack]:checked").value);
   const adds = [...form.querySelectorAll("input[name=add]:checked")].map(i => ADDONS.find(a => a.id===i.value));
   const outside = document.getElementById("town").value === "utanfor";
-  const total = p.price + adds.reduce((s,a)=>s+a.price,0);
-  return {p, adds, outside, total};
+  return {p, adds, outside, total: p.price + adds.reduce((s,a)=>s+a.price,0)};
 }
 function updateSum(){
   const {p, adds, outside, total} = calc();
@@ -567,83 +583,257 @@ function updateSum(){
     `<div class="l"><span>Resa</span><span>${outside ? "offereras separat" : "ingår"}</span></div>` +
     `<div class="tot"><span>Totalt inkl. moms</span><b>${fmt(total)}</b></div>`;
 }
-form.addEventListener("change", updateSum);
-updateSum();
+form.addEventListener("change", updateSum); updateSum();
 
 /* ===== Skicka ===== */
+const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 form.addEventListener("submit", e => {
   e.preventDefault();
-  let ok = true;
-  const fe = document.getElementById("formErr"); fe.textContent = "";
+  let ok = true; const fe = document.getElementById("formErr"); fe.textContent = "";
   ["names","email","phone","town","date"].forEach(id => {
     const el = document.getElementById(id);
     const bad = !el.value.trim() || (id==="email" && !/^\S+@\S+\.\S+$/.test(el.value)) || (id==="phone" && el.value.replace(/\D/g,"").length < 7);
     el.classList.toggle("invalid", bad); if(bad) ok = false;
   });
   if(dateIn.value && !validateDate()) ok = false;
-  if(!document.getElementById("gdpr").checked){ ok = false; }
+  if(!document.getElementById("gdpr").checked) ok = false;
   if(!ok){ fe.textContent = "Fyll i de markerade fälten och godkänn villkoren."; form.querySelector(".invalid")?.focus(); return; }
 
   const {p, adds, outside, total} = calc();
   const v = id => document.getElementById(id).value.trim();
   const d = new Date(v("date")+"T12:00").toLocaleDateString("sv-SE",{weekday:"long", day:"numeric", month:"long", year:"numeric"});
+  const town = v("town")==="utanfor" ? "Utanför Västra Götaland" : v("town");
   if(!mine.includes(v("date"))){ mine.push(v("date")); localStorage.setItem("djAlvaReq", JSON.stringify(mine)); }
   renderCal();
-
-  const body = `Hej Alva!\n\nVi vill skicka en förfrågan om DJ till vårt bröllop.\n\nNamn: ${v("names")}\nDatum: ${d}\nOrt: ${v("town")==="utanfor"?"Utanför Västra Götaland":v("town")}\nLokal: ${v("venue")||"-"}\nGäster: ${v("guests")||"-"}\nMusiken startar: ${v("start")||"-"}\nPaket: ${p.name} (${p.hrs} h)\nTillval: ${adds.map(a=>a.name).join(", ")||"inga"}\nPris: ${fmt(total)}${outside?" + resa":""}\n\n${v("msg")}\n\nTelefon: ${v("phone")}\nE-post: ${v("email")}`;
+  const body = `Hej Alva!\n\nVi vill skicka en förfrågan om DJ till vårt bröllop.\n\nNamn: ${v("names")}\nDatum: ${d}\nOrt: ${town}\nLokal: ${v("venue")||"-"}\nGäster: ${v("guests")||"-"}\nMusiken startar: ${v("start")||"-"}\nPaket: ${p.name} (${p.hrs} h)\nTillval: ${adds.map(a=>a.name).join(", ")||"inga"}\nPris: ${fmt(total)}${outside?" + resa":""}\n\n${v("msg")}\n\nTelefon: ${v("phone")}\nE-post: ${v("email")}`;
   const mail = `mailto:alva@example.com?subject=${encodeURIComponent("Bröllopsförfrågan " + v("date"))}&body=${encodeURIComponent(body)}`;
-
   document.getElementById("mbox").innerHTML = `
-    <div class="ring">✓</div>
-    <h3>Tack, ${v("names").replace(/</g,"&lt;")}!</h3>
-    <p style="color:var(--mute);margin:0">Er förfrågan är registrerad. Jag återkommer inom 24 timmar till <b style="color:var(--text)">${v("email").replace(/</g,"&lt;")}</b>.</p>
+    <div class="label g">Förfrågan mottagen</div>
+    <h3>Tack, ${esc(v("names"))}</h3>
+    <p style="color:var(--mute);margin:0">Jag återkommer inom 24 timmar till <b style="color:var(--text)">${esc(v("email"))}</b>.</p>
     <dl>
       <dt>Datum</dt><dd>${d}</dd>
-      <dt>Ort</dt><dd>${v("town")==="utanfor"?"Utanför Västra Götaland":v("town")}${v("venue")?", "+v("venue").replace(/</g,"&lt;"):""}</dd>
+      <dt>Ort</dt><dd>${esc(town)}${v("venue")?", "+esc(v("venue")):""}</dd>
       <dt>Paket</dt><dd>${p.name} · ${p.hrs} h</dd>
       <dt>Tillval</dt><dd>${adds.map(a=>a.name).join(", ")||"Inga"}</dd>
-      <dt>Pris</dt><dd><b style="color:var(--gold2)">${fmt(total)}</b>${outside?" + resa":""}</dd>
+      <dt>Pris</dt><dd><b>${fmt(total)}</b>${outside?" + resa":""}</dd>
     </dl>
-    <p style="font-size:.8rem;color:#8a7f95">Exempelsida: förfrågan skickas inte automatiskt. Knappen nedan öppnar ett färdigt mejl i ditt e-postprogram.</p>
-    <div class="acts"><a class="btn gold" href="${mail}">Öppna som e-post</a><button class="btn" id="mclose">Stäng</button></div>`;
+    <p style="font-size:.78rem;color:var(--dim)">Förfrågan skickas inte automatiskt. Knappen öppnar ett färdigt mejl i ditt e-postprogram.</p>
+    <div class="acts"><a class="btn solid" href="${mail}">Öppna som e-post</a><button class="btn" id="mclose">Stäng</button></div>`;
   document.getElementById("modal").classList.add("open");
   document.getElementById("mclose").onclick = () => document.getElementById("modal").classList.remove("open");
 });
 document.getElementById("modal").addEventListener("click", e => { if(e.target.id==="modal") e.currentTarget.classList.remove("open"); });
 ["names","email","phone","town"].forEach(id => document.getElementById(id).addEventListener("input", e => e.target.classList.remove("invalid")));
 
-/* ===== Hero: dansgolvsljus ===== */
+/* ===== Nav & reveal ===== */
+const nav = document.getElementById("nav");
+addEventListener("scroll", () => nav.classList.toggle("solid", scrollY > 40), {passive:true});
+const io = new IntersectionObserver(es => es.forEach(e => { if(e.isIntersecting){ e.target.classList.add("in"); io.unobserve(e.target); } }), {threshold:.1});
+document.querySelectorAll(".rv").forEach(el => io.observe(el));
+
+/* ===== "Foton": scener ritade i Canvas ===== */
 (() => {
-  const cv = document.getElementById("lights"), ctx = cv.getContext("2d");
-  const cols = ["226,189,127","232,165,160","160,140,230","127,209,200"];
-  let W, H, t = 0;
-  const dots = Array.from({length:70}, () => ({x:Math.random(), y:Math.random(), r:1+Math.random()*2.5, s:.2+Math.random()*.8, c:cols[Math.random()*4|0], ph:Math.random()*6}));
-  function resize(){ const dpr = Math.min(2, devicePixelRatio||1); W = cv.width = cv.offsetWidth*dpr; H = cv.height = cv.offsetHeight*dpr; }
-  addEventListener("resize", resize); resize();
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  function frame(){
-    t += reduce ? 0 : .008;
-    ctx.fillStyle = "#16121f"; ctx.fillRect(0,0,W,H);
-    ctx.globalCompositeOperation = "lighter";
-    for(let i=0;i<4;i++){
-      const ox = W*(.55 + i*.13), ang = Math.sin(t*(.7+i*.23) + i*1.7)*.55 + Math.PI/2;
-      const len = H*1.3, spread = .11;
-      const g = ctx.createLinearGradient(ox, 0, ox + Math.cos(ang)*len, Math.sin(ang)*len);
-      g.addColorStop(0, `rgba(${cols[i]},.32)`); g.addColorStop(1, `rgba(${cols[i]},0)`);
-      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(ox, -10);
-      ctx.lineTo(ox + Math.cos(ang-spread)*len, Math.sin(ang-spread)*len);
-      ctx.lineTo(ox + Math.cos(ang+spread)*len, Math.sin(ang+spread)*len);
-      ctx.closePath(); ctx.fill();
+  // deterministisk slump per scen
+  const rng = seed => () => (seed = (seed*16807) % 2147483647) / 2147483647;
+
+  const SCENES = {
+    hero:  { seed:7,  beams:["255,255,255","170,190,255","255,255,255","200,170,255","255,255,255"], tint:"60,70,120", crowd:26, booth:true, bride:true, horizon:.66, lights:true, strobe:true },
+    floor: { seed:21, beams:["255,255,255","255,200,150","255,255,255","255,160,200"], tint:"110,60,90", crowd:22, booth:false, bride:true, horizon:.55, lights:true, strobe:true, close:true },
+    first: { seed:5,  beams:["255,236,200"], tint:"90,70,50", crowd:0, couple:true, horizon:.7, lights:true, spot:true },
+    booth: { seed:3,  beams:["255,255,255","180,200,255","255,255,255"], tint:"40,50,80", crowd:6, booth:true, close:true, horizon:.72, lights:true, flowers:true, boothBig:true },
+    dj:    { seed:11, beams:["255,255,255","200,200,255","255,255,255","255,220,180"], tint:"50,40,70", crowd:0, booth:true, boothBig:true, djUp:true, horizon:.78, lights:true, strobe:true },
+  };
+
+  function makeScene(cv, cfg){
+    const ctx = cv.getContext("2d");
+    const R = rng(cfg.seed * 9301 + 49297);
+    const people = Array.from({length:cfg.crowd}, (_,i) => ({
+      x: (i + R()*.8)/cfg.crowd, row: R(), up: R() < .65, up2: R() < .45, ph: R()*6, sp: .8 + R()*1.4,
+      s: .85 + R()*.35, phone: R() < .12, hair: R() < .5,
+    }));
+    if(cfg.bride && people.length) { const b = people[Math.floor(people.length*.42)]; b.bride = true; b.up = true; b.up2 = true; b.row = .9; }
+    const bulbs = Array.from({length:70}, (_,i) => ({ k:i/70, w:R(), ph:R()*6 }));
+    const confetti = Array.from({length:40}, () => ({x:R(), y:R(), s:R(), ph:R()*6}));
+    let W=0, H=0, t = R()*10, flash = 0, visible = true;
+
+    function size(){ const dpr = Math.min(2, devicePixelRatio||1); W = cv.width = cv.clientWidth*dpr; H = cv.height = cv.clientHeight*dpr; }
+    new ResizeObserver(size).observe(cv); size();
+    new IntersectionObserver(es => { visible = es[0].isIntersecting; }).observe(cv);
+
+    function person(x, baseY, sc, p, col){
+      const s = sc * H * (cfg.close ? .2 : .14);
+      const bob = Math.sin(t*p.sp*3 + p.ph) * s*.05;
+      const y = baseY + bob;
+      ctx.fillStyle = col; ctx.strokeStyle = col; ctx.lineCap = "round";
+      // kropp
+      ctx.beginPath(); ctx.ellipse(x, y + s*.95, s*.42, s*.6, 0, 0, Math.PI*2); ctx.fill();
+      // huvud
+      ctx.beginPath(); ctx.arc(x, y + s*.12, s*.2, 0, Math.PI*2); ctx.fill();
+      if(p.hair){ ctx.beginPath(); ctx.ellipse(x, y + s*.25, s*.24, s*.26, 0, 0, Math.PI*2); ctx.fill(); }
+      if(p.bride){ // slöja
+        ctx.globalAlpha = .55; ctx.beginPath(); ctx.moveTo(x - s*.05, y);
+        ctx.quadraticCurveTo(x + s*.7, y + s*.3 + Math.sin(t*2+p.ph)*s*.05, x + s*.55, y + s*1.4);
+        ctx.lineTo(x + s*.1, y + s*1.2); ctx.closePath(); ctx.fillStyle = "rgba(235,235,245,.22)"; ctx.fill(); ctx.globalAlpha = 1; ctx.fillStyle = col;
+      }
+      // armar
+      ctx.lineWidth = s*.13;
+      const sway = Math.sin(t*p.sp*3 + p.ph);
+      const arm = (side, up) => {
+        const sx = x + side*s*.3, sy = y + s*.55;
+        if(up){
+          const ex = x + side*(s*.45 + sway*side*s*.08), ey = y - s*.35 + Math.abs(sway)*s*.1;
+          ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(x + side*s*.42, y + s*.12); ctx.lineTo(ex, ey); ctx.stroke();
+          if(p.phone && side>0){ ctx.fillStyle = "rgba(220,230,255,.9)"; ctx.fillRect(ex - s*.05, ey - s*.14, s*.1, s*.16); ctx.fillStyle = col; }
+        } else { ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(x + side*s*.5, y + s*1.05); ctx.stroke(); }
+      };
+      arm(-1, p.up2); arm(1, p.up);
     }
-    for(const d of dots){
-      const a = .25 + .5*(.5+.5*Math.sin(t*4*d.s + d.ph));
-      ctx.fillStyle = `rgba(${d.c},${a})`;
-      ctx.beginPath(); ctx.arc(((d.x + t*.02*d.s) % 1)*W, d.y*H, d.r*(W/1400+.6), 0, Math.PI*2); ctx.fill();
+
+    function boothDraw(){
+      const big = cfg.boothBig, bw = W*(big ? .62 : .3), bh = H*(big ? .2 : .1);
+      const bx = W*.5 - bw/2, by = H*cfg.horizon - bh*(big? .2 : .5);
+      // DJ bakom
+      const s = H*(big ? .3 : .13), dx = W*.5, dy = by - s*.9;
+      ctx.fillStyle = "#020203"; ctx.strokeStyle = "#020203"; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.ellipse(dx, dy + s*.95, s*.42, s*.55, 0, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(dx, dy + s*.15, s*.19, 0, Math.PI*2); ctx.fill();
+      ctx.lineWidth = s*.12; ctx.beginPath(); ctx.arc(dx, dy + s*.12, s*.24, Math.PI*1.1, Math.PI*1.9); ctx.stroke(); // hörlurar
+      const pump = Math.sin(t*6)*.5+.5;
+      if(cfg.djUp || cfg.boothBig){
+        ctx.beginPath(); ctx.moveTo(dx + s*.3, dy + s*.55); ctx.lineTo(dx + s*.5, dy + s*.1); ctx.lineTo(dx + s*.55, dy - s*.4 - pump*s*.1); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(dx - s*.3, dy + s*.55); ctx.lineTo(dx - s*.5, dy + s*.9); ctx.stroke();
+      } else {
+        ctx.beginPath(); ctx.moveTo(dx + s*.3, dy + s*.55); ctx.lineTo(dx + s*.55, dy - s*.3 - pump*s*.1); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(dx - s*.3, dy + s*.55); ctx.lineTo(dx - s*.55, dy - s*.2 - (1-pump)*s*.1); ctx.stroke();
+      }
+      // bås
+      const g = ctx.createLinearGradient(0, by, 0, by + bh);
+      g.addColorStop(0, "#1a1a1d"); g.addColorStop(1, "#060607");
+      ctx.fillStyle = g; ctx.fillRect(bx, by, bw, bh*1.6);
+      ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.fillRect(bx, by, bw, Math.max(2, bh*.03));
+      // LED-front
+      const led = ctx.createLinearGradient(bx, 0, bx + bw, 0);
+      const hue = (t*30) % 360;
+      led.addColorStop(0, `hsla(${hue},70%,70%,.0)`); led.addColorStop(.5, `hsla(${hue},70%,75%,.35)`); led.addColorStop(1, `hsla(${hue},70%,70%,0)`);
+      ctx.fillStyle = led; ctx.fillRect(bx, by + bh*.25, bw, bh*.5);
+      ctx.fillStyle = "rgba(255,255,255,.9)"; ctx.font = `800 ${bh*.28}px Archivo, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText("A  S", W*.5, by + bh*.5);
+      // laptop-glöd
+      ctx.fillStyle = "rgba(200,220,255,.35)"; ctx.beginPath(); ctx.ellipse(W*.5 + bw*.18, by - bh*.02, bw*.08, bh*.06, 0, 0, Math.PI*2); ctx.fill();
+      if(cfg.flowers){
+        for(const side of [-1,1]) for(let i=0;i<9;i++){
+          const fx = W*.5 + side*(bw*.5 - i*bw*.025) , fy = by + bh*(.1 + (i%3)*.12) - Math.abs(Math.sin(i))*bh*.15;
+          ctx.fillStyle = i%3 ? "rgba(245,240,235,.85)" : "rgba(240,200,200,.8)";
+          ctx.beginPath(); ctx.arc(fx, fy, bh*(.08 + (i%4)*.015), 0, Math.PI*2); ctx.fill();
+        }
+        ctx.fillStyle = "rgba(60,90,60,.8)";
+        for(const side of [-1,1]) { ctx.beginPath(); ctx.ellipse(W*.5 + side*bw*.46, by + bh*.3, bw*.08, bh*.12, side*.4, 0, Math.PI*2); ctx.fill(); }
+      }
     }
-    ctx.globalCompositeOperation = "source-over";
-    if(!reduce) requestAnimationFrame(frame);
+
+    function frame(){
+      if(visible){
+        if(!reduce) t += 1/60;
+        ctx.globalCompositeOperation = "source-over";
+        const bg = ctx.createLinearGradient(0,0,0,H);
+        bg.addColorStop(0, "#020203"); bg.addColorStop(cfg.horizon, `rgb(${cfg.tint})`); bg.addColorStop(1, "#000");
+        ctx.fillStyle = bg; ctx.fillRect(0,0,W,H);
+        ctx.fillStyle = "rgba(0,0,0,.45)"; ctx.fillRect(0,0,W,H);
+
+        ctx.globalCompositeOperation = "lighter";
+        // ljusslingor
+        if(cfg.lights){
+          for(let r=0;r<3;r++){
+            const y0 = H*(.08 + r*.07), sag = H*(.05 + r*.02);
+            for(const b of bulbs){
+              const x = b.k*W*1.1 - W*.05, y = y0 + Math.sin(b.k*Math.PI*2.5 + r)*sag*.5 + sag*Math.sin(b.k*Math.PI)**2;
+              const a = (.35 + .35*Math.sin(t*1.5 + b.ph)) * (r===0 ? 1 : .6);
+              const rad = Math.min(W,H)*(.006 + r*.002) * (cfg.close ? 1.4 : 1);
+              const gl = ctx.createRadialGradient(x, y, 0, x, y, rad*5);
+              gl.addColorStop(0, `rgba(255,214,150,${a})`); gl.addColorStop(1, "rgba(255,214,150,0)");
+              ctx.fillStyle = gl; ctx.fillRect(x - rad*5, y - rad*5, rad*10, rad*10);
+            }
+          }
+        }
+        // strålar
+        const n = cfg.beams.length;
+        cfg.beams.forEach((c, i) => {
+          const ox = cfg.spot ? W*.5 : W*(.15 + .7*i/Math.max(1,n-1)), oy = cfg.spot ? -H*.05 : H*(cfg.horizon - .02);
+          const ang = cfg.spot ? Math.PI/2 : -Math.PI/2 + Math.sin(t*(.5 + i*.17) + i*1.9)*.7;
+          const len = H*1.6, spread = cfg.spot ? .2 : .035;
+          const g = ctx.createLinearGradient(ox, oy, ox + Math.cos(ang)*len, oy + Math.sin(ang)*len);
+          g.addColorStop(0, `rgba(${c},${cfg.spot?.45:.6})`); g.addColorStop(.6, `rgba(${c},.08)`); g.addColorStop(1, `rgba(${c},0)`);
+          ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(ox, oy);
+          ctx.lineTo(ox + Math.cos(ang-spread)*len, oy + Math.sin(ang-spread)*len);
+          ctx.lineTo(ox + Math.cos(ang+spread)*len, oy + Math.sin(ang+spread)*len);
+          ctx.closePath(); ctx.fill();
+          // källa
+          const sg = ctx.createRadialGradient(ox, oy, 0, ox, oy, H*.05);
+          sg.addColorStop(0, `rgba(${c},.9)`); sg.addColorStop(1, `rgba(${c},0)`);
+          ctx.fillStyle = sg; ctx.fillRect(ox - H*.05, oy - H*.05, H*.1, H*.1);
+        });
+        // dis
+        const hz = ctx.createRadialGradient(W*.5, H*cfg.horizon, 0, W*.5, H*cfg.horizon, W*.6);
+        hz.addColorStop(0, `rgba(${cfg.tint},.55)`); hz.addColorStop(1, `rgba(${cfg.tint},0)`);
+        ctx.fillStyle = hz; ctx.fillRect(0,0,W,H);
+        // konfetti / partiklar
+        for(const c of confetti){
+          const x = ((c.x + t*.01*(c.s-.5)) % 1 + 1) % 1 * W, y = ((c.y + t*.02*(.3+c.s)) % 1) * H;
+          ctx.fillStyle = `rgba(255,255,255,${.15 + .3*Math.abs(Math.sin(t*3+c.ph))})`;
+          ctx.fillRect(x, y, 2 + c.s*2, 2 + c.s*2);
+        }
+        // strobe
+        if(cfg.strobe && !reduce){ if(Math.random() < .006) flash = 1; }
+        if(flash > .02){ ctx.fillStyle = `rgba(255,255,255,${flash*.35})`; ctx.fillRect(0,0,W,H); flash *= .75; }
+        ctx.globalCompositeOperation = "source-over";
+
+        if(cfg.booth) boothDraw();
+
+        if(cfg.couple){
+          const s = H*.36, cx = W*.5, by = H*.48, sway = Math.sin(t*.8)*s*.03;
+          ctx.fillStyle = "#020203"; ctx.strokeStyle = "#020203"; ctx.lineCap = "round";
+          // brud (klänning)
+          ctx.beginPath(); ctx.moveTo(cx - s*.05 + sway, by + s*.3); ctx.quadraticCurveTo(cx - s*.25, by + s*.9, cx - s*.55, by + s*1.5); ctx.lineTo(cx + s*.25, by + s*1.5); ctx.quadraticCurveTo(cx + s*.08, by + s*.9, cx + s*.12 + sway, by + s*.3); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(cx + s*.03 + sway, by + s*.22, s*.12, s*.18, 0, 0, Math.PI*2); ctx.fill();
+          ctx.beginPath(); ctx.arc(cx - s*.02 + sway, by - s*.02, s*.1, 0, Math.PI*2); ctx.fill();
+          ctx.fillStyle = "rgba(240,235,230,.14)"; ctx.beginPath(); ctx.moveTo(cx - s*.06 + sway, by - s*.08); ctx.quadraticCurveTo(cx - s*.45, by + s*.4, cx - s*.6, by + s*1.3); ctx.lineTo(cx - s*.2, by + s*1.1); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = "#020203";
+          // brudgum
+          ctx.beginPath(); ctx.ellipse(cx + s*.24 + sway, by + s*.3, s*.16, s*.28, 0, 0, Math.PI*2); ctx.fill();
+          ctx.fillRect(cx + s*.12 + sway, by + s*.5, s*.24, s*1);
+          ctx.beginPath(); ctx.arc(cx + s*.22 + sway, by - s*.06, s*.11, 0, Math.PI*2); ctx.fill();
+          ctx.lineWidth = s*.07; ctx.beginPath(); ctx.moveTo(cx + s*.12 + sway, by + s*.2); ctx.lineTo(cx - s*.06 + sway, by + s*.35); ctx.stroke();
+          // golvreflex
+          const fl = ctx.createRadialGradient(cx, by + s*1.5, 0, cx, by + s*1.5, s);
+          fl.addColorStop(0, "rgba(255,236,200,.25)"); fl.addColorStop(1, "rgba(255,236,200,0)");
+          ctx.fillStyle = fl; ctx.beginPath(); ctx.ellipse(cx, by + s*1.5, s, s*.15, 0, 0, Math.PI*2); ctx.fill();
+          // gäster i mörkret runt om
+          ctx.fillStyle = "rgba(0,0,0,.95)";
+          for(let i=0;i<12;i++){ const gx = (i < 6 ? i/6*.3 : .7 + (i-6)/6*.3)*W + W*.02, gs = H*.12; ctx.beginPath(); ctx.arc(gx, H*.88, gs*.18, 0, Math.PI*2); ctx.fill(); ctx.beginPath(); ctx.ellipse(gx, H*.88 + gs*.7, gs*.38, gs*.5, 0, 0, Math.PI*2); ctx.fill(); }
+        }
+
+        // publik
+        if(people.length){
+          const sorted = people.slice().sort((a,b)=>a.row-b.row);
+          for(const p of sorted){
+            const depth = .55 + p.row*.6;
+            const base = H*(cfg.horizon + .02 + p.row*(cfg.close ? .2 : .2));
+            const shade = Math.round(4 + (1-p.row)*14);
+            person(p.x*W, base, p.s*depth, p, `rgb(${shade},${shade},${shade+3})`);
+          }
+        }
+        // vinjett + filmkorn-känsla
+        const vg = ctx.createRadialGradient(W/2, H/2, Math.min(W,H)*.3, W/2, H/2, Math.max(W,H)*.75);
+        vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,.75)");
+        ctx.fillStyle = vg; ctx.fillRect(0,0,W,H);
+      }
+      if(!reduce) requestAnimationFrame(frame);
+    }
+    frame();
   }
-  frame();
+  document.querySelectorAll("canvas[data-scene]").forEach(cv => makeScene(cv, SCENES[cv.dataset.scene]));
 })();
 </script>
 </body>
