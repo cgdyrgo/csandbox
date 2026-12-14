@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mörk surdegsfralla – WebGL</title>
+<meta name="claude:search" content="Ett WebGL-test där en animerad 3D-modell av en mörk surdegsfralla lyfter, svävar, snurrar och landar på en helt vit bakgrund. Två rader serif-text glider in och ut i takt med animationen. Liknar en produktreklam eller en produktvisualisering i webbläsaren, byggd med three.js.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;1,400&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#fff;overflow:hidden}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#txt{position:fixed;left:7vw;top:31%;pointer-events:none;color:#3b2a20;font-family:"EB Garamond",Garamond,"Times New Roman",serif;font-weight:400;line-height:1.02;white-space:nowrap}
+#txt div{opacity:0;will-change:transform,opacity}
+#l1{font-style:italic}
+#load{position:fixed;inset:auto 0 24px 0;text-align:center;font:14px/1.4 "EB Garamond",serif;color:#8a7a70}
+@media (max-aspect-ratio:1/1){#txt{top:9%;left:8vw}}
+</style>
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+}}
+</script>
+</head>
+<body>
+<div id="txt"><div id="l1">Mörk</div><div id="l2">surdegsfralla</div></div>
+<div id="load">Laddar modellen …</div>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+
+const CLIP_END = 6.0, PAUSE = 0.5, CYCLE = CLIP_END + PAUSE;
+const LINE_DELAY = 4/24;
+
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.toneMappingExposure = 1.0;
+renderer.setClearColor(0xffffff, 1);
+document.body.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.45;
+
+// Mjuk nyckel snett framifrån-vänster, högt upp
+const key = new THREE.DirectionalLight(0xfff6ec, 1.7);
+key.position.set(-6, 11, 8);
+scene.add(key);
+// Liten skarp, varm strykljus lågt från höger
+const graze = new THREE.DirectionalLight(0xffc98a, 1.5);
+graze.position.set(10, 0.9, 1.5);
+scene.add(graze);
+
+// Kontaktskugga: blurrad ellips som växer och ljusnar med höjden
+const sc = document.createElement('canvas'); sc.width = sc.height = 256;
+const g = sc.getContext('2d');
+const grd = g.createRadialGradient(128,128,0,128,128,128);
+grd.addColorStop(0,'rgba(40,25,15,1)'); grd.addColorStop(.35,'rgba(40,25,15,.55)');
+grd.addColorStop(.7,'rgba(40,25,15,.12)'); grd.addColorStop(1,'rgba(40,25,15,0)');
+g.fillStyle = grd; g.fillRect(0,0,256,256);
+const shadowTex = new THREE.CanvasTexture(sc); shadowTex.colorSpace = THREE.SRGBColorSpace;
+const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1,1),
+  new THREE.MeshBasicMaterial({map:shadowTex, transparent:true, depthWrite:false, toneMapped:false}));
+shadow.rotation.x = -Math.PI/2; shadow.position.y = 0.002;
+scene.add(shadow);
+
+const camera = new THREE.PerspectiveCamera(23, 1, 0.1, 200);
+const target = new THREE.Vector3(0, 2.6, 0);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.enablePan = false;
+controls.minPolarAngle = 0.3; controls.maxPolarAngle = Math.PI/2 - 0.02;
+
+function frame(){
+  const w = innerWidth, h = innerHeight, a = w/h;
+  renderer.setSize(w, h, false);
+  camera.aspect = a;
+  const wide = a >= 1;
+  const d = 21 * Math.max(1, (wide ? 1.55 : 0.75) / a);
+  const el = THREE.MathUtils.degToRad(12);
+  controls.target.copy(target);
+  camera.position.set(0, target.y + d*Math.sin(el), d*Math.cos(el));
+  camera.lookAt(target);
+  // Frallan på högra tredjedelen (liggande bild), centrerad lite lägre på stående
+  if (wide) camera.setViewOffset(w, h, -0.18*w, 0, w, h);
+  else camera.setViewOffset(w, h, 0, -0.12*h, w, h);
+  camera.updateProjectionMatrix();
+  controls.update();
+  fitText();
+}
+
+// Text: "surdegsfralla" ≈ 30 % av bildbredden
+const txt = document.getElementById('txt'), l1 = document.getElementById('l1'), l2 = document.getElementById('l2');
+function fitText(){
+  txt.style.fontSize = '100px';
+  const share = innerWidth/innerHeight >= 1 ? 0.30 : 0.62;
+  txt.style.fontSize = (100 * share * innerWidth / l2.scrollWidth) + 'px';
+}
+
+// Easing
+const clamp01 = x => Math.min(1, Math.max(0, x));
+const easeOutBack = x => { const c = 1.9, c3 = c + 1; return 1 + c3*(x-1)**3 + c*(x-1)**2; };
+const easeInOut = x => x < .5 ? 2*x*x : 1 - ((-2*x+2)**2)/2;
+const easeInCubic = x => x*x*x;
+
+function lineState(t, el){
+  const W = innerWidth;
+  const off = -(txt.offsetLeft + el.offsetWidth + 0.04*W); // helt utanför vänsterkanten
+  const nudge = 0.01*W;
+  let x = off, o = 0;
+  if (t < 1.25) { x = off; o = 0; }
+  else if (t < 2.08) { const p = (t-1.25)/0.83; x = off*(1-easeOutBack(p)); o = clamp01(p/0.55); }
+  else if (t < 4.0) { x = 0; o = 1; }
+  else if (t < 4.17) { x = nudge*easeInOut((t-4.0)/0.17); o = 1; }
+  else if (t < 4.58) { const p = (t-4.17)/0.41; x = nudge + (off-nudge)*easeInCubic(p); o = 1 - clamp01(p/0.85); }
+  el.style.transform = `translate3d(${x.toFixed(1)}px,0,0)`;
+  el.style.opacity = o.toFixed(3);
+}
+
+addEventListener('resize', frame);
+frame();
+document.fonts && document.fonts.ready.then(frame);
+
+const loadEl = document.getElementById('load');
+// GLB:n ligger base64-kodad i en JS-modul (värden serverar inte .glb)
+const glb = (await import('./models/fralla-glb.js')).default;
+const bin = Uint8Array.from(atob(glb), c => c.charCodeAt(0)).buffer;
+new GLTFLoader().parse(bin, '', gltf => {
+  loadEl.remove();
+  scene.add(gltf.scene);
+  const ctrl = gltf.scene.getObjectByName('fralla_ctrl') || gltf.scene;
+  const mixer = new THREE.AnimationMixer(gltf.scene);
+  const clip = THREE.AnimationClip.findByName(gltf.animations, 'fralla_ctrlAction') || gltf.animations[0];
+  const action = mixer.clipAction(clip);
+  action.setLoop(THREE.LoopOnce); action.clampWhenFinished = true; action.play();
+
+  const clock = new THREE.Clock(); let T = 0;
+  const wp = new THREE.Vector3();
+  renderer.setAnimationLoop(() => {
+    T += Math.min(clock.getDelta(), 0.1);
+    const t = T % CYCLE;                        // en gemensam klocka för mixer och text
+    action.time = Math.min(t, clip.duration);
+    mixer.update(0);
+
+    ctrl.getWorldPosition(wp);
+    const hgt = Math.max(0, wp.y);
+    const s = 1 + hgt*0.32;
+    shadow.position.x = wp.x; shadow.position.z = wp.z;
+    shadow.scale.set(5.6*s, 3.6*s, 1);
+    shadow.material.opacity = 0.62 / (1 + hgt*0.9);
+
+    lineState(t, l1);
+    lineState(t - LINE_DELAY, l2);
+
+    controls.update();
+    renderer.render(scene, camera);
+  });
+}, err => { loadEl.textContent = 'Kunde inte ladda modellen.'; console.error(err); });
+</script>
+</body>
+</html>
