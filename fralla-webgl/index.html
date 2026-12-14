@@ -26,6 +26,35 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #picker button[aria-pressed="true"]{background:var(--ink);color:#fff}
 #picker button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 @media (max-aspect-ratio:1/1){#txt{top:9%;left:8vw}}
+/* "Så gjordes den" */
+#howBtn{position:fixed;top:22px;right:22px;appearance:none;border:0;cursor:pointer;font:17px/1 "EB Garamond",Garamond,serif;color:var(--ink);padding:11px 20px;border-radius:999px;background:rgba(255,255,255,.82);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 1px 2px rgba(59,42,32,.08),0 6px 24px rgba(59,42,32,.10);transition:background .25s}
+#howBtn:hover{background:#fff}
+#howBtn:focus-visible,#howClose:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+#how{position:fixed;inset:0;pointer-events:none}
+#how .scrim{position:absolute;inset:0;background:rgba(59,42,32,.18);opacity:0;transition:opacity .35s}
+#how .panel{position:absolute;top:0;right:0;height:100%;width:min(560px,100%);background:#fffdfb;box-shadow:-12px 0 40px rgba(59,42,32,.14);transform:translateX(calc(100% + 64px));visibility:hidden;transition:transform .45s cubic-bezier(.2,.8,.2,1),visibility 0s linear .45s;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;color:#2e231c;font:16.5px/1.55 "EB Garamond",Garamond,Georgia,serif;padding:56px 44px 64px}
+#how.open{pointer-events:auto}
+#how.open .scrim{opacity:1}
+#how.open .panel{transform:none;visibility:visible;transition:transform .45s cubic-bezier(.2,.8,.2,1),visibility 0s}
+#howClose{position:sticky;top:0;float:right;margin:-36px -24px 0 0;appearance:none;border:0;background:#fffdfb;cursor:pointer;font:28px/1 "EB Garamond",serif;color:var(--ink);width:40px;height:40px;border-radius:50%}
+#how h2{font-weight:400;font-size:34px;line-height:1.1;margin:0 0 6px;color:var(--ink)}
+#how h2 em{font-style:italic}
+#how .lead{color:#6f5f55;margin:0 0 28px}
+#how h3{font-weight:400;font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:#8a7a70;margin:34px 0 10px;padding-top:18px;border-top:1px solid #eee5de}
+#how h4{font-weight:400;font-style:italic;font-size:20px;margin:18px 0 4px;color:var(--ink)}
+#how p{margin:0 0 10px}
+#how ul,#how ol{margin:0 0 10px;padding-left:20px}
+#how li{margin:3px 0}
+#how code{font:13.5px/1.4 ui-monospace,Consolas,monospace;background:#f5efe9;padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+#how .flow{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px;padding:0;list-style:none}
+#how .flow li{margin:0;font-size:14px;padding:5px 11px;border-radius:999px;background:#f5efe9;color:#4a382d}
+#how .flow li+li::before{content:"→ ";color:#b3a398}
+#how table{width:100%;border-collapse:collapse;font-size:15px;margin:6px 0 12px}
+#how th,#how td{text-align:left;padding:5px 8px 5px 0;border-bottom:1px solid #f0e8e1;vertical-align:top}
+#how th{font-weight:400;color:#8a7a70;font-size:13px;letter-spacing:.06em}
+#how td.n{white-space:nowrap;color:#6f5f55;font-variant-numeric:tabular-nums}
+#how .note{font-size:15px;color:#6f5f55;background:#f8f3ee;border-left:3px solid #d9c9bc;padding:10px 14px;margin:10px 0}
+@media (max-width:600px){#how .panel{padding:52px 22px 56px}#howBtn{top:14px;right:14px}}
 </style>
 <script type="importmap">
 {"imports":{
@@ -43,6 +72,116 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
   <button type="button" data-id="fralla">Fralla</button>
   <button type="button" data-id="apa">Apa</button>
 </nav>
+<button id="howBtn" type="button" aria-haspopup="dialog" aria-controls="how">Så gjordes den</button>
+<div id="how" aria-hidden="true" inert>
+  <div class="scrim"></div>
+  <article class="panel" role="dialog" aria-modal="true" aria-labelledby="howTitle" tabindex="-1">
+    <button id="howClose" type="button" aria-label="Stäng">×</button>
+    <h2 id="howTitle">Så gjordes <em>den</em></h2>
+    <p class="lead">Från rå 3D-skanning till interaktiv webbsida – allt utfört av Claude (Claude Code i Claude-appen) som styrde Blender via MCP, efter instruktioner i vanlig svenska.</p>
+    <ul class="flow">
+      <li>Skanning</li><li>Retopologi</li><li>UV</li><li>Bakning</li><li>Texturer</li><li>Animation</li><li>Ljus &amp; rendering</li><li>Export</li><li>Webb</li><li>Publicering</li>
+    </ul>
+
+    <h3>Verktygen</h3>
+    <table>
+      <tr><th>Verktyg</th><th>Roll</th></tr>
+      <tr><td>Claude Code (Claude-appen)</td><td>Tolkade önskemålen, skrev och körde all kod, kontrollerade resultaten</td></tr>
+      <tr><td>Blender 5.3 + MCP-tillägget</td><td>Tillägget startar en lokal server (<code>localhost:9876</code>) som Claude anropar</td></tr>
+      <tr><td>three.js 0.170</td><td>WebGL-visningen i webbläsaren</td></tr>
+      <tr><td>Git + GitHub Pages</td><td>Versionshantering och publicering</td></tr>
+    </table>
+
+    <h3>Så fungerar MCP här</h3>
+    <p>MCP (Model Context Protocol) är en standard för att låta en AI använda verktyg. Blenders MCP-tillägg ger Claude verktyg som:</p>
+    <ul>
+      <li><code>get_objects_summary</code> – läsa scenens objekt och samlingar</li>
+      <li><code>execute_blender_code</code> – köra Python (<code>bpy</code>) direkt i den öppna Blender-filen</li>
+      <li><code>get_screenshot_of_window_as_image</code> – ta skärmbilder för att se resultatet</li>
+    </ul>
+    <p>Arbetssättet var hela tiden: <em>inspektera → ändra → mät → titta</em>. Claude läste först scenen, gjorde en ändring med Python, mätte resultatet numeriskt (polygoner, pixlar, avstånd, kurvvärden) och tog sedan en skärmbild eller testrendering för att bedöma det visuellt.</p>
+
+    <h3>1 · Retopologi</h3>
+    <p>Utgångsläget: en fotoskanning med ca <strong>2,8 miljoner trianglar</strong> och färg lagrad som vertexfärger – för tung för webben.</p>
+    <ol>
+      <li>Kopia av skanningen (originalet lämnades orört).</li>
+      <li><strong>Voxel remesh</strong> (0,03) för en tät, ren yta – skanningen hade 3 trasiga kanter.</li>
+      <li><strong>QuadriFlow</strong> till ca 1 000 polygoner → <strong>899 quads</strong>, smooth shading.</li>
+      <li><strong>Smart UV Project</strong> och packning av UV-öar.</li>
+    </ol>
+
+    <h3>2 · Bakning av texturer</h3>
+    <p>Detaljerna från skanningen bakades över till den lätta modellen i Cycles (<em>selected to active</em>), i 2048 × 2048 px.</p>
+    <ul>
+      <li><strong>Färg:</strong> vertexfärgen kopplades tillfälligt via en emission-nod, bakades, och originalmaterialet återställdes.</li>
+      <li><strong>Normal map</strong> i tangentrymd.</li>
+    </ul>
+    <div class="note"><strong>Felsökning:</strong> de första bakningarna fick svarta fläckar. Claude räknade <strong>7 458 helt svarta pixlar</strong> inne i UV-öarna (missade strålar, inte mörkt bröd), mätte avståndet mellan modellerna med strålkastning på ~10 800 punkter och såg att skanningen låg upp till 0,15 enheter utanför. Extrusion höjdes från 0,05 till <strong>0,2</strong> och max ray distance till 0,45 → <strong>0 svarta pixlar</strong>.</div>
+
+    <h3>3 · Texturbearbetning i Python</h3>
+    <h4>Roughness map – framräknad</h4>
+    <p>Skapad med NumPy från färg- och normal map:</p>
+    <table>
+      <tr><th>Region</th><th>Känns igen på</th><th>Andel</th><th>Roughness</th></tr>
+      <tr><td>Frön</td><td>ljusa, omättade</td><td class="n">20 %</td><td class="n">0,46</td></tr>
+      <tr><td>Bakat bröd</td><td>mellanbruna</td><td class="n">66 %</td><td class="n">0,60</td></tr>
+      <tr><td>Bränt</td><td>mörka</td><td class="n">14 %</td><td class="n">0,74</td></tr>
+    </table>
+    <p>Ovanpå det: lokal ojämnhet ur normal map – släta partier glansigare, ojämna mattare (±0,15).</p>
+    <h4>Starkare normal map</h4>
+    <p>Lutningen i varje pixel multiplicerades med 3 och normaliserades om – styrkan sitter i bilden och följer med till webben.</p>
+    <h4>Skärpa på färgtexturen</h4>
+    <p>Unsharp mask (radie 1 px, 80 %, mjuk tröskel) som bara räknar inom UV-öarna, så att sömmarna inte får mörka kanter. Kantkontrasten ökade ca 28 % utan färgförskjutning.</p>
+
+    <h3>4 · Animation</h3>
+    <p>En kontroll-empty vid frallans botten bär all animation, så att squash &amp; stretch utgår från bordet. 6 sekunder i 24 fps:</p>
+    <table>
+      <tr><th>Bildrutor</th><th>Händelse</th><th>Princip</th></tr>
+      <tr><td class="n">12–22</td><td>Trycks ihop</td><td>Anticipation, squash</td></tr>
+      <tr><td class="n">22–30</td><td>Skjuter uppåt, sträcks</td><td>Stretch</td></tr>
+      <tr><td class="n">30–56</td><td>Bromsar in, går förbi, sätter sig</td><td>Slow in/out, overshoot</td></tr>
+      <tr><td class="n">46–102</td><td>Snurrar ett varv, gungar lätt</td><td>Secondary action, ease</td></tr>
+      <tr><td class="n">104–120</td><td>Faller och accelererar</td><td>Timing, slow in</td></tr>
+      <tr><td class="n">120–144</td><td>Landar, plattas, återhämtar sig</td><td>Squash, follow-through</td></tr>
+    </table>
+    <p>Kurvorna kontrollerades numeriskt (aldrig under golvet, skarpa handtag vid avfärd och kontakt). Texten följer samma principer: snabb in med overshoot, rad 2 fyra bildrutor efter (<em>overlapping action</em>), liten anticipation innan den lämnar bild – allt borta före landningen.</p>
+
+    <h3>5 · Ljus och rendering (EEVEE)</h3>
+    <ul>
+      <li>Mjuk sol med 25° vinkel som huvudljus, en liten hård spot lågt från höger som strykljus.</li>
+      <li>Världen lyser motivet svagt men syns helt vit för kameran.</li>
+      <li>Ett eget <em>shadow catcher</em>-material för EEVEE (Shader to RGB) gör golvet vitt så att bara de mjuka skuggorna syns. Golvets ljusnivå mättes och tröskeln kalibrerades.</li>
+      <li>Komposition: frallan på högra tredjedelen via kamerans lens shift, texten i Garamond på vänstra.</li>
+    </ul>
+
+    <h3>6 · Den andra produkten: Susanne</h3>
+    <p>Blenders apa med subdivision 2 (7 872 polygoner), vit glansig plast med lackskikt (clearcoat) och en kopia av frallans animation – kontrollerad bildruta för bildruta.</p>
+
+    <h3>7 · Export</h3>
+    <p>Varje produkt exporterades som en egen <strong>GLB</strong> med animation och WebP-texturer:</p>
+    <table>
+      <tr><td><code>fralla.glb</code></td><td class="n">1,4 MB</td><td>färg, normal, roughness</td></tr>
+      <tr><td><code>susanne.glb</code></td><td class="n">0,29 MB</td><td>clearcoat-material</td></tr>
+    </table>
+
+    <h3>8 · Webben</h3>
+    <ul>
+      <li>three.js via import map, <code>GLTFLoader</code> laddar vald produkt; den andra förladdas i bakgrunden.</li>
+      <li>RoomEnvironment som mjukt studioljus, nyckelljus från vänster, varmt strykljus från höger, NeutralToneMapping så att vitt förblir vitt.</li>
+      <li>Kontaktskugga som växer och ljusnar med produktens höjd.</li>
+      <li>Texten är HTML ovanpå 3D-vyn (skarpare än 3D-text) och styrs av <em>samma klocka</em> som animationen.</li>
+      <li>Nya produkter läggs till med en rad i <code>PRODUCTS</code> och en GLB-fil.</li>
+    </ul>
+
+    <h3>9 · Test och publicering</h3>
+    <ol>
+      <li>Sidan kördes lokalt via en liten webbserver och testades i Claudes inbyggda webbläsare – båda produkterna, byten åt båda hållen, inga konsolfel.</li>
+      <li>Ändringarna lades på en egen Git-gren och pushades (första gången med inloggning via enhetskod).</li>
+      <li>Efter godkännande slogs grenen ihop med <code>main</code>, GitHub Pages publicerade, och Claude kontrollerade den publicerade sidan.</li>
+    </ol>
+    <p class="lead" style="margin-top:28px">Hela kedjan – från skanning till publicerad sida – i en och samma konversation.</p>
+  </article>
+</div>
 <script type="module">
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -231,6 +370,21 @@ renderer.setAnimationLoop(() => {
   controls.update();
   renderer.render(scene, camera);
 });
+
+// ---- "Så gjordes den"-panelen ----
+const how = document.getElementById('how'), howBtn = document.getElementById('howBtn');
+const howPanel = how.querySelector('.panel');
+function setHow(open){
+  how.classList.toggle('open', open);
+  how.setAttribute('aria-hidden', String(!open));
+  how.inert = !open;                       // stängd panel går inte att tabba in i
+  howBtn.setAttribute('aria-expanded', String(open));
+  if (open) howPanel.focus(); else howBtn.focus();
+}
+howBtn.addEventListener('click', () => setHow(true));
+document.getElementById('howClose').addEventListener('click', () => setHow(false));
+how.querySelector('.scrim').addEventListener('click', () => setHow(false));
+addEventListener('keydown', e => { if (e.key === 'Escape' && how.classList.contains('open')) setHow(false); });
 
 select(location.hash.slice(1) || 'fralla');
 // Förladda den andra produkten i bakgrunden så att bytet går snabbt
