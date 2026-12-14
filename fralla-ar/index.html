@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mörk surdegsfralla – AR</title>
+<meta name="description" content="Ställ en 3D-modell av en mörk surdegsfralla på ditt eget bord eller golv i förstärkt verklighet (AR). Fungerar på iPhone och Android.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"></script>
+<style>
+:root{color-scheme:light;--ink:#3b2a20;--muted:#8a7a70;--soft:#f5efe9}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#fff;color:var(--ink);font-family:"EB Garamond",Garamond,"Times New Roman",serif}
+body{display:flex;flex-direction:column;min-height:100dvh}
+header{padding:calc(22px + env(safe-area-inset-top)) 24px 0;text-align:center}
+header .kick{font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+h1{font-weight:400;font-size:clamp(34px,6vw,58px);line-height:1.02;margin:6px 0 0}
+h1 em{font-style:italic}
+model-viewer{flex:1;width:100%;min-height:340px;--poster-color:transparent;--progress-bar-color:var(--ink);background:#fff}
+model-viewer::part(default-ar-button){display:none}
+.ar-btn{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);appearance:none;border:0;cursor:pointer;display:flex;align-items:center;gap:10px;white-space:nowrap;
+  font:500 19px/1 "EB Garamond",serif;color:#fff;background:var(--ink);padding:16px 26px;border-radius:999px;box-shadow:0 8px 28px rgba(59,42,32,.28)}
+.ar-btn svg{width:22px;height:22px}
+.ar-btn:active{transform:translateX(-50%) scale(.97)}
+#hint{position:absolute;left:50%;top:14px;transform:translateX(-50%);font-size:15px;color:var(--muted);white-space:nowrap;pointer-events:none;transition:opacity .4s}
+.info{padding:6px 24px calc(28px + env(safe-area-inset-bottom));display:flex;justify-content:center}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;max-width:760px;width:100%;margin:0;padding:0;list-style:none;counter-reset:s}
+.steps li{counter-increment:s;background:var(--soft);border-radius:16px;padding:14px 16px;font-size:16px;line-height:1.3}
+.steps li::before{content:counter(s);display:block;font-size:22px;font-style:italic;color:var(--muted);margin-bottom:2px}
+/* datorläge: QR-kod */
+.desk{display:none;max-width:760px;width:100%;align-items:center;gap:24px;background:var(--soft);border-radius:20px;padding:18px 22px}
+.desk img{width:118px;height:118px;background:#fff;border-radius:10px;padding:8px;flex:none}
+.desk b{font-weight:500;font-size:22px;display:block;margin-bottom:4px}
+.desk p{margin:0;font-size:16.5px;line-height:1.4;color:#5c4a3e}
+body.no-ar .desk{display:flex}
+body.no-ar .steps,body.no-ar .ar-btn{display:none}
+#err{display:none;text-align:center;color:#a0442c;font-size:16px;padding:0 24px 10px}
+.back{position:fixed;left:16px;top:calc(14px + env(safe-area-inset-top));font-size:15px;color:var(--muted);text-decoration:none}
+@media (max-width:600px){
+  .steps{grid-template-columns:1fr;gap:6px}
+  .steps li{display:flex;gap:12px;align-items:baseline;padding:10px 14px}
+  .steps li::before{display:inline;font-size:19px}
+  .desk{flex-direction:column;text-align:center}
+  .back{display:none}
+}
+</style>
+</head>
+<body>
+<a class="back" href="../">← Sandlådan</a>
+<header>
+  <div class="kick">Förstärkt verklighet</div>
+  <h1><em>Mörk</em> surdegsfralla</h1>
+</header>
+
+<model-viewer id="mv"
+  src="fralla.glb"
+  ios-src="fralla.usdz"
+  alt="3D-modell av en mörk surdegsfralla med frön"
+  ar ar-modes="webxr scene-viewer quick-look" ar-scale="auto" ar-placement="floor"
+  camera-controls touch-action="pan-y" auto-rotate auto-rotate-delay="1500" rotation-per-second="18deg"
+  camera-orbit="25deg 70deg auto" field-of-view="26deg" min-camera-orbit="auto 10deg auto" max-camera-orbit="auto 88deg auto"
+  shadow-intensity="1.1" shadow-softness=".9" exposure="1.05" environment-image="neutral"
+  interaction-prompt="none">
+  <div id="hint">Dra för att vrida · nyp för att zooma</div>
+  <button slot="ar-button" class="ar-btn">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 2.8 20 7.3v9.4l-8 4.5-8-4.5V7.3z"/><path d="M4 7.3l8 4.5 8-4.5M12 11.8v9.4"/></svg>
+    Ställ på ditt bord
+  </button>
+</model-viewer>
+
+<div id="err">Kunde inte ladda modellen. Ladda om sidan och försök igen.</div>
+
+<div class="info">
+  <ol class="steps">
+    <li><span>Tryck på <b>Ställ på ditt bord</b> och ge kameran tillåtelse.</span></li>
+    <li><span>Rör telefonen långsamt över bordet eller golvet tills frallan dyker upp.</span></li>
+    <li><span>Dra för att flytta, vrid med två fingrar – och nyp för att ändra storlek.</span></li>
+  </ol>
+  <div class="desk">
+    <img src="qr.svg" alt="QR-kod till sidan">
+    <div>
+      <b>Öppna på mobilen</b>
+      <p>AR fungerar på iPhone och Android. Skanna koden med mobilkameran och ställ frallan på ditt eget bord. Här på datorn kan du vrida och zooma i 3D.</p>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+const mv = document.getElementById('mv');
+const hint = document.getElementById('hint');
+// Visa QR-kod i stället för AR-knapp där AR inte finns (t.ex. dator)
+const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+mv.addEventListener('load', () => {
+  if (!mv.canActivateAR && !isMobile) document.body.classList.add('no-ar');
+});
+if (!isMobile) document.body.classList.add('no-ar');
+mv.addEventListener('error', () => { document.getElementById('err').style.display = 'block'; });
+// Göm tipset när man börjat använda modellen
+mv.addEventListener('camera-change', e => { if (e.detail.source === 'user-interaction') hint.style.opacity = 0; });
+// Efter AR: börja om med lugn rotation
+mv.addEventListener('ar-status', e => { if (e.detail.status === 'not-presenting') mv.resetTurntableRotation?.(); });
+</script>
+</body>
+</html>
