@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Elin Varg – Produktvisualisering & CGI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0d0e10; --bg2:#141518; --panel:#1a1b1f; --line:#2a2b30;
+    --text:#ecebe7; --mute:#9a9893; --accent:#e7b07a; --accent2:#8fd3c7;
+    --serif:"Instrument Serif", Georgia, serif;
+    --sans:"Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-weight:400;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:inherit}
+  .wrap{max-width:1200px;margin:0 auto;padding:0 28px}
+
+  /* nav */
+  nav{position:fixed;inset:0 0 auto 0;z-index:20;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);background:rgba(13,14,16,.72);border-bottom:1px solid rgba(255,255,255,.05)}
+  nav .wrap{display:flex;align-items:center;gap:28px;height:64px}
+  .logo{font-family:var(--serif);font-size:1.6rem;letter-spacing:.02em;text-decoration:none}
+  .logo span{color:var(--accent)}
+  nav ul{display:flex;gap:24px;list-style:none;margin:0 0 0 auto;padding:0}
+  nav ul a{text-decoration:none;color:var(--mute);font-size:.9rem;transition:color .2s}
+  nav ul a:hover{color:var(--text)}
+  .badge{display:inline-flex;align-items:center;gap:8px;font-size:.78rem;padding:6px 12px;border:1px solid var(--line);border-radius:99px;color:var(--text);text-decoration:none;white-space:nowrap}
+  .badge i{width:8px;height:8px;border-radius:50%;background:#6fdc8c;box-shadow:0 0 10px #6fdc8c}
+
+  /* hero */
+  header.hero{min-height:100vh;display:grid;grid-template-columns:1fr 1.1fr;align-items:center;gap:40px;padding-top:64px}
+  .eyebrow{font-size:.78rem;letter-spacing:.22em;text-transform:uppercase;color:var(--accent)}
+  h1{font-family:var(--serif);font-weight:400;font-size:clamp(3rem,6.5vw,5.6rem);line-height:.98;margin:.4em 0 .3em;letter-spacing:-.01em}
+  h1 em{color:var(--accent);font-style:italic}
+  .lead{font-size:1.12rem;color:#c9c7c1;max-width:30em}
+  .hero-cta{display:flex;gap:14px;margin-top:30px;flex-wrap:wrap}
+  .btn{display:inline-block;padding:13px 22px;border-radius:99px;text-decoration:none;font-weight:600;font-size:.92rem;border:1px solid var(--line);transition:all .2s;cursor:pointer;background:none;color:var(--text);font-family:inherit}
+  .btn.primary{background:var(--text);color:var(--bg);border-color:var(--text)}
+  .btn:hover{transform:translateY(-2px)}
+  .meta{display:flex;gap:28px;margin-top:44px;color:var(--mute);font-size:.82rem}
+  .meta b{display:block;color:var(--text);font-weight:600;font-size:.95rem}
+
+  .stage{position:relative;aspect-ratio:1/1.02;border-radius:22px;overflow:hidden;background:radial-gradient(120% 80% at 50% 20%,#2b2c31 0%,#141518 60%,#0b0b0d 100%);border:1px solid var(--line);cursor:grab;touch-action:none}
+  .stage:active{cursor:grabbing}
+  .stage canvas{width:100%;height:100%;display:block}
+  .stage .hud{position:absolute;left:16px;right:16px;bottom:14px;display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:flex-end;pointer-events:none}
+  .stage .grp{pointer-events:auto;display:flex;gap:4px;background:rgba(10,10,12,.6);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.08);border-radius:99px;padding:4px}
+  .stage .grp button{font:inherit;font-size:.72rem;color:var(--mute);background:none;border:0;padding:6px 11px;border-radius:99px;cursor:pointer}
+  .stage .grp button.on{background:rgba(255,255,255,.12);color:var(--text)}
+  .stage .tag{position:absolute;top:16px;left:18px;font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+  .stage .tag b{color:var(--text);font-weight:600}
+  .stage .hint{position:absolute;top:16px;right:18px;font-size:.72rem;color:var(--mute)}
+  .swatch{width:22px;height:22px;border-radius:50%;padding:0!important;border:2px solid transparent!important}
+  .swatch.on{border-color:var(--text)!important}
+
+  section{padding:120px 0 40px}
+  .sec-head{display:flex;justify-content:space-between;align-items:flex-end;gap:30px;margin-bottom:44px;flex-wrap:wrap}
+  h2{font-family:var(--serif);font-weight:400;font-size:clamp(2.2rem,4.4vw,3.6rem);line-height:1;margin:.25em 0 0}
+  .sec-head p{max-width:30em;color:var(--mute);margin:0}
+
+  /* work grid */
+  .grid{display:grid;grid-template-columns:repeat(6,1fr);gap:20px}
+  .card{grid-column:span 2;position:relative;border-radius:18px;overflow:hidden;background:var(--bg2);border:1px solid var(--line);cursor:pointer;transition:transform .35s cubic-bezier(.2,.7,.2,1),border-color .3s;text-align:left;padding:0;color:inherit;font:inherit}
+  .card.wide{grid-column:span 3}
+  .card.full{grid-column:1/-1}
+  .card.full .img{aspect-ratio:21/8}
+  .card:hover{transform:translateY(-4px);border-color:#3c3d44}
+  .card .img{aspect-ratio:4/3;display:block;background:radial-gradient(110% 90% at 50% 25%,var(--c1,#2c2d32),var(--c2,#121316) 70%)}
+  .card .img svg{width:100%;height:100%;display:block;transition:transform .6s cubic-bezier(.2,.7,.2,1)}
+  .card:hover .img svg{transform:scale(1.04)}
+  .card .info{padding:16px 18px 18px;display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+  .card h3{margin:0;font-family:var(--serif);font-weight:400;font-size:1.55rem;line-height:1.1}
+  .card .sub{color:var(--mute);font-size:.8rem}
+  .card .tags{font-size:.7rem;color:var(--mute);text-align:right;line-height:1.5}
+
+  /* exploded on hover */
+  .xp g.layer{transition:transform .7s cubic-bezier(.3,.8,.2,1)}
+  .card:hover .xp g.layer, .xp.open g.layer{transform:translateY(var(--dy))}
+  .watch-hand{transform-origin:200px 150px}
+  .spin-s{animation:spin 6s linear infinite}
+  .spin-m{animation:spin 60s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* process */
+  .process{display:grid;grid-template-columns:repeat(6,1fr);gap:0;border-top:1px solid var(--line)}
+  .step{padding:26px 20px 10px 0;border-right:1px solid var(--line);margin-right:20px}
+  .step:last-child{border-right:0}
+  .step .n{font-family:var(--serif);font-size:2.2rem;color:var(--accent);line-height:1}
+  .step h4{margin:10px 0 6px;font-size:1rem;font-weight:600}
+  .step p{margin:0;font-size:.86rem;color:var(--mute)}
+
+  /* about */
+  .about{display:grid;grid-template-columns:1fr 1.2fr;gap:60px;align-items:start}
+  .portrait{aspect-ratio:4/5;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:linear-gradient(160deg,#2a2622,#131313)}
+  .portrait svg{width:100%;height:100%;display:block}
+  .about p{color:#c9c7c1;font-size:1.05rem}
+  .about .quote{font-family:var(--serif);font-size:1.9rem;line-height:1.2;color:var(--text);margin:0 0 24px}
+  .facts{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:30px}
+  .fact{border-top:1px solid var(--line);padding-top:12px;font-size:.88rem;color:var(--mute)}
+  .fact b{display:block;color:var(--text);font-weight:600;margin-bottom:2px}
+
+  /* tools */
+  .tools{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+  .tool{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:18px}
+  .tool h5{margin:0 0 2px;font-size:.98rem;font-weight:600}
+  .tool span{font-size:.78rem;color:var(--mute)}
+  .bar{height:3px;background:var(--line);border-radius:3px;margin-top:14px;overflow:hidden}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));width:0;transition:width 1.4s cubic-bezier(.2,.7,.2,1)}
+  .tools.seen .bar i{width:var(--w)}
+  .skills{display:flex;flex-wrap:wrap;gap:8px;margin-top:28px}
+  .skills span{font-size:.82rem;padding:7px 14px;border:1px solid var(--line);border-radius:99px;color:#c9c7c1}
+
+  /* LIA */
+  .lia{display:grid;grid-template-columns:1.2fr 1fr;gap:20px}
+  .lia .box{border:1px solid var(--line);border-radius:18px;padding:34px;background:var(--bg2)}
+  .lia .box.hl{background:linear-gradient(140deg,#2a2018,#17130f);border-color:#4a3828}
+  .lia h3{font-family:var(--serif);font-weight:400;font-size:2.2rem;margin:.2em 0 .4em;line-height:1.05}
+  .lia ul{padding-left:1.1em;color:#c9c7c1;margin:0}
+  .lia li{margin:.35em 0}
+  .tl{list-style:none;padding:0!important}
+  .tl li{display:grid;grid-template-columns:110px 1fr;gap:14px;padding:12px 0;border-top:1px solid var(--line);margin:0!important}
+  .tl li span{color:var(--mute);font-size:.82rem}
+  .tl li b{font-weight:600;display:block}
+  .tl li small{color:var(--mute)}
+
+  /* contact */
+  footer{padding:140px 0 60px;text-align:center}
+  footer h2{font-size:clamp(2.6rem,7vw,6rem)}
+  footer .mail{display:inline-block;margin-top:24px;font-size:1.3rem;text-decoration:none;border-bottom:1px solid var(--accent);padding-bottom:4px}
+  .links{display:flex;gap:22px;justify-content:center;margin-top:34px;flex-wrap:wrap}
+  .links a{color:var(--mute);text-decoration:none;font-size:.9rem}
+  .links a:hover{color:var(--text)}
+  .fine{margin-top:80px;color:#5d5c58;font-size:.76rem}
+  .fine a{color:#8a8883}
+
+  /* modal */
+  .modal{position:fixed;inset:0;z-index:50;background:rgba(5,5,6,.82);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);display:none;overflow-y:auto;padding:40px 20px}
+  .modal.open{display:block;animation:fade .3s}
+  @keyframes fade{from{opacity:0}}
+  .sheet{max-width:1080px;margin:0 auto;background:var(--bg2);border:1px solid var(--line);border-radius:22px;overflow:hidden;animation:rise .45s cubic-bezier(.2,.7,.2,1)}
+  @keyframes rise{from{transform:translateY(30px);opacity:0}}
+  .sheet .big{aspect-ratio:16/9;position:relative}
+  .sheet .big svg{width:100%;height:100%}
+  .close{position:fixed;top:18px;right:22px;z-index:60;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--text);font-size:1.3rem;cursor:pointer}
+  .sheet .body{padding:40px 44px 46px;display:grid;grid-template-columns:1.4fr 1fr;gap:50px}
+  .sheet h2{font-size:3rem}
+  .sheet .kv{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;font-size:.88rem;margin-top:8px}
+  .sheet .kv dt{color:var(--mute)}
+  .sheet .kv dd{margin:0}
+  .sheet h4{font-size:.76rem;letter-spacing:.18em;text-transform:uppercase;color:var(--accent);margin:30px 0 10px;font-weight:600}
+  .sheet p{color:#c9c7c1}
+  .pass{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:0 44px 44px}
+  .pass figure{margin:0}
+  .pass .fr{aspect-ratio:4/3;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+  .pass .fr svg{width:100%;height:100%;display:block}
+  .pass figcaption{font-size:.76rem;color:var(--mute);margin-top:8px}
+  .clay{filter:grayscale(1) sepia(.18) brightness(1.18) contrast(.82)}
+  .wire{background:#0e1a1c!important}
+  .wire *{fill:none!important;stroke:#7fd8c8!important;stroke-width:1!important;filter:none!important}
+  .wire .bgfloor,.wire defs *{stroke:none!important}
+  .wire text{stroke:none!important}
+  .steps-list{counter-reset:s;list-style:none;padding:0;margin:0}
+  .steps-list li{counter-increment:s;padding:10px 0 10px 40px;position:relative;border-top:1px solid var(--line);font-size:.92rem;color:#c9c7c1}
+  .steps-list li::before{content:counter(s,decimal-leading-zero);position:absolute;left:0;top:11px;font-family:var(--sans);font-weight:600;color:var(--accent);font-size:.8rem}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chips span{font-size:.76rem;padding:5px 11px;border:1px solid var(--line);border-radius:99px;color:#c9c7c1}
+
+  .reveal{opacity:0;transform:translateY(24px);transition:opacity .9s, transform .9s cubic-bezier(.2,.7,.2,1)}
+  .reveal.in{opacity:1;transform:none}
+
+  @media (max-width:900px){
+    nav ul{display:none}
+    .badge{margin-left:auto}
+    header.hero{grid-template-columns:1fr;padding-top:96px;gap:30px;min-height:auto}
+    .grid{grid-template-columns:1fr 1fr}
+    .card,.card.wide{grid-column:span 1}
+    .card.full{grid-column:1/-1}
+    .card.full .img{aspect-ratio:16/9}
+    .process{grid-template-columns:1fr 1fr}
+    .step{border-right:0;margin:0;border-bottom:1px solid var(--line);padding-right:12px}
+    .about,.lia{grid-template-columns:1fr;gap:30px}
+    .portrait{max-width:360px}
+    .tools{grid-template-columns:1fr 1fr}
+    .sheet .body{grid-template-columns:1fr;padding:28px 24px;gap:10px}
+    .pass{padding:0 24px 28px;grid-template-columns:1fr}
+    section{padding:90px 0 20px}
+  }
+  @media (max-width:560px){
+    .wrap{padding:0 18px}
+    .grid{grid-template-columns:1fr}
+    .meta{gap:18px;flex-wrap:wrap}
+    .stage .hint{display:none}
+    .tl li{grid-template-columns:1fr;gap:2px}
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="logo" href="#top">Elin Varg<span>.</span></a>
+    <ul>
+      <li><a href="#arbeten">Arbeten</a></li>
+      <li><a href="#process">Process</a></li>
+      <li><a href="#om">Om mig</a></li>
+      <li><a href="#verktyg">Verktyg</a></li>
+      <li><a href="#lia">LIA</a></li>
+    </ul>
+    <a class="badge" href="#lia"><i></i>Söker LIA 2026</a>
+  </div>
+</nav>
+
+<div class="wrap" id="top">
+  <header class="hero">
+    <div class="reveal">
+      <div class="eyebrow">Computer Graphics Designer · Produktvisualisering</div>
+      <h1>Jag får produkter att <em>finnas</em> innan de är tillverkade.</h1>
+      <p class="lead">Jag heter Elin och studerar till Computer Graphics Designer på Yrgo i Göteborg. Jag tar produkter från CAD-data till fotorealistiska renderingar, packshots och motion – med fokus på material, ljus och känsla.</p>
+      <div class="hero-cta">
+        <a class="btn primary" href="#arbeten">Se mina arbeten</a>
+        <a class="btn" href="#kontakt">Kontakt</a>
+      </div>
+      <div class="meta">
+        <div><b>Yrgo, Göteborg</b>Yrkeshögskola, 2025–2027</div>
+        <div><b>3D · CGI · Motion</b>Produkt & packshot</div>
+        <div><b>Blender / C4D</b>Redshift, Substance</div>
+      </div>
+    </div>
+
+    <div class="stage reveal" id="stage" aria-label="Interaktiv 3D-modell av parfymflaska">
+      <canvas id="tt"></canvas>
+      <div class="tag">Look dev · <b>Aera Eau de Parfum</b></div>
+      <div class="hint">⟲ Dra för att rotera</div>
+      <div class="hud">
+        <div class="grp" id="lightGrp" title="Ljussättning">
+          <button data-l="soft" class="on">Softbox</button>
+          <button data-l="rim">Rim light</button>
+          <button data-l="drama">Dramatisk</button>
+        </div>
+        <div class="grp" id="cmfGrp" title="CMF – färg på glaset">
+          <button class="swatch on" data-c="amber" style="background:#c98a3e" aria-label="Bärnsten"></button>
+          <button class="swatch" data-c="smoke" style="background:#5a5f66" aria-label="Rökgrå"></button>
+          <button class="swatch" data-c="sage" style="background:#8faa94" aria-label="Salvia"></button>
+          <button class="swatch" data-c="rose" style="background:#d99aa0" aria-label="Rosé"></button>
+        </div>
+      </div>
+    </div>
+  </header>
+</div>
+
+<section id="arbeten">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div>
+        <div class="eyebrow">Utvalda arbeten</div>
+        <h2>Projekt från utbildningen</h2>
+      </div>
+      <p>Skolprojekt och egna produktvisualiseringar – från modellering och shading till ljussättning, rendering och compositing. Klicka på ett projekt för att se hela caset.</p>
+    </div>
+    <div class="grid" id="grid"></div>
+  </div>
+</section>
+
+<section id="process">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div>
+        <div class="eyebrow">Arbetsflöde</div>
+        <h2>Från CAD-fil till färdig bild</h2>
+      </div>
+      <p>Varje projekt följer en pipeline jag har byggt upp under utbildningen. Den gör det lätt att ta emot feedback och iterera utan att börja om.</p>
+    </div>
+    <div class="process reveal">
+      <div class="step"><div class="n">01</div><h4>Brief & referenser</h4><p>Målgrupp, känsla och leverans. Moodboard och referensbilder innan första polygonen.</p></div>
+      <div class="step"><div class="n">02</div><h4>Modellering</h4><p>Import av CAD-data eller egen hard surface-modellering. Ren topologi och rätt fasningar.</p></div>
+      <div class="step"><div class="n">03</div><h4>UV & shading</h4><p>Material i Substance och nodbaserad shading. CMF-varianter tidigt i processen.</p></div>
+      <div class="step"><div class="n">04</div><h4>Ljussättning</h4><p>Studio-light med softboxar, rim light och HDRI. Ljuset ska förklara formen.</p></div>
+      <div class="step"><div class="n">05</div><h4>Rendering</h4><p>Render passes (AOV:er) i Redshift eller Cycles för full kontroll i efterarbetet.</p></div>
+      <div class="step"><div class="n">06</div><h4>Compositing</h4><p>Färgkorrigering och finish i Photoshop, Nuke eller After Effects – stillbild eller animation.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="om">
+  <div class="wrap about">
+    <div class="portrait reveal">
+      <svg viewBox="0 0 400 500" aria-hidden="true">
+        <defs>
+          <radialGradient id="pBg" cx="50%" cy="30%" r="80%"><stop offset="0" stop-color="#3a3029"/><stop offset="1" stop-color="#121212"/></radialGradient>
+          <linearGradient id="pSkin" x1="0" x2="1"><stop offset="0" stop-color="#e8c2a6"/><stop offset="1" stop-color="#b98a6c"/></linearGradient>
+          <linearGradient id="pHair" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a2a22"/><stop offset="1" stop-color="#1c1411"/></linearGradient>
+          <linearGradient id="pTop" x1="0" x2="1"><stop offset="0" stop-color="#2d3236"/><stop offset="1" stop-color="#16191b"/></linearGradient>
+        </defs>
+        <rect width="400" height="500" fill="url(#pBg)"/>
+        <rect x="250" y="40" width="110" height="140" rx="4" fill="#e7b07a" opacity=".08"/>
+        <path d="M60 500 C70 390 130 350 200 350 C270 350 330 390 340 500Z" fill="url(#pTop)"/>
+        <rect x="178" y="292" width="44" height="66" rx="18" fill="url(#pSkin)"/>
+        <path d="M118 210 C110 120 160 90 205 92 C262 94 296 140 286 215 C282 260 274 300 262 330 L250 250 L150 250 L138 330 C126 300 120 260 118 210Z" fill="url(#pHair)"/>
+        <ellipse cx="200" cy="222" rx="66" ry="84" fill="url(#pSkin)"/>
+        <path d="M134 200 C140 140 180 118 214 120 C250 122 270 150 268 190 C246 170 200 150 150 176Z" fill="url(#pHair)"/>
+        <circle cx="176" cy="226" r="17" fill="none" stroke="#1a1a1a" stroke-width="3"/>
+        <circle cx="226" cy="226" r="17" fill="none" stroke="#1a1a1a" stroke-width="3"/>
+        <path d="M193 226h16" stroke="#1a1a1a" stroke-width="3"/>
+        <circle cx="176" cy="228" r="3" fill="#2a1d17"/><circle cx="226" cy="228" r="3" fill="#2a1d17"/>
+        <path d="M186 270 Q200 280 214 270" stroke="#8a5a48" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <text x="20" y="484" fill="#6c6a66" font-size="11" font-family="Manrope" letter-spacing="2">SELF-PORTRAIT · STYLIZED</text>
+      </svg>
+    </div>
+    <div class="reveal">
+      <div class="eyebrow">Om mig</div>
+      <h2 style="margin-bottom:24px">Hej, jag är Elin.</h2>
+      <p class="quote">”Ljus är det första jag tittar på – och det sista jag släpper.”</p>
+      <p>Jag har alltid varit den som zoomar in på produktbilder för att se hur de är gjorda. Efter några år i butik med inredning och design sökte jag till Computer Graphics Designer på Yrgo, där jag fördjupar mig i 3D-visualisering och CGI för produkter.</p>
+      <p>Mest gillar jag skärningspunkten mellan teknik och estetik: att få en polerad aluminiumyta att kännas kall, eller glas att se tungt ut. Jag trivs i team, tar gärna emot feedback och har lärt mig att den bästa bilden ofta kommer efter fjärde iterationen.</p>
+      <div class="facts">
+        <div class="fact"><b>Utbildning</b>Computer Graphics Designer, Yrgo (YH, 400 YHp)</div>
+        <div class="fact"><b>Inriktning</b>Produktvisualisering & 3D-motion</div>
+        <div class="fact"><b>Bas</b>Göteborg – öppen för distans</div>
+        <div class="fact"><b>Språk</b>Svenska, engelska</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="verktyg">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div>
+        <div class="eyebrow">Verktyg & kompetenser</div>
+        <h2>Det jag jobbar i</h2>
+      </div>
+      <p>Programvaran byts ut – förståelsen för form, material och ljus består. Här är det jag använder mest just nu.</p>
+    </div>
+    <div class="tools reveal" id="tools"></div>
+    <div class="skills reveal">
+      <span>Hard surface-modellering</span><span>CAD-import & retopologi</span><span>PBR-material</span><span>CMF-studier</span>
+      <span>Studio-ljussättning</span><span>HDRI</span><span>Packshots</span><span>Turntables</span><span>Exploded views</span>
+      <span>Render passes / AOV</span><span>Compositing</span><span>Produktanimation</span><span>Kameraarbete & komposition</span>
+    </div>
+  </div>
+</section>
+
+<section id="lia">
+  <div class="wrap lia">
+    <div class="box hl reveal">
+      <div class="eyebrow">LIA – lärande i arbete</div>
+      <h3>Söker LIA-plats hösten 2026</h3>
+      <p style="color:#c9c7c1">Jag söker en LIA-plats på en studio, byrå eller in-house-avdelning som jobbar med produktvisualisering, CGI eller 3D-motion. Jag vill bidra i riktiga produktioner och lära mig hur ni arbetar från brief till leverans.</p>
+      <ul>
+        <li><b>Period:</b> två LIA-perioder, hösten 2026 och våren 2027</li>
+        <li><b>Plats:</b> Göteborg, på plats eller hybrid</li>
+        <li><b>Gärna:</b> e-handel, möbler, konsumentelektronik, förpackning</li>
+      </ul>
+      <div class="hero-cta"><a class="btn primary" href="#kontakt">Hör av dig</a><a class="btn" href="#" onclick="alert('CV:t är en del av en exempelportfolio – ingen riktig fil.');return false">Ladda ner CV (PDF)</a></div>
+    </div>
+    <div class="box reveal">
+      <div class="eyebrow">Tidslinje</div>
+      <ul class="tl" style="margin-top:14px">
+        <li><span>2025–2027</span><div><b>Computer Graphics Designer</b><small>Yrgo, Göteborg – produktvisualisering</small></div></li>
+        <li><span>2026</span><div><b>Branschprojekt</b><small>Visualisering av CMF-varianter för fiktiv ljudtillverkare</small></div></li>
+        <li><span>2021–2025</span><div><b>Butikssäljare, inredning</b><small>Exponering, styling och produktkunskap</small></div></li>
+        <li><span>2018–2021</span><div><b>Estetiska programmet</b><small>Bild och form</small></div></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<footer id="kontakt">
+  <div class="wrap reveal">
+    <div class="eyebrow">Kontakt</div>
+    <h2>Ska vi visualisera<br><em style="color:var(--accent)">något tillsammans?</em></h2>
+    <a class="mail" href="mailto:elin.varg@example.com">elin.varg@example.com</a>
+    <div class="links">
+      <a href="#" onclick="return false">Behance ↗</a>
+      <a href="#" onclick="return false">ArtStation ↗</a>
+      <a href="#" onclick="return false">LinkedIn ↗</a>
+      <a href="#" onclick="return false">Instagram ↗</a>
+    </div>
+    <p class="fine">Elin Varg är en påhittad person – sidan är ett exempel på en portfolio för en produktvisualiserare, byggd i kod med Claude.<br>Alla ”renderingar” är ritade i SVG och Canvas. <a href="index.html">← Tillbaka till sandlådan</a></p>
+  </div>
+</footer>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true">
+  <button class="close" id="close" aria-label="Stäng">×</button>
+  <div class="sheet" id="sheet"></div>
+</div>
+
+<script>
+/* ================= SVG "renders" ================= */
+const floor = (p, c="#000") => `
+  <defs><radialGradient id="${p}fl" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="${c}" stop-opacity=".55"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient></defs>`;
+
+const PRODUCTS = {
+  headphones: (p, v={}) => {
+    const c = v.color || "#d8d2c6", c2 = v.color2 || "#9c958a";
+    return `<svg viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg">${floor(p)}
+    <defs>
+      <linearGradient id="${p}band" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c}"/><stop offset="1" stop-color="${c2}"/></linearGradient>
+      <radialGradient id="${p}cup" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".25" stop-color="${c}"/><stop offset="1" stop-color="${c2}"/></radialGradient>
+      <radialGradient id="${p}cush" cx="50%" cy="40%" r="60%"><stop offset="0" stop-color="#3a3a3c"/><stop offset="1" stop-color="#151516"/></radialGradient>
+      <linearGradient id="${p}metal" x1="0" x2="1"><stop offset="0" stop-color="#6d6d70"/><stop offset=".45" stop-color="#eaeaea"/><stop offset=".55" stop-color="#9a9a9e"/><stop offset="1" stop-color="#4c4c50"/></linearGradient>
+    </defs>
+    <ellipse class="bgfloor" cx="200" cy="262" rx="150" ry="16" fill="url(#${p}fl)"/>
+    <path d="M110 170 C104 70 150 38 200 38 C250 38 296 70 290 170" fill="none" stroke="url(#${p}band)" stroke-width="18" stroke-linecap="round"/>
+    <path d="M116 166 C112 84 150 52 200 52 C250 52 288 84 284 166" fill="none" stroke="#000" stroke-opacity=".25" stroke-width="3"/>
+    <path d="M120 150 C118 96 152 66 200 64 C248 66 282 96 280 150" fill="none" stroke="#1d1d1f" stroke-width="8" stroke-linecap="round"/>
+    <rect x="104" y="140" width="10" height="44" rx="4" fill="url(#${p}metal)"/>
+    <rect x="286" y="140" width="10" height="44" rx="4" fill="url(#${p}metal)"/>
+    <ellipse cx="116" cy="200" rx="40" ry="55" fill="url(#${p}cush)"/>
+    <ellipse cx="102" cy="200" rx="36" ry="52" fill="url(#${p}cup)"/>
+    <ellipse cx="96" cy="196" rx="14" ry="20" fill="#fff" opacity=".18"/>
+    <ellipse cx="284" cy="200" rx="40" ry="55" fill="url(#${p}cush)"/>
+    <ellipse cx="298" cy="200" rx="36" ry="52" fill="url(#${p}cup)"/>
+    <path d="M285 165 q16 -10 26 6" stroke="#fff" stroke-opacity=".45" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <circle cx="298" cy="236" r="3" fill="#7fe0b0"/>
+    </svg>`;
+  },
+
+  bottle: (p, v={}) => {
+    const t = v.tint || "#c98a3e";
+    return `<svg viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg">${floor(p)}
+    <defs>
+      <linearGradient id="${p}gl" x1="0" x2="1"><stop offset="0" stop-color="${t}" stop-opacity=".95"/><stop offset=".18" stop-color="#fff" stop-opacity=".7"/><stop offset=".28" stop-color="${t}" stop-opacity=".55"/><stop offset=".75" stop-color="${t}" stop-opacity=".75"/><stop offset=".9" stop-color="#fff" stop-opacity=".45"/><stop offset="1" stop-color="${t}"/></linearGradient>
+      <linearGradient id="${p}liq" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${t}"/><stop offset="1" stop-color="#3a220d"/></linearGradient>
+      <linearGradient id="${p}gold" x1="0" x2="1"><stop offset="0" stop-color="#6b4f22"/><stop offset=".3" stop-color="#f4dca0"/><stop offset=".5" stop-color="#b48a42"/><stop offset=".8" stop-color="#f0d590"/><stop offset="1" stop-color="#5a3f18"/></linearGradient>
+      <linearGradient id="${p}cap" x1="0" x2="1"><stop offset="0" stop-color="#0c0c0c"/><stop offset=".35" stop-color="#4b4b4b"/><stop offset=".5" stop-color="#151515"/><stop offset="1" stop-color="#050505"/></linearGradient>
+    </defs>
+    <ellipse class="bgfloor" cx="200" cy="268" rx="110" ry="14" fill="url(#${p}fl)"/>
+    <ellipse cx="200" cy="268" rx="70" ry="6" fill="${t}" opacity=".25"/>
+    <rect x="140" y="120" width="120" height="146" rx="22" fill="url(#${p}liq)" opacity=".9"/>
+    <rect x="132" y="104" width="136" height="164" rx="26" fill="url(#${p}gl)"/>
+    <rect x="146" y="118" width="12" height="130" rx="6" fill="#fff" opacity=".35"/>
+    <rect x="172" y="170" width="56" height="34" rx="2" fill="#f3eee4" opacity=".92"/>
+    <text x="200" y="190" text-anchor="middle" font-family="Instrument Serif, serif" font-size="15" fill="#2b2118">AERA</text>
+    <text x="200" y="199" text-anchor="middle" font-family="Manrope" font-size="4.5" letter-spacing="1.5" fill="#6d5a48">EAU DE PARFUM</text>
+    <rect x="180" y="84" width="40" height="22" fill="url(#${p}gold)"/>
+    <rect x="168" y="28" width="64" height="58" rx="5" fill="url(#${p}cap)"/>
+    <rect x="176" y="32" width="5" height="50" rx="2" fill="#fff" opacity=".18"/>
+    </svg>`;
+  },
+
+  watch: (p, v={}) => `<svg viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg">${floor(p)}
+    <defs>
+      <linearGradient id="${p}case" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f2f2f2"/><stop offset=".4" stop-color="#9ea2a8"/><stop offset=".6" stop-color="#e6e8ea"/><stop offset="1" stop-color="#5b5f66"/></linearGradient>
+      <radialGradient id="${p}dial" cx="40%" cy="35%" r="75%"><stop offset="0" stop-color="#1f3a44"/><stop offset="1" stop-color="#0a1418"/></radialGradient>
+      <linearGradient id="${p}strap" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a4c2e"/><stop offset=".5" stop-color="#a86a40"/><stop offset="1" stop-color="#5c3720"/></linearGradient>
+      <linearGradient id="${p}glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    </defs>
+    <ellipse class="bgfloor" cx="200" cy="276" rx="120" ry="12" fill="url(#${p}fl)"/>
+    <path d="M168 0 L232 0 L236 80 L164 80Z" fill="url(#${p}strap)"/>
+    <path d="M164 220 L236 220 L232 300 L168 300Z" fill="url(#${p}strap)"/>
+    <g stroke="#e2c4a0" stroke-opacity=".5" stroke-dasharray="3 4"><path d="M172 0 V78 M228 0 V78 M172 222 V300 M228 222 V300" /></g>
+    <circle cx="200" cy="150" r="82" fill="url(#${p}case)"/>
+    <rect x="280" y="140" width="14" height="20" rx="3" fill="url(#${p}case)"/>
+    <circle cx="200" cy="150" r="68" fill="url(#${p}dial)"/>
+    ${Array.from({length:12},(_,i)=>{const a=i*Math.PI/6,r1=i%3?58:52;return `<line x1="${200+Math.sin(a)*r1}" y1="${150-Math.cos(a)*r1}" x2="${200+Math.sin(a)*63}" y2="${150-Math.cos(a)*63}" stroke="#d8e4e6" stroke-width="${i%3?1.5:3}"/>`}).join("")}
+    <text x="200" y="125" text-anchor="middle" font-family="Instrument Serif, serif" font-size="11" fill="#d8e4e6" letter-spacing="2">TID</text>
+    <g class="watch-hand" style="transform:rotate(-60deg)"><line x1="200" y1="150" x2="200" y2="114" stroke="#e8eef0" stroke-width="4" stroke-linecap="round"/></g>
+    <g class="watch-hand spin-m"><line x1="200" y1="150" x2="200" y2="96" stroke="#e8eef0" stroke-width="2.5" stroke-linecap="round"/></g>
+    <g class="watch-hand spin-s"><line x1="200" y1="160" x2="200" y2="92" stroke="#e7b07a" stroke-width="1.2"/></g>
+    <circle cx="200" cy="150" r="4" fill="#e7b07a"/>
+    <circle cx="200" cy="150" r="68" fill="url(#${p}glass)"/>
+    </svg>`,
+
+  speaker: (p, v={}) => {
+    const layers = [
+      {dy:-54, el:`<ellipse cx="200" cy="96" rx="92" ry="26" fill="url(#${p}grille)"/><ellipse cx="200" cy="96" rx="92" ry="26" fill="url(#${p}dots)"/>`},
+      {dy:-24, el:`<ellipse cx="200" cy="140" rx="70" ry="20" fill="url(#${p}cone)"/><ellipse cx="200" cy="140" rx="20" ry="6" fill="#333"/>`},
+      {dy:4, el:`<ellipse cx="200" cy="176" rx="34" ry="10" fill="#8a8d92"/><rect x="166" y="170" width="68" height="14" fill="#6c6f74"/><ellipse cx="200" cy="170" rx="34" ry="10" fill="#c3c6cb"/>`},
+      {dy:30, el:`<path d="M108 200 v40 a92 26 0 0 0 184 0 v-40" fill="url(#${p}body)"/><ellipse cx="200" cy="200" rx="92" ry="26" fill="#2a2c30"/><circle cx="200" cy="252" r="3" fill="#e7b07a"/>`},
+    ];
+    return `<svg viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg" class="xp">${floor(p)}
+    <defs>
+      <radialGradient id="${p}grille" cx="45%" cy="35%" r="70%"><stop offset="0" stop-color="#d9d4c8"/><stop offset="1" stop-color="#8c877c"/></radialGradient>
+      <pattern id="${p}dots" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.1" fill="#000" opacity=".35"/></pattern>
+      <radialGradient id="${p}cone" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#1b1b1d"/><stop offset=".7" stop-color="#46474b"/><stop offset="1" stop-color="#1b1b1d"/></radialGradient>
+      <linearGradient id="${p}body" x1="0" x2="1"><stop offset="0" stop-color="#55585e"/><stop offset=".35" stop-color="#b9bcc2"/><stop offset=".55" stop-color="#6c6f75"/><stop offset="1" stop-color="#2b2d31"/></linearGradient>
+    </defs>
+    <ellipse class="bgfloor" cx="200" cy="284" rx="130" ry="12" fill="url(#${p}fl)"/>
+    <g stroke="#e7b07a" stroke-opacity=".35" stroke-dasharray="2 4"><line x1="108" y1="40" x2="108" y2="270"/><line x1="292" y1="40" x2="292" y2="270"/></g>
+    ${layers.slice().reverse().map(l=>`<g class="layer" style="--dy:${l.dy}px">${l.el}</g>`).join("")}
+    </svg>`;
+  },
+
+  lamp: (p, v={}) => {
+    const c = v.color || "#c8553d";
+    return `<svg viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg">${floor(p)}
+    <defs>
+      <linearGradient id="${p}sh" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".6"/><stop offset=".2" stop-color="${c}"/><stop offset="1" stop-color="#3a140c"/></linearGradient>
+      <radialGradient id="${p}glow" cx="50%" cy="0%" r="100%"><stop offset="0" stop-color="#ffe2a8" stop-opacity=".55"/><stop offset="1" stop-color="#ffe2a8" stop-opacity="0"/></radialGradient>
+      <linearGradient id="${p}arm" x1="0" x2="1"><stop offset="0" stop-color="#2a2a2c"/><stop offset=".5" stop-color="#77777b"/><stop offset="1" stop-color="#1d1d1f"/></linearGradient>
+    </defs>
+    <path d="M232 112 L330 270 L170 270 Z" fill="url(#${p}glow)"/>
+    <ellipse class="bgfloor" cx="160" cy="272" rx="110" ry="12" fill="url(#${p}fl)"/>
+    <ellipse cx="250" cy="268" rx="60" ry="8" fill="#ffe2a8" opacity=".18"/>
+    <ellipse cx="120" cy="262" rx="52" ry="11" fill="#1a1a1c"/>
+    <rect x="68" y="250" width="104" height="12" fill="url(#${p}sh)"/>
+    <ellipse cx="120" cy="250" rx="52" ry="11" fill="${c}"/>
+    <line x1="120" y1="250" x2="152" y2="120" stroke="url(#${p}arm)" stroke-width="7" stroke-linecap="round"/>
+    <line x1="152" y1="120" x2="234" y2="80" stroke="url(#${p}arm)" stroke-width="7" stroke-linecap="round"/>
+    <circle cx="152" cy="120" r="9" fill="${c}"/><circle cx="152" cy="120" r="3" fill="#222"/>
+    <circle cx="120" cy="250" r="6" fill="#222"/>
+    <g transform="rotate(32 234 80)">
+      <path d="M214 70 L254 70 L276 122 L192 122 Z" fill="url(#${p}sh)"/>
+      <ellipse cx="234" cy="122" rx="42" ry="9" fill="#ffe9bd"/>
+      <ellipse cx="234" cy="70" rx="20" ry="5" fill="${c}"/>
+    </g>
+    </svg>`;
+  },
+
+  mugs: (p, v={}) => {
+    const glazes = v.glazes || [["#2f4a5a","#15232c"],["#e8e1d4","#a9a091"],["#b86a3c","#5a2e16"]];
+    const mug = (x, g, i) => `
+      <defs><linearGradient id="${p}m${i}" x1="0" x2="1"><stop offset="0" stop-color="${g[1]}"/><stop offset=".3" stop-color="${g[0]}"/><stop offset=".42" stop-color="#fff" stop-opacity=".55"/><stop offset=".5" stop-color="${g[0]}"/><stop offset="1" stop-color="${g[1]}"/></linearGradient></defs>
+      <path d="M${x+60} ${150} q34 4 32 34 q-2 30 -34 30" fill="none" stroke="${g[1]}" stroke-width="10"/>
+      <path d="M${x} 130 v100 q0 14 32 14 q32 0 32 -14 v-100" fill="url(#${p}m${i})" transform="scale(1)"/>
+      <path d="M${x} 130 v100 q0 14 32 14 q32 0 32 -14 v-100" fill="none"/>
+      <rect x="${x}" y="215" width="64" height="16" fill="#cbb69a" opacity=".85"/>
+      <ellipse cx="${x+32}" cy="130" rx="32" ry="8" fill="${g[1]}"/>
+      <ellipse cx="${x+32}" cy="131" rx="27" ry="6" fill="#1a0f08"/>`;
+    return `<svg viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg">${floor(p)}
+      <ellipse class="bgfloor" cx="200" cy="252" rx="170" ry="14" fill="url(#${p}fl)"/>
+      ${mug(56,glazes[0],0)}${mug(168,glazes[1],1)}${mug(280,glazes[2],2)}
+    </svg>`;
+  },
+};
+
+/* ================= Projektdata ================= */
+const CASES = [
+  { id:"aera", title:"Aera", sub:"Parfymflaska · Packshot & CMF", tags:"Look dev · Glas · Redshift", wide:true,
+    c1:"#3a2b1d", c2:"#120e0a", draw:PRODUCTS.bottle, year:"2026", client:"Skolprojekt (fiktivt varumärke)",
+    role:"Modellering, shading, ljussättning, rendering, compositing", time:"3 veckor",
+    brief:"Ta fram en serie packshots för en ny parfym, där glaset och vätskan ska kännas exklusiva. Kunden ville kunna jämföra fyra färgvarianter (CMF) innan beslut om produktion.",
+    text:"Utmaningen var glaset. Jag byggde flaskan med verklig tjocklek så att refraktionen blev trovärdig och la vätskan som en separat volym med lite absorption. Ljussättningen är en klassisk tre-punkts-setup med två långa softboxar som ger de raka reflexerna i kanterna.",
+    steps:["Referensinsamling: parfymreklam och glasfotografi","Modellering i Blender med verklig glastjocklek","Shading: dispersion, absorption och guldfinish på kragen","Studio-ljussättning med två softboxar och rim light","Render passes (beauty, reflektion, refraktion, AO) i Redshift","Compositing och färgkorrigering i Photoshop"],
+    tools:["Blender","Redshift","Substance 3D Painter","Photoshop"],
+    passes:[{label:"Clay render – formen utan material",cls:"clay"},{label:"Wireframe – topologi",cls:"wire"},{label:"Final – CMF-variant Rökgrå",v:{tint:"#5a5f66"}}] },
+
+  { id:"sona", title:"Sona", sub:"Over-ear-hörlurar · CMF-studie", tags:"CMF · Hard surface · KeyShot",
+    c1:"#2c2b29", c2:"#111", draw:PRODUCTS.headphones, year:"2026", client:"Branschprojekt (fiktiv ljudtillverkare)",
+    role:"CMF-varianter, ljussättning, rendering", time:"2 veckor",
+    brief:"Visualisera hörlurar i tre färgställningar för en intern beslutsmöte – bilderna skulle användas för att välja vilken variant som går till produktion.",
+    text:"Jag fick CAD-data som först behövde retopologi och UV:er. Fokus låg på skillnaden mellan matt plast, mjukt proteinläder och den borstade metallen i justeringen – tre material som reagerar helt olika på samma ljus.",
+    steps:["Import av CAD-data (STEP) och retopologi","UV-mappning och materialuppdelning","CMF-varianter: Sand, Kol, Salvia","Ljussättning i KeyShot med HDRI + softbox","Leverans: 3 stillbilder per variant + turntable"],
+    tools:["Blender","KeyShot","Substance 3D Painter","Photoshop"],
+    passes:[{label:"CMF – Kol",v:{color:"#4a4a4d",color2:"#1d1d1f"}},{label:"CMF – Salvia",v:{color:"#a9bfa9",color2:"#5f7663"}},{label:"Clay render",cls:"clay"}] },
+
+  { id:"ljud", title:"Ljud", sub:"Högtalare · Exploded view", tags:"Motion · Teknisk visualisering",
+    c1:"#25272b", c2:"#0e0f11", draw:PRODUCTS.speaker, year:"2025", client:"Skolprojekt",
+    role:"Modellering, animation, rendering", time:"2 veckor",
+    brief:"Förklara vad som finns inuti en trådlös högtalare – utan text. Resultatet skulle fungera både som stillbild och som en kort animation för sociala medier.",
+    text:"En exploded view handlar om tydlighet. Jag animerade isär komponenterna längs en gemensam axel med mjuk easing, och använde ett lågt kameravinkel så att varje lager får sin egen silhuett. Håll muspekaren över bilden för att se animationen.",
+    steps:["Storyboard och animatic","Modellering av komponenter: galler, element, magnet, kabinett","Animation med easing-kurvor i Cinema 4D","Rendering av sekvens (25 fps)","Klipp och typografi i After Effects"],
+    tools:["Cinema 4D","Redshift","After Effects"],
+    passes:[{label:"Exploded – isärtagen",open:true},{label:"Wireframe",cls:"wire",open:true},{label:"Clay render",cls:"clay"}] },
+
+  { id:"tid", title:"Tid", sub:"Armbandsur · Motion & turntable", tags:"Motion · Metall · Läder",
+    c1:"#1d2a2f", c2:"#0a0f11", draw:PRODUCTS.watch, year:"2026", client:"Eget projekt",
+    role:"Allt från modell till klipp", time:"4 veckor",
+    brief:"Ett eget projekt för att träna på små detaljer: borstat stål, safirglas och sydd lädersrem – och få en animation där visarna faktiskt rör sig.",
+    text:"Med en så liten produkt avslöjas allt. Jag la extra tid på fasningar och mikroskopiska repor i stålet (roughness-map) så att högdagrarna skulle bryts upp naturligt.",
+    steps:["Detaljerad hard surface-modellering","Roughness- och normal maps i Substance","Läder med sömnad via geometry nodes","Turntable och närbildsanimation","Compositing i After Effects"],
+    tools:["Blender","Substance 3D Painter","After Effects"],
+    passes:[{label:"Clay render",cls:"clay"},{label:"Wireframe",cls:"wire"},{label:"Final"}] },
+
+  { id:"boj", title:"Böj", sub:"Bordslampa · Ljus i scen", tags:"Interiör · Volymljus",
+    c1:"#2f211c", c2:"#100b09", draw:PRODUCTS.lamp, year:"2025", client:"Skolprojekt",
+    role:"Modellering, ljussättning, rendering", time:"1,5 vecka",
+    brief:"Visualisera en lampa där produkten själv är ljuskällan – och få bilden att kännas varm och hemtrevlig, som i en möbelkatalog.",
+    text:"Svårt men roligt: när produkten lyser måste resten av scenen vara mörk utan att bli platt. Jag använde ett svagt kallt fyllljus som kontrast till den varma glödlampan och lite volymljus för atmosfär.",
+    steps:["Modellering efter mått från ritning","Lackerad metall med clearcoat","Emissivt material + volymetriskt ljus","Kontrast varmt/kallt i ljussättningen","Final grade i Photoshop"],
+    tools:["Cinema 4D","Octane","Photoshop"],
+    passes:[{label:"CMF – Petrol",v:{color:"#2f5d62"}},{label:"CMF – Senap",v:{color:"#c9a227"}},{label:"Clay render",cls:"clay"}] },
+
+  { id:"lera", title:"Lera", sub:"Keramikmuggar · E-handel", tags:"Packshot · Glasyr · Serie",
+    c1:"#2b2824", c2:"#100f0d", draw:PRODUCTS.mugs, year:"2025", client:"Skolprojekt (fiktiv keramiker)",
+    role:"Shading, ljussättning, batch-rendering", time:"1 vecka",
+    brief:"Ta fram konsekventa e-handelsbilder för en serie muggar i olika glasyrer. Alla bilder skulle ha samma ljus och vinkel så att de fungerar sida vid sida i webbshoppen.",
+    text:"Nyckeln var ett återanvändbart scenupplägg: en låst kamera och ljusrigg där jag bara byter material. Glasyren fick en lätt ojämn normal map så att reflexerna inte blir för perfekta – keramik ska kännas handgjort.",
+    steps:["Modell av muggen + oglaserad fot","Glasyrshader med variation och droppar","Låst kamera- och ljusrigg för hela serien","Batch-rendering av alla varianter","Frilagda bilder för webbshop"],
+    tools:["Blender","Cycles","Substance 3D Designer","Photoshop"],
+    passes:[{label:"Variant – Höst",v:{glazes:[["#7a3b22","#3a160a"],["#c9a227","#6b5410"],["#4e5d3a","#252e1a"]]}},{label:"Clay render",cls:"clay"},{label:"Wireframe",cls:"wire"}] },
+];
+
+let uid = 0;
+const svgFor = (c, v) => c.draw("u"+(uid++)+"_", v||{});
+
+const grid = document.getElementById("grid");
+CASES.forEach((c,i)=>{
+  const b = document.createElement("button");
+  b.className = "card reveal" + (i<2 ? " wide" : i===CASES.length-1 ? " full" : "");
+  b.style.setProperty("--c1", c.c1); b.style.setProperty("--c2", c.c2);
+  b.innerHTML = `<span class="img">${svgFor(c)}</span>
+    <span class="info"><span><h3>${c.title}</h3><span class="sub">${c.sub}</span></span><span class="tags">${c.tags.replace(/ · /g,"<br>")}</span></span>`;
+  b.onclick = () => openCase(c);
+  grid.appendChild(b);
+});
+
+/* ================= Modal ================= */
+const modal = document.getElementById("modal"), sheet = document.getElementById("sheet");
+function openCase(c){
+  sheet.innerHTML = `
+    <div class="big" style="background:radial-gradient(110% 90% at 50% 25%,${c.c1},${c.c2} 70%)">${svgFor(c)}</div>
+    <div class="body">
+      <div>
+        <div class="eyebrow">${c.sub}</div>
+        <h2>${c.title}</h2>
+        <h4>Brief</h4><p>${c.brief}</p>
+        <h4>Om projektet</h4><p>${c.text}</p>
+      </div>
+      <div>
+        <dl class="kv"><dt>År</dt><dd>${c.year}</dd><dt>Uppdrag</dt><dd>${c.client}</dd><dt>Min roll</dt><dd>${c.role}</dd><dt>Tid</dt><dd>${c.time}</dd></dl>
+        <h4>Process</h4><ol class="steps-list">${c.steps.map(s=>`<li>${s}</li>`).join("")}</ol>
+        <h4>Verktyg</h4><div class="chips">${c.tools.map(t=>`<span>${t}</span>`).join("")}</div>
+      </div>
+    </div>
+    <div class="pass">${c.passes.map(ps=>`<figure><div class="fr ${ps.cls||""}" style="background:radial-gradient(110% 90% at 50% 25%,${c.c1},${c.c2} 70%)">${svgFor(c, ps.v)}</div><figcaption>${ps.label}</figcaption></figure>`).join("")}</div>`;
+  c.passes.forEach((ps,i)=>{ if(ps.open) sheet.querySelectorAll(".pass .fr")[i].querySelector("svg").classList.add("open"); });
+  const bigSvg = sheet.querySelector(".big svg");
+  if(bigSvg.classList.contains("xp")) setTimeout(()=>bigSvg.classList.add("open"), 450);
+  modal.classList.add("open"); modal.scrollTop = 0;
+  document.body.style.overflow = "hidden";
+}
+function closeModal(){ modal.classList.remove("open"); document.body.style.overflow = ""; }
+document.getElementById("close").onclick = closeModal;
+modal.onclick = e => { if(e.target === modal) closeModal(); };
+addEventListener("keydown", e => { if(e.key === "Escape") closeModal(); });
+
+/* ================= Verktyg ================= */
+const TOOLS = [
+  ["Blender","Modellering · Cycles · Geometry nodes",92],["Cinema 4D","Motion · MoGraph",78],
+  ["Redshift","Rendering",80],["KeyShot","Snabba produktrenderingar",70],
+  ["Substance 3D Painter","Texturering · PBR",85],["Photoshop","Compositing · Retusch",88],
+  ["After Effects","Motion · Klipp",72],["Figma","Layout · Presentation",65],
+];
+document.getElementById("tools").innerHTML = TOOLS.map(([n,s,w])=>`<div class="tool"><h5>${n}</h5><span>${s}</span><div class="bar"><i style="--w:${w}%"></i></div></div>`).join("");
+
+/* ================= Reveal ================= */
+const io = new IntersectionObserver(es => es.forEach(e => {
+  if(e.isIntersecting){ e.target.classList.add("in"); if(e.target.id==="tools") e.target.classList.add("seen"); io.unobserve(e.target); }
+}), {threshold:.12});
+document.querySelectorAll(".reveal").forEach(el => io.observe(el));
+
+/* ================= Turntable (lathe-rendering i Canvas) ================= */
+(() => {
+  const cv = document.getElementById("tt"), ctx = cv.getContext("2d"), stage = document.getElementById("stage");
+  // profil: [radie, höjd, material]  (material gäller segmentet som börjar i punkten)
+  const P = [];
+  const add = (r,y,m) => P.push([r,y,m]);
+  // glaskropp med rundade hörn
+  add(0,0,"glass");
+  for(let a=0;a<=6;a++){ const t=a/6*Math.PI/2; add(58+14*Math.sin(t), 14-14*Math.cos(t),"glass"); }
+  add(72,40,"glass"); add(72,70,"glass"); add(72,100,"glass");
+  for(let a=0;a<=6;a++){ const t=a/6*Math.PI/2; add(58+14*Math.cos(t), 116+14*Math.sin(t),"glass"); }
+  add(40,131,"glass"); add(22,132,"gold");
+  add(22,150,"gold"); add(30,150,"cap");
+  add(32,152,"cap"); add(32,204,"cap"); add(30,208,"cap"); add(0,208,"cap");
+  const SEG = 56;
+  const H = 208;
+
+  const TINTS = { amber:[201,138,62], smoke:[90,95,102], sage:[143,170,148], rose:[217,154,160] };
+  const LIGHTS = {
+    soft:  [{d:[-.6,.5,.62],c:1.0},{d:[.7,.2,.68],c:.55},{d:[0,.9,-.4],c:.3}],
+    rim:   [{d:[-.95,.2,-.25],c:1.1},{d:[.95,.2,-.25],c:1.1},{d:[0,.4,.9],c:.25}],
+    drama: [{d:[.85,.45,.25],c:1.35},{d:[-.2,-.2,.95],c:.08}],
+  };
+  let tint = TINTS.amber, lightKey = "soft", lights = LIGHTS.soft;
+  let yaw = .6, vel = 0, pitch = .22, drag = false, lastX = 0, idle = 0;
+
+  const norm = v => { const l = Math.hypot(...v)||1; return [v[0]/l,v[1]/l,v[2]/l]; };
+  lights = lights.map(L=>({...L,d:norm(L.d)}));
+  function setLights(k){ lightKey=k; lights = LIGHTS[k].map(L=>({...L,d:norm(L.d)})); }
+
+  function resize(){
+    const r = stage.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio||1);
+    cv.width = r.width*dpr; cv.height = r.height*dpr;
+  }
+  addEventListener("resize", resize); resize();
+
+  // studio-environment för reflexer: mörkt golv, ljust tak, två långa softboxar
+  function env(n){
+    const [x,y,z] = n;
+    let e = .08 + .5*Math.max(0,y)**1.5;
+    const box = (cx,w) => Math.exp(-(((x-cx)/w)**2)) * Math.max(0, 1-Math.abs(y)*1.4);
+    if(lightKey==="soft") e += 1.2*box(-.62,.12) + .7*box(.7,.1);
+    else if(lightKey==="rim") e += 1.4*box(-.92,.07) + 1.4*box(.92,.07);
+    else e += 1.6*box(.8,.08);
+    if(y<0) e *= .35;
+    return e;
+  }
+
+  function shade(m, n, back){
+    // n: normal i vy-rymd, kamera längs +z
+    let diff = 0, spec = 0;
+    for(const L of lights){
+      const d = n[0]*L.d[0]+n[1]*L.d[1]+n[2]*L.d[2];
+      diff += Math.max(0,d)*L.c;
+      const h = norm([L.d[0],L.d[1],L.d[2]+1]);
+      const s = Math.max(0, n[0]*h[0]+n[1]*h[1]+n[2]*h[2]);
+      spec += L.c * s**(m==="cap"?40:90);
+    }
+    const nz = Math.max(0, n[2]);
+    const fres = .06 + .94*(1-nz)**4;
+    // reflektionsvektor av vy (0,0,-1)
+    const R = [2*n[2]*n[0], 2*n[2]*n[1], 2*n[2]*n[2]-1];
+    const E = env(R);
+    if(m==="gold"){
+      const base=[214,170,92];
+      const k = .15 + E*1.1 + spec*1.2;
+      return {c:base.map(v=>Math.min(255,v*k)), a:1};
+    }
+    if(m==="cap"){
+      const k = .05 + diff*.08 + E*.35*fres + E*.08;
+      return {c:[30,30,32].map(v=>Math.min(255,v*(1+k*6)+spec*180)), a:1};
+    }
+    // glas med vätska (tonad)
+    const t = tint;
+    const body = t.map(v=>v*(.22 + diff*.32));
+    const refl = E*(.25+fres*1.6)*255;
+    const c = body.map(v=>Math.min(255, v + refl*.9 + spec*255));
+    const a = back ? .5 : Math.min(1, .55 + fres*.4 + spec*.5);
+    return {c, a};
+  }
+
+  function frame(){
+    if(!drag){ yaw += vel; vel *= .95; if(Math.abs(vel)<.0005){ idle++; if(idle>40) yaw += .006; } }
+    const W = cv.width, Hc = cv.height;
+    ctx.clearRect(0,0,W,Hc);
+    const s = Math.min(W,Hc)/340, cx = W/2, cy = Hc*.53;
+    const cp = Math.cos(pitch), sp = Math.sin(pitch);
+
+    // golvskugga och reflexpöl
+    const g = ctx.createRadialGradient(cx, cy+H/2*s*cp, 0, cx, cy+H/2*s*cp, 120*s);
+    g.addColorStop(0,"rgba(0,0,0,.55)"); g.addColorStop(1,"rgba(0,0,0,0)");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(cx, cy+H/2*s*cp, 120*s, 120*s*sp*.9+6*s, 0, 0, Math.PI*2); ctx.fill();
+    const g2 = ctx.createRadialGradient(cx, cy+H/2*s*cp, 0, cx, cy+H/2*s*cp, 80*s);
+    g2.addColorStop(0,`rgba(${tint.join(",")},.28)`); g2.addColorStop(1,`rgba(${tint.join(",")},0)`);
+    ctx.fillStyle = g2; ctx.beginPath(); ctx.ellipse(cx, cy+H/2*s*cp, 80*s, 80*s*sp*.7+4*s, 0, 0, Math.PI*2); ctx.fill();
+
+    // bygg polygoner
+    const polys = [];
+    const proj = (r, y, th) => {
+      const x = r*Math.cos(th), z = r*Math.sin(th), yy = y - H/2;
+      const y2 = yy*cp - z*sp, z2 = yy*sp + z*cp;
+      return [cx + x*s, cy - y2*s, z2];
+    };
+    for(let j=0;j<P.length-1;j++){
+      const [r0,y0,m] = P[j], [r1,y1] = P[j+1];
+      const dr = r1-r0, dy = y1-y0, l = Math.hypot(dr,dy)||1;
+      const nr = dy/l, ny = -dr/l;
+      for(let i=0;i<SEG;i++){
+        const t0 = i/SEG*Math.PI*2 + yaw, t1 = (i+1)/SEG*Math.PI*2 + yaw, tm = (t0+t1)/2;
+        // normal i objekt -> vy
+        const nx = nr*Math.cos(tm), nz = nr*Math.sin(tm);
+        const n = [nx, ny*cp - nz*sp, ny*sp + nz*cp];
+        const back = n[2] < 0;
+        if(back && m!=="glass") continue;
+        const a = proj(r0,y0,t0), b = proj(r0,y0,t1), c = proj(r1,y1,t1), d = proj(r1,y1,t0);
+        polys.push({pts:[a,b,c,d], z:(a[2]+b[2]+c[2]+d[2])/4 + (back?-200:0), m, n: back?[-n[0],-n[1],-n[2]]:n, back});
+      }
+    }
+    polys.sort((p,q)=>p.z-q.z);
+    for(const p of polys){
+      const {c,a} = shade(p.m, p.n, p.back);
+      const col = `rgba(${c[0]|0},${c[1]|0},${c[2]|0},${a})`;
+      ctx.fillStyle = col; ctx.strokeStyle = col; ctx.lineWidth = .8;
+      ctx.beginPath(); ctx.moveTo(p.pts[0][0],p.pts[0][1]);
+      for(let k=1;k<4;k++) ctx.lineTo(p.pts[k][0],p.pts[k][1]);
+      ctx.closePath(); ctx.fill(); if(a>.9) ctx.stroke();
+    }
+    // etikett: böjd remsa som sitter fast på flaskan och roterar med den
+    const PHI = Math.PI/2 - .6, lw = .55, R = 72.6;
+    for(let i=0;i<24;i++){
+      const a0 = PHI - lw + i/24*2*lw + yaw, a1 = a0 + 2*lw/24, tm = (a0+a1)/2;
+      const nz = Math.sin(tm)*cp; if(nz < .05) continue;
+      const A = proj(R,62,a0), B = proj(R,62,a1), C = proj(R,92,a1), D = proj(R,92,a0);
+      const lit = .55 + .45*nz;
+      ctx.fillStyle = `rgba(${243*lit|0},${238*lit|0},${228*lit|0},.95)`;
+      ctx.beginPath(); ctx.moveTo(A[0],A[1]); ctx.lineTo(B[0],B[1]); ctx.lineTo(C[0],C[1]); ctx.lineTo(D[0],D[1]); ctx.closePath(); ctx.fill();
+    }
+    const mid = PHI + yaw, fz = Math.sin(mid);
+    if(fz > .55){
+      const pc = proj(R, 80, mid);
+      ctx.save(); ctx.translate(pc[0], pc[1]); ctx.scale(fz, 1);
+      ctx.fillStyle = `rgba(43,33,24,${(fz-.55)/.45})`; ctx.textAlign = "center";
+      ctx.font = `${17*s}px "Instrument Serif", serif`; ctx.fillText("AERA", 0, 0);
+      ctx.font = `${4.6*s}px Manrope, sans-serif`; ctx.fillText("E A U   D E   P A R F U M", 0, 8*s);
+      ctx.restore();
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  stage.addEventListener("pointerdown", e => { if(e.target.closest("button")) return; drag = true; lastX = e.clientX; vel = 0; idle = 0; stage.setPointerCapture(e.pointerId); });
+  stage.addEventListener("pointermove", e => { if(!drag) return; const dx = e.clientX-lastX; lastX = e.clientX; yaw -= dx*.012; vel = -dx*.012; pitch = Math.max(-.1, Math.min(.6, pitch + e.movementY*.003)); });
+  const up = () => { drag = false; idle = 0; };
+  stage.addEventListener("pointerup", up); stage.addEventListener("pointercancel", up);
+
+  document.querySelectorAll("#lightGrp button").forEach(b => b.onclick = () => {
+    document.querySelectorAll("#lightGrp button").forEach(x=>x.classList.toggle("on", x===b)); setLights(b.dataset.l);
+  });
+  document.querySelectorAll("#cmfGrp button").forEach(b => b.onclick = () => {
+    document.querySelectorAll("#cmfGrp button").forEach(x=>x.classList.toggle("on", x===b)); tint = TINTS[b.dataset.c];
+  });
+})();
+</script>
+</body>
+</html>
