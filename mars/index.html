@@ -171,13 +171,13 @@
   <h3>Källor</h3>
   <ul>
     <li><b>Mars yta:</b> färgkarta byggd på NASA Viking- och Mars Global Surveyor-bilder (USGS), via CelestiaContent.</li>
-    <li><b>Mars höjd:</b> höjd- och normalkarta framräknad från en USGS-höjdmodell (MOLA, NASA). Höjden överdrivs med reglaget.</li>
+    <li><b>Mars höjd:</b> NASA MOLA MEGDR (32 px/grad), avläst ur en färgkodad global karta (github.com/mayankgorshi/Mars-explorer), kompletterad med finare detaljer ur en normalkarta från USGS-höjdmodellen (via CelestiaContent). Höjden överdrivs med reglaget.</li>
     <li><b>Phobos &amp; Deimos texturer:</b> NASA 3D Resources (bygger på P. Stookes kartor, NASA PDS). Ytans småskaliga höjd är framräknad ur kartornas skuggning.</li>
     <li><b>Phobos &amp; Deimos form:</b> 3D-modeller från Ernst m.fl. 2023, <i>Earth, Planets and Space</i> (CC BY 4.0).</li>
     <li><b>Stjärnhimmel:</b> Hipparcos stjärnkarta, NASA 3D Resources.</li>
     <li><b>Banor &amp; mått:</b> NASA Planetary Fact Sheet – Mars och dess satelliter.</li>
   </ul>
-  <p style="margin-top:10px;color:var(--dim)">Månarna är förstorade ungefär 28 gånger för att synas, och höjderna på Mars överdrivs med reglaget. Avstånden mellan Mars och månarna, omloppstider, rotation, lutningar och banornas form följer de verkliga värdena.</p>
+  <p style="margin-top:10px;color:var(--dim)">Månarna är förstorade ungefär 28 gånger för att synas, och höjderna på Mars överdrivs med reglaget. Banorna är halverade så att månarna ligger närmare Mars. Omloppstider, rotation, lutningar och banornas form följer de verkliga värdena.</p>
   <button id="credX">Stäng</button>
 </div></div>
 
@@ -245,7 +245,7 @@ sun.shadow.mapSize.set(2048, 2048);
 sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.01;
 scene.add(sun, sun.target);
 function setShadowBox(s){ const c = sun.shadow.camera; c.left=-s; c.right=s; c.top=s; c.bottom=-s; c.near=20; c.far=40; c.updateProjectionMatrix(); }
-setShadowBox(3.9);
+setShadowBox(2.3);
 scene.add(new THREE.HemisphereLight(0x3a4a66, 0x1a0e0a, 0.08));
 
 /* solskiva långt bort (för bloom) */
@@ -317,8 +317,8 @@ system.rotation.x = THREE.MathUtils.degToRad(-8);
 scene.add(system);
 
 /* ---------- Mars ---------- */
-const hMin = -9, hMax = 23;                  // km i höjdkartan (0..1)
-const marsGeo = new THREE.SphereGeometry(1, 512, 256);
+const hMin = -8.5, hMax = 21.5;                  // km i höjdkartan (0..1)
+const marsGeo = new THREE.SphereGeometry(1, 768, 384);
 const marsMat = new THREE.MeshStandardMaterial({
   map: tex('mars_color.jpg'),
   normalMap: tex('mars_normal.jpg', false),
@@ -431,11 +431,12 @@ for (const [name, m] of Object.entries(MOONS)) {
   // banlinje
   const N = 360, pts = new Float32Array(N*3);
   const lineGeo = new THREE.BufferGeometry(); lineGeo.setAttribute('position', new THREE.BufferAttribute(pts,3));
-  const line = new THREE.LineLoop(lineGeo, new THREE.LineBasicMaterial({ color: 0xffc9a8, transparent:true, opacity:0.22, depthWrite:false }));
+  const line = new THREE.LineLoop(lineGeo, new THREE.LineBasicMaterial({ color: 0xffd9c2, transparent:true, opacity:0.085, depthWrite:false }));
   plane.add(line);
   moons[name] = { ...m, mesh, line, pts, plane, world:new THREE.Vector3(), label:document.getElementById(name==='phobos'?'lPhobos':'lDeimos') };
 }
-function aOf(m){ return m.a / R_MARS * MR; }       // verkliga avstånd (i Mars-radier)
+const ORBIT_K = 0.5;                                  // banorna halverade (visualisering)
+function aOf(m){ return m.a / R_MARS * MR * ORBIT_K; }
 function updateOrbitLine(m){
   const a = aOf(m), w = THREE.MathUtils.degToRad(m.peri), n = m.pts.length/3;
   for (let i=0;i<n;i++){
