@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mars – med Phobos och Deimos i 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#f4ece6; --dim:rgba(244,236,230,.58); --line:rgba(255,210,180,.16); --rust:#e2875a; --glass:rgba(16,10,12,.52); }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html,body { height:100%; background:#000; color:var(--ink); font-family:Inter,system-ui,sans-serif; overflow:hidden; -webkit-font-smoothing:antialiased; }
+  canvas#c { position:fixed; inset:0; width:100%; height:100%; display:block; touch-action:none; cursor:grab; }
+  canvas#c:active { cursor:grabbing; }
+  .ui { position:fixed; z-index:5; pointer-events:none; }
+  .ui > * { pointer-events:auto; }
+
+  /* titel */
+  .title { top:max(22px,env(safe-area-inset-top)); left:28px; }
+  .title a { color:var(--dim); text-decoration:none; font:500 12px/1 'Space Grotesk'; letter-spacing:.12em; text-transform:uppercase; }
+  .title a:hover { color:var(--ink); }
+  .title h1 { font:300 clamp(44px,8vw,92px)/.9 'Space Grotesk'; letter-spacing:.2em; margin:14px 0 8px -4px; text-shadow:0 0 40px rgba(226,135,90,.35); }
+  .title p { font:400 13px/1.5 'Space Grotesk'; color:var(--dim); letter-spacing:.04em; max-width:310px; }
+
+  /* kroppskort */
+  .bodies { bottom:max(24px,env(safe-area-inset-bottom)); left:24px; display:flex; gap:10px; flex-wrap:wrap; }
+  .body-btn { background:var(--glass); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); border:1px solid var(--line); color:var(--ink);
+    border-radius:16px; padding:12px 16px 12px 14px; display:flex; gap:12px; align-items:center; cursor:pointer; font:inherit; text-align:left; transition:.25s; min-width:150px; }
+  .body-btn:hover { border-color:rgba(255,210,180,.4); }
+  .body-btn.on { border-color:var(--rust); box-shadow:0 0 0 1px var(--rust) inset, 0 10px 40px -10px rgba(226,135,90,.5); }
+  .body-btn i { width:30px; height:30px; border-radius:50%; flex:none; background-size:cover; box-shadow:inset -6px -4px 10px rgba(0,0,0,.7); }
+  .body-btn b { display:block; font:500 15px/1.1 'Space Grotesk'; letter-spacing:.04em; }
+  .body-btn small { color:var(--dim); font-size:11.5px; }
+
+  /* info */
+  .info { top:max(22px,env(safe-area-inset-top)); right:24px; width:300px; background:var(--glass); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+    border:1px solid var(--line); border-radius:18px; padding:18px 20px; transition:opacity .4s, transform .4s; }
+  .info.hide { opacity:0; transform:translateY(-8px); pointer-events:none; }
+  .info .kick { font:500 11px/1 'Space Grotesk'; color:var(--rust); letter-spacing:.16em; text-transform:uppercase; }
+  .info h2 { font:400 26px/1.1 'Space Grotesk'; letter-spacing:.06em; margin:8px 0 10px; }
+  .info p { font-size:13px; line-height:1.55; color:rgba(244,236,230,.78); }
+  .info dl { display:grid; grid-template-columns:auto 1fr; gap:6px 14px; margin-top:14px; padding-top:12px; border-top:1px solid var(--line); font-size:12.5px; }
+  .info dt { color:var(--dim); }
+  .info dd { text-align:right; font-variant-numeric:tabular-nums; }
+  .info .x { position:absolute; top:12px; right:12px; background:none; border:0; color:var(--dim); font-size:18px; cursor:pointer; width:28px; height:28px; }
+
+  /* kontroller */
+  .ctrl { bottom:max(24px,env(safe-area-inset-bottom)); right:24px; width:300px; background:var(--glass); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+    border:1px solid var(--line); border-radius:18px; padding:14px 18px 16px; font-size:12.5px; }
+  .ctrl .row { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:6px 0; }
+  .ctrl label { color:var(--dim); }
+  .ctrl .val { font:500 12.5px 'Space Grotesk'; font-variant-numeric:tabular-nums; min-width:70px; text-align:right; }
+  .ctrl input[type=range] { width:100%; accent-color:var(--rust); margin:2px 0 6px; }
+  .seg { display:flex; gap:6px; margin-top:8px; }
+  .seg button { flex:1; background:rgba(255,255,255,.04); border:1px solid var(--line); color:var(--ink); border-radius:10px; padding:8px 6px; font:500 12px 'Space Grotesk'; cursor:pointer; letter-spacing:.02em; }
+  .seg button.on { background:rgba(226,135,90,.18); border-color:var(--rust); }
+  .clock { font:500 11px 'Space Grotesk'; color:var(--dim); letter-spacing:.06em; margin-top:10px; display:flex; justify-content:space-between; }
+
+  /* etiketter */
+  .lbl { position:fixed; left:0; top:0; z-index:4; pointer-events:auto; cursor:pointer; font:500 11px/1 'Space Grotesk'; letter-spacing:.18em; text-transform:uppercase;
+    color:var(--ink); padding:4px 0 4px 16px; white-space:nowrap; transition:opacity .3s; text-shadow:0 1px 6px #000; will-change:transform; }
+  .lbl::before { content:""; position:absolute; left:0; top:50%; width:10px; height:1px; background:currentColor; opacity:.7; }
+  .lbl.off { opacity:0; pointer-events:none; }
+  body.nolabels .lbl { opacity:0; pointer-events:none; }
+
+  .credit { bottom:6px; left:50%; transform:translateX(-50%); font-size:10px; color:rgba(244,236,230,.36); white-space:nowrap; }
+  .credit button { background:none; border:0; color:inherit; font:inherit; text-decoration:underline; cursor:pointer; }
+  .credits-modal { position:fixed; inset:0; z-index:20; display:none; place-items:center; background:rgba(0,0,0,.6); }
+  .credits-modal.show { display:grid; }
+  .credits-modal div { max-width:520px; margin:20px; background:#120c0d; border:1px solid var(--line); border-radius:18px; padding:22px 24px; font-size:13px; line-height:1.6; color:rgba(244,236,230,.85); }
+  .credits-modal h3 { font:500 16px 'Space Grotesk'; margin-bottom:10px; letter-spacing:.06em; }
+  .credits-modal li { margin:0 0 6px 18px; }
+  .credits-modal button { margin-top:12px; background:var(--rust); color:#1a0d08; border:0; border-radius:10px; padding:8px 16px; font:500 13px 'Space Grotesk'; cursor:pointer; }
+
+  /* laddning */
+  #load { position:fixed; inset:0; z-index:30; background:#050304; display:grid; place-items:center; transition:opacity 1.2s; }
+  #load.done { opacity:0; pointer-events:none; }
+  #load div { text-align:center; font:300 13px 'Space Grotesk'; letter-spacing:.3em; color:var(--dim); }
+  #load span { display:block; width:180px; height:1px; background:rgba(255,255,255,.1); margin:16px auto 0; position:relative; overflow:hidden; }
+  #load span::after { content:""; position:absolute; inset:0; background:var(--rust); transform-origin:left; transform:scaleX(var(--p,0)); transition:transform .3s; }
+  .err { color:#ff9a8a !important; letter-spacing:.05em !important; max-width:300px; line-height:1.6; }
+
+  .hint { position:fixed; z-index:5; left:50%; top:50%; transform:translate(-50%,180px); font:400 12px 'Space Grotesk'; letter-spacing:.14em; color:var(--dim); pointer-events:none; transition:opacity 1.5s; text-transform:uppercase; }
+  .hint.gone { opacity:0; }
+
+  @media (max-width:760px) {
+    .title { left:18px; }
+    .title h1 { font-size:46px; margin-top:10px; }
+    .title p { display:none; }
+    .info { left:12px; right:12px; width:auto; top:auto; bottom:calc(206px + env(safe-area-inset-bottom)); padding:14px 16px; }
+    .info p { font-size:12.5px; }
+    .info dl { display:none; }
+    .bodies { left:12px; right:12px; bottom:calc(150px + env(safe-area-inset-bottom)); gap:6px; flex-wrap:nowrap; }
+    .body-btn { min-width:0; flex:1; padding:9px 10px; gap:8px; border-radius:13px; }
+    .body-btn i { width:22px; height:22px; }
+    .body-btn small { display:none; }
+    .ctrl { left:12px; right:12px; width:auto; bottom:calc(14px + env(safe-area-inset-bottom)); padding:10px 14px 12px; }
+    .ctrl .row.h, .ctrl input.h { display:none; }
+    .ctrl .seg { margin-top:4px; }
+    .ctrl .clock { margin-top:8px; }
+    .credit { display:none; }
+    .hint { top:auto; bottom:calc(330px + env(safe-area-inset-bottom)); transform:translateX(-50%); white-space:nowrap; font-size:10.5px; }
+  }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="load"><div>MARS<span></span></div></div>
+
+<header class="ui title">
+  <a href="../">← Sandlådan</a>
+  <h1>MARS</h1>
+  <p>Den röda planeten med sina två månar. Dra för att snurra, nyp eller scrolla för att zooma.</p>
+</header>
+
+<aside class="ui info" id="info">
+  <button class="x" id="infoX" aria-label="Stäng">×</button>
+  <div class="kick" id="iKick">Planet</div>
+  <h2 id="iName">Mars</h2>
+  <p id="iText"></p>
+  <dl id="iFacts"></dl>
+</aside>
+
+<nav class="ui bodies">
+  <button class="body-btn on" data-body="mars"><i style="background:radial-gradient(circle at 35% 35%,#e9a476,#a4512d 60%,#3a1a10)"></i><span><b>Mars</b><small>3 390 km radie</small></span></button>
+  <button class="body-btn" data-body="phobos"><i style="background:radial-gradient(circle at 35% 35%,#b0a69e,#6a615b 60%,#231f1d)"></i><span><b>Phobos</b><small>varv på 7 h 39 min</small></span></button>
+  <button class="body-btn" data-body="deimos"><i style="background:radial-gradient(circle at 35% 35%,#c2b8ae,#7a7068 60%,#2a2522)"></i><span><b>Deimos</b><small>varv på 30 h 18 min</small></span></button>
+</nav>
+
+<section class="ui ctrl">
+  <div class="row"><label for="spd">Tidsfart</label><span class="val" id="spdV"></span></div>
+  <input type="range" id="spd" min="0" max="6" step="1" value="3">
+  <div class="row h"><label for="hgt">Höjdöverdrift</label><span class="val" id="hgtV"></span></div>
+  <input type="range" id="hgt" min="1" max="10" step="0.5" value="4" class="h">
+  <div class="seg">
+    <button id="dist" title="Växla mellan visualiserade och verkliga avstånd">Verkliga avstånd</button>
+    <button id="lbls" class="on">Namn</button>
+    <button id="orb" class="on">Banor</button>
+  </div>
+  <div class="clock"><span id="clock">+0 h</span><span id="rot"></span></div>
+</section>
+
+<div class="hint" id="hint">Dra · zooma · klicka på en måne</div>
+
+<div class="lbl" id="lPhobos">Phobos</div>
+<div class="lbl" id="lDeimos">Deimos</div>
+
+<div class="ui credit">Bilder och data: NASA · USGS · Ernst m.fl. 2023 – <button id="credBtn">källor</button></div>
+<div class="credits-modal" id="cred"><div>
+  <h3>Källor</h3>
+  <ul>
+    <li><b>Mars yta:</b> färgkarta byggd på NASA Viking- och Mars Global Surveyor-bilder (USGS), via CelestiaContent.</li>
+    <li><b>Mars höjd:</b> höjd- och normalkarta framräknad från en USGS-höjdmodell (MOLA, NASA). Höjden överdrivs med reglaget.</li>
+    <li><b>Phobos &amp; Deimos texturer:</b> NASA 3D Resources (bygger på P. Stookes kartor, NASA PDS).</li>
+    <li><b>Phobos &amp; Deimos form:</b> 3D-modeller från Ernst m.fl. 2023, <i>Earth, Planets and Space</i> (CC BY 4.0).</li>
+    <li><b>Stjärnhimmel:</b> Hipparcos stjärnkarta, NASA 3D Resources.</li>
+    <li><b>Banor &amp; mått:</b> NASA Planetary Fact Sheet – Mars och dess satelliter.</li>
+  </ul>
+  <p style="margin-top:10px;color:var(--dim)">Avstånd och månarnas storlek är förstorade för att synas. Omloppstider, rotation, lutningar och banornas form följer de verkliga värdena.</p>
+  <button id="credX">Stäng</button>
+</div></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+/* ---------- verkliga data (NASA fact sheet) ---------- */
+const R_MARS = 3389.5;                // km
+const DAY_MARS = 24.6229;             // h, siderisk rotation
+const TILT = 25.19;                   // grader
+const MOON_EXAG = 34;                 // månarna förstorade så här många gånger
+const MOONS = {
+  phobos: { a: 9376,  e: 0.0151,  inc: 1.08, period: 7.6538,  node: 40,  peri: 150, M0: 0.4, aVis: 2.25 },
+  deimos: { a: 23463, e: 0.00033, inc: 1.79, period: 30.312,  node: 220, peri: 260, M0: 3.6, aVis: 3.95 },
+};
+
+const TEXT = {
+  mars: { kick:'Planet', name:'Mars',
+    text:'Ett kallt ökenklot med solsystemets högsta vulkan, Olympus Mons, och den 4 000 km långa kanjonen Valles Marineris. Den tunna atmosfären av koldioxid och rött damm ger planeten dess dis vid horisonten.',
+    facts:[['Radie','3 389,5 km'],['Dygn','24 h 37 min'],['Axellutning','25,19°'],['Högsta punkt','+21,9 km'],['Lägsta punkt','−8,2 km (Hellas)'],['Månar','2']] },
+  phobos: { kick:'Inre månen', name:'Phobos',
+    text:'Snurrar runt Mars snabbare än planeten roterar – därför går Phobos upp i väster och ner i öster sett från ytan. Den stora kratern Stickney syns på framsidan. Om ca 50 miljoner år slits den sönder och blir en ring.',
+    facts:[['Storlek','27 × 22 × 18 km'],['Omloppstid','7 h 39 min'],['Avstånd från centrum','9 376 km'],['Över ytan','≈ 6 000 km'],['Banlutning','1,08°'],['Excentricitet','0,0151']] },
+  deimos: { kick:'Yttre månen', name:'Deimos',
+    text:'Den lilla yttre månen är slät, täckt av ett tjockt lager stoft. Den hinner nästan inte förbi himlen: sett från Mars ekvator står Deimos uppe i ungefär två och ett halvt dygn åt gången.',
+    facts:[['Storlek','15 × 12 × 11 km'],['Omloppstid','30 h 18 min'],['Avstånd från centrum','23 463 km'],['Över ytan','≈ 20 000 km'],['Banlutning','1,79°'],['Excentricitet','0,0003']] },
+};
+
+/* ---------- renderer & scen ---------- */
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias:true, powerPreference:'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const maxAniso = renderer.capabilities.getMaxAnisotropy();
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(32, innerWidth/innerHeight, 0.005, 500);
+
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true; controls.dampingFactor = 0.06;
+controls.enablePan = false;
+controls.minDistance = 1.25; controls.maxDistance = 40;
+controls.rotateSpeed = 0.55; controls.zoomSpeed = 0.8;
+controls.autoRotate = true; controls.autoRotateSpeed = 0.18;
+
+/* ---------- ljus: solen ---------- */
+const SUN_DIR = new THREE.Vector3(-0.78, 0.18, 0.6).normalize();
+const sun = new THREE.DirectionalLight(0xfff3e6, 3.1);
+sun.position.copy(SUN_DIR).multiplyScalar(30);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.01;
+scene.add(sun, sun.target);
+function setShadowBox(s){ const c = sun.shadow.camera; c.left=-s; c.right=s; c.top=s; c.bottom=-s; c.near=20; c.far=40; c.updateProjectionMatrix(); }
+setShadowBox(4.6);
+scene.add(new THREE.HemisphereLight(0x3a4a66, 0x1a0e0a, 0.08));
+
+/* solskiva långt bort (för bloom) */
+{
+  const cv = document.createElement('canvas'); cv.width = cv.height = 256;
+  const g = cv.getContext('2d'); const gr = g.createRadialGradient(128,128,0,128,128,128);
+  gr.addColorStop(0,'rgba(255,255,250,1)'); gr.addColorStop(.08,'rgba(255,246,225,1)'); gr.addColorStop(.2,'rgba(255,214,170,.35)'); gr.addColorStop(1,'rgba(255,180,120,0)');
+  g.fillStyle = gr; g.fillRect(0,0,256,256);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map:new THREE.CanvasTexture(cv), blending:THREE.AdditiveBlending, depthWrite:false, toneMapped:false, color:new THREE.Color(3,2.8,2.6) }));
+  sp.position.copy(SUN_DIR).multiplyScalar(300); sp.scale.setScalar(26);
+  scene.add(sp);
+}
+
+/* ---------- laddning ---------- */
+const loadEl = document.getElementById('load');
+const manager = new THREE.LoadingManager();
+manager.onProgress = (_, a, b) => loadEl.querySelector('span').style.setProperty('--p', a/b);
+manager.onError = url => { loadEl.querySelector('div').innerHTML = '<span class="err">Kunde inte ladda '+url.split('/').pop()+'. Ladda om sidan.</span>'; };
+const tl = new THREE.TextureLoader(manager);
+function tex(url, srgb=true){
+  const t = tl.load(url);
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = maxAniso;
+  return t;
+}
+
+/* ---------- stjärnhimmel (NASA Hipparcos-katalogens stjärnkarta, som punkter) ---------- */
+const skyGroup = new THREE.Group();
+skyGroup.rotation.set(0.35, 0.9, 0.1);
+scene.add(skyGroup);
+(async () => {
+  manager.itemStart('stars.bin');
+  try {
+    const buf = await (await fetch('stars.bin')).arrayBuffer();
+    const d = new Uint8Array(buf), dv = new DataView(buf), n = buf.byteLength / 8;
+    const P = new Float32Array(n*3), C = new Float32Array(n*3), S = new Float32Array(n);
+    for (let i=0;i<n;i++){
+      const u = dv.getUint16(i*8, true)/65535, v = dv.getUint16(i*8+2, true)/65535;
+      const lon = (u - 0.5) * Math.PI * 2, lat = (0.5 - v) * Math.PI;
+      P[i*3] = Math.cos(lat)*Math.cos(lon)*200; P[i*3+1] = Math.sin(lat)*200; P[i*3+2] = -Math.cos(lat)*Math.sin(lon)*200;
+      const b = d[i*8+4]/255;
+      const r = d[i*8+5]/255, g = d[i*8+6]/255, bl = d[i*8+7]/255;
+      const k = Math.min(1, 0.26 + b*1.9);
+      C[i*3] = (0.55 + r*0.45)*k; C[i*3+1] = (0.55 + g*0.45)*k; C[i*3+2] = (0.6 + bl*0.4)*k;
+      S[i] = 1.1 + Math.pow(b, 0.7)*4.2;
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(P,3));
+    g.setAttribute('color', new THREE.BufferAttribute(C,3));
+    g.setAttribute('size', new THREE.BufferAttribute(S,1));
+    const m = new THREE.ShaderMaterial({
+      uniforms: { px:{ value: renderer.getPixelRatio() } },
+      vertexShader: `attribute float size; varying vec3 vC; uniform float px;
+        void main(){ vC = color; vec4 mv = modelViewMatrix*vec4(position,1.); gl_Position = projectionMatrix*mv; gl_PointSize = size*px; }`,
+      fragmentShader: `varying vec3 vC;
+        void main(){ vec2 q = gl_PointCoord - .5; float r = length(q)*2.; float a = exp(-r*r*5.) ; if (a < .01) discard; gl_FragColor = vec4(vC*a, 1.); }`,
+      vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    });
+    const pts = new THREE.Points(g, m); pts.frustumCulled = false;
+    skyGroup.add(pts);
+  } catch(e) { console.warn('stjärnor', e); }
+  manager.itemEnd('stars.bin');
+})();
+
+/* ---------- Mars-systemet: ekvatorsplanet ---------- */
+const system = new THREE.Group();
+system.rotation.z = THREE.MathUtils.degToRad(TILT) * 0.55;   // lutningen mot solljuset (årstid: tidig vår på norra halvklotet)
+system.rotation.x = THREE.MathUtils.degToRad(-8);
+scene.add(system);
+
+/* ---------- Mars ---------- */
+const hMin = -9, hMax = 23;                  // km i höjdkartan (0..1)
+const marsGeo = new THREE.SphereGeometry(1, 512, 256);
+const marsMat = new THREE.MeshStandardMaterial({
+  map: tex('mars_color.jpg'),
+  normalMap: tex('mars_normal.jpg', false),
+  displacementMap: tex('mars_height.jpg', false),
+  roughness: 0.96, metalness: 0,
+});
+const hazeU = { sunView:{ value:new THREE.Vector3() }, hazeAmt:{ value:1 } };
+marsMat.onBeforeCompile = sh => {
+  Object.assign(sh.uniforms, hazeU);
+  sh.fragmentShader = sh.fragmentShader
+    .replace('#include <common>', '#include <common>\nuniform vec3 sunView; uniform float hazeAmt;')
+    .replace('#include <opaque_fragment>', `
+      {
+        vec3 Nn = normalize(vNormal); vec3 Vv = normalize(vViewPosition);
+        float mu = clamp(dot(Nn, Vv), 0.0, 1.0);
+        float limb = pow(1.0 - mu, 2.6);
+        float day = smoothstep(-0.22, 0.45, dot(Nn, sunView));
+        vec3 dust = vec3(0.95, 0.56, 0.34);
+        outgoingLight = mix(outgoingLight, outgoingLight*0.6 + dust*0.55*day, limb*0.75*hazeAmt);
+        outgoingLight += dust * 0.025 * day * hazeAmt;
+      }
+      #include <opaque_fragment>`);
+};
+const mars = new THREE.Mesh(marsGeo, marsMat);
+mars.castShadow = true; mars.receiveShadow = true;
+system.add(mars);
+let heightExag = 4;
+function setHeight(x){
+  heightExag = x;
+  const s = x * (hMax - hMin) / R_MARS;
+  marsMat.displacementScale = s;
+  marsMat.displacementBias = -s * (-hMin) / (hMax - hMin);
+  marsMat.normalScale.set(0.9 + x*0.28, 0.9 + x*0.28);
+}
+setHeight(heightExag);
+
+/* ---------- atmosfär ---------- */
+const ATM_R = 1.075;
+const atmMat = new THREE.ShaderMaterial({
+  uniforms: { sunDir:{ value:new THREE.Vector3() }, center:{ value:new THREE.Vector3() }, Ratm:{ value:ATM_R } },
+  vertexShader: `varying vec3 vW; void main(){ vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
+  fragmentShader: `
+    uniform vec3 sunDir; uniform vec3 center; uniform float Ratm; varying vec3 vW;
+    void main(){
+      vec3 D = normalize(vW - cameraPosition);
+      vec3 oc = center - cameraPosition;
+      float t = dot(oc, D);
+      vec3 P = cameraPosition + D*t;              // närmaste punkt till planetens mitt
+      float b = length(P - center);               // stötparameter
+      float alt = clamp((b - 1.0) / (Ratm - 1.0), 0.0, 1.0);
+      float dens = exp(-alt*5.0) * (1.0 - alt);
+      if (b < 1.0) dens = 1.0;
+      vec3 up = normalize(P - center);
+      float lit = smoothstep(-0.35, 0.35, dot(up, sunDir));
+      float fwd = pow(max(dot(D, sunDir), 0.0), 6.0);
+      vec3 dust = vec3(1.0, 0.58, 0.36);
+      vec3 blue = vec3(0.45, 0.65, 1.0);           // Mars blå solnedgång (framåtspridning)
+      vec3 col = mix(dust, blue, fwd*0.8) * (lit*1.15 + fwd*1.4);
+      float a = dens * (0.75*lit + 0.9*fwd + 0.04);
+      gl_FragColor = vec4(col * a, 1.0);
+    }`,
+  side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+});
+const atm = new THREE.Mesh(new THREE.SphereGeometry(ATM_R, 128, 64), atmMat);
+system.add(atm);
+
+/* ---------- Phobos & Deimos: riktiga former ---------- */
+async function loadMoonGeo(url){
+  manager.itemStart(url);
+  const buf = await (await fetch(url)).arrayBuffer();
+  const h = new DataView(buf);
+  const n = h.getUint32(0, true), ni = h.getUint32(4, true), s = h.getFloat32(8, true);
+  let o = 16;
+  const pos = new Int16Array(buf, o, n*3); o += n*6; o += (4 - o%4) % 4;
+  const nor = new Int8Array(buf, o, n*4); o += n*4;
+  const uv  = new Uint16Array(buf, o, n*2); o += n*4;
+  const idx = new Uint16Array(buf, o, ni);
+  const g = new THREE.BufferGeometry();
+  const P = new Float32Array(n*3), N = new Float32Array(n*3), U = new Float32Array(n*2);
+  const k = s / R_MARS * MOON_EXAG / 32767;
+  for (let i=0;i<n;i++){
+    P[i*3]=pos[i*3]*k; P[i*3+1]=pos[i*3+1]*k; P[i*3+2]=pos[i*3+2]*k;
+    N[i*3]=nor[i*4]/127; N[i*3+1]=nor[i*4+1]/127; N[i*3+2]=nor[i*4+2]/127;
+    U[i*2]=uv[i*2]/65535; U[i*2+1]=1 - uv[i*2+1]/65535;
+  }
+  g.setAttribute('position', new THREE.BufferAttribute(P,3));
+  g.setAttribute('normal', new THREE.BufferAttribute(N,3));
+  g.setAttribute('uv', new THREE.BufferAttribute(U,2));
+  g.setIndex(new THREE.BufferAttribute(idx,1));
+  manager.itemEnd(url);
+  return g;
+}
+
+const moons = {};
+let distBlend = 0, distTarget = 0;        // 0 = visualiserat, 1 = verkligt
+for (const [name, m] of Object.entries(MOONS)) {
+  const node = new THREE.Group(); node.rotation.y = THREE.MathUtils.degToRad(m.node);
+  const plane = new THREE.Group(); plane.rotation.x = THREE.MathUtils.degToRad(m.inc);
+  node.add(plane); system.add(node);
+  const mat = new THREE.MeshStandardMaterial({ map: tex(name + '.jpg'), roughness: 1, metalness: 0 });
+  const mesh = new THREE.Mesh(new THREE.BufferGeometry(), mat);
+  mesh.receiveShadow = true;           // Mars skugga faller på månen (förmörkelse)
+  plane.add(mesh);
+  loadMoonGeo(name + '.bin').then(g => { mesh.geometry.dispose(); mesh.geometry = g; })
+    .catch(() => manager.onError(name + '.bin'));
+  // banlinje
+  const N = 360, pts = new Float32Array(N*3);
+  const lineGeo = new THREE.BufferGeometry(); lineGeo.setAttribute('position', new THREE.BufferAttribute(pts,3));
+  const line = new THREE.LineLoop(lineGeo, new THREE.LineBasicMaterial({ color: 0xffc9a8, transparent:true, opacity:0.22, depthWrite:false }));
+  plane.add(line);
+  moons[name] = { ...m, mesh, line, pts, plane, world:new THREE.Vector3(), label:document.getElementById(name==='phobos'?'lPhobos':'lDeimos') };
+}
+function aOf(m){ return THREE.MathUtils.lerp(m.aVis, m.a / R_MARS, distBlend); }
+function updateOrbitLine(m){
+  const a = aOf(m), w = THREE.MathUtils.degToRad(m.peri), n = m.pts.length/3;
+  for (let i=0;i<n;i++){
+    const nu = i/n*Math.PI*2, r = a*(1-m.e*m.e)/(1+m.e*Math.cos(nu)), th = w + nu;
+    m.pts[i*3] = r*Math.cos(th); m.pts[i*3+1] = 0; m.pts[i*3+2] = -r*Math.sin(th);
+  }
+  m.line.geometry.attributes.position.needsUpdate = true;
+  m.line.geometry.computeBoundingSphere();
+}
+function solveKepler(M, e){ let E = M; for (let k=0;k<6;k++) E = E - (E - e*Math.sin(E) - M)/(1 - e*Math.cos(E)); return E; }
+function placeMoon(m, tHours){
+  const M = m.M0 + 2*Math.PI*tHours/m.period;
+  const E = solveKepler(M % (2*Math.PI), m.e);
+  const nu = 2*Math.atan2(Math.sqrt(1+m.e)*Math.sin(E/2), Math.sqrt(1-m.e)*Math.cos(E/2));
+  const a = aOf(m), r = a*(1 - m.e*Math.cos(E)), th = THREE.MathUtils.degToRad(m.peri) + nu;
+  m.mesh.position.set(r*Math.cos(th), 0, -r*Math.sin(th));
+  m.mesh.rotation.y = th;                    // bunden rotation: samma sida mot Mars (modellens −x pekar mot Mars)
+  m.mesh.getWorldPosition(m.world);
+}
+
+/* ---------- efterbehandling ---------- */
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth/2, innerHeight/2), 0.38, 0.65, 0.82);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+
+/* ---------- kamera ---------- */
+function homeDistance(){ const asp = innerWidth/innerHeight; return asp < 0.8 ? 6.6/Math.max(asp,0.45)*0.62 : 6.1; }
+camera.position.set(0.9, 0.95, homeDistance());
+let follow = 'mars';
+const camGoal = { active:true, target:new THREE.Vector3(), dist:homeDistance() };
+
+/* ---------- UI ---------- */
+const SPEEDS = [0, 1, 60, 900, 3000, 9000, 30000];
+const SPEED_TXT = ['Paus','Verklig tid','1 min/s','15 min/s','50 min/s','2,5 h/s','8,3 h/s'];
+const spd = document.getElementById('spd'), spdV = document.getElementById('spdV');
+const hgt = document.getElementById('hgt'), hgtV = document.getElementById('hgtV');
+let speed = SPEEDS[+spd.value];
+const syncSpd = () => { speed = SPEEDS[+spd.value]; spdV.textContent = SPEED_TXT[+spd.value]; };
+const syncHgt = () => { setHeight(+hgt.value); hgtV.textContent = (+hgt.value).toLocaleString('sv') + '×'; };
+spd.oninput = syncSpd; hgt.oninput = syncHgt; syncSpd(); syncHgt();
+
+const distBtn = document.getElementById('dist');
+distBtn.onclick = () => {
+  distTarget = distTarget ? 0 : 1; distBtn.classList.toggle('on', !!distTarget);
+  if (follow === 'mars') { camGoal.active = true; camGoal.dist = distTarget ? 15 : homeDistance(); }
+};
+document.getElementById('lbls').onclick = e => { e.currentTarget.classList.toggle('on'); document.body.classList.toggle('nolabels'); };
+document.getElementById('orb').onclick = e => { const on = e.currentTarget.classList.toggle('on'); for (const m of Object.values(moons)) m.line.visible = on; };
+document.getElementById('credBtn').onclick = () => document.getElementById('cred').classList.add('show');
+document.getElementById('credX').onclick = () => document.getElementById('cred').classList.remove('show');
+
+const info = document.getElementById('info');
+function showInfo(key){
+  const t = TEXT[key];
+  document.getElementById('iKick').textContent = t.kick;
+  document.getElementById('iName').textContent = t.name;
+  document.getElementById('iText').textContent = t.text;
+  document.getElementById('iFacts').innerHTML = t.facts.map(([a,b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
+  info.classList.remove('hide');
+}
+document.getElementById('infoX').onclick = () => info.classList.add('hide');
+
+function select(key){
+  follow = key;
+  document.querySelectorAll('.body-btn').forEach(b => b.classList.toggle('on', b.dataset.body === key));
+  showInfo(key);
+  camGoal.active = true;
+  camGoal.dist = key === 'mars' ? (distTarget ? 15 : homeDistance()) : (key === 'phobos' ? 0.62 : 0.42);
+  controls.autoRotate = key === 'mars';
+  if (key !== 'mars') {
+    // kameran hamnar på månens yttre sida så att Mars syns bakom den
+    const m = moons[key];
+    camGoal.local = new THREE.Vector3(1, 0.32, 0.55).normalize();
+    m.mesh.updateWorldMatrix(true, false);
+    const q = new THREE.Quaternion(); m.mesh.getWorldQuaternion(q);
+    localOff.copy(camera.position).sub(m.world).applyQuaternion(q.invert());
+  }
+}
+document.querySelectorAll('.body-btn').forEach(b => b.onclick = () => select(b.dataset.body));
+moons.phobos.label.onclick = () => select('phobos');
+moons.deimos.label.onclick = () => select('deimos');
+if (innerWidth > 760) showInfo('mars'); else info.classList.add('hide');
+
+// avbryt automatisk kameraflytt när användaren själv drar/zoomar
+controls.addEventListener('start', () => { camGoal.active = false; hideHint(); });
+const hint = document.getElementById('hint');
+function hideHint(){ hint.classList.add('gone'); }
+setTimeout(hideHint, 7000);
+
+/* ---------- loop ---------- */
+let simH = 0;                     // simulerade timmar
+const clock = new THREE.Clock();
+const localOff = new THREE.Vector3();
+const tmp = new THREE.Vector3(), prevTarget = new THREE.Vector3(), proj = new THREE.Vector3();
+const clockEl = document.getElementById('clock'), rotEl = document.getElementById('rot');
+
+function fmtH(h){
+  if (h < 48) return '+' + h.toFixed(1).replace('.',',') + ' h';
+  return '+' + (h/24).toFixed(1).replace('.',',') + ' dygn';
+}
+
+function occluded(p){
+  // skymmer Mars (radie ~1) månen sett från kameran?
+  const c = new THREE.Vector3(); mars.getWorldPosition(c);
+  const d = tmp.copy(p).sub(camera.position); const L = d.length(); d.divideScalar(L);
+  const oc = c.clone().sub(camera.position); const t = oc.dot(d);
+  if (t < 0 || t > L) return false;
+  return oc.lengthSq() - t*t < 0.98;
+}
+
+function frame(){
+  const dt = Math.min(clock.getDelta(), 0.1);
+  simH += dt * speed / 3600;
+
+  // avstånd: mjuk övergång
+  const prevBlend = distBlend;
+  distBlend += (distTarget - distBlend) * Math.min(1, dt*2.2);
+  if (Math.abs(distBlend - prevBlend) > 1e-5 || !moons.phobos.inited) {
+    for (const m of Object.values(moons)) { updateOrbitLine(m); m.inited = true; }
+    setShadowBox(THREE.MathUtils.lerp(4.6, 7.6, distBlend));
+  }
+
+  mars.rotation.y = 2*Math.PI * simH / DAY_MARS + 2.2;
+  for (const m of Object.values(moons)) placeMoon(m, simH);
+
+  // solriktning till shaders
+  hazeU.sunView.value.copy(SUN_DIR).transformDirection(camera.matrixWorldInverse);
+  atmMat.uniforms.sunDir.value.copy(SUN_DIR);
+  mars.getWorldPosition(atmMat.uniforms.center.value);
+
+  // kameran följer vald kropp
+  if (follow === 'mars') {
+    controls.target.lerp(tmp.set(0,0,0), 0.06);
+  } else {
+    // följ månen i dess eget (medroterande) system – Mars ligger kvar i bakgrunden
+    const m = moons[follow];
+    const q = new THREE.Quaternion(); m.mesh.getWorldQuaternion(q);
+    if (camGoal.active && camGoal.local) {
+      const want = camGoal.local.clone().multiplyScalar(camGoal.dist);
+      localOff.lerp(want, Math.min(1, dt*1.6));
+      if (localOff.distanceTo(want) < 0.01) { camGoal.active = false; camGoal.local = null; }
+    }
+    controls.target.lerp(m.world, camGoal.local ? Math.min(1, dt*3) : 1);
+    camera.position.copy(m.world).add(localOff.clone().applyQuaternion(q));
+    controls.update();
+    localOff.copy(camera.position).sub(m.world).applyQuaternion(q.invert());
+  }
+  if (camGoal.active && follow === 'mars') {
+    const off = camera.position.clone().sub(controls.target);
+    const cur = off.length(), want = camGoal.dist;
+    const nd = cur + (want - cur) * Math.min(1, dt*2.0);
+    camera.position.copy(controls.target).add(off.setLength(nd));
+    if (Math.abs(nd - want) < 0.01) camGoal.active = false;
+  }
+  controls.minDistance = follow === 'mars' ? 1.25 : 0.2;
+  if (follow === 'mars') controls.update();
+
+  skyGroup.position.copy(camera.position);
+
+  // etiketter
+  for (const m of Object.values(moons)) {
+    proj.copy(m.world).project(camera);
+    const hidden = proj.z > 1 || occluded(m.world) || follow === (m.label.id === 'lPhobos' ? 'phobos' : 'deimos');
+    m.label.classList.toggle('off', hidden);
+    const x = (proj.x*.5+.5)*innerWidth, y = (-proj.y*.5+.5)*innerHeight;
+    m.label.style.transform = `translate(${x + 10}px, ${y - 11}px)`;
+  }
+
+  clockEl.textContent = 'Simulerad tid ' + fmtH(simH);
+  rotEl.textContent = speed ? 'Phobos: ' + (simH / MOONS.phobos.period).toFixed(1).replace('.',',') + ' varv' : 'pausad';
+
+  composer.render();
+  requestAnimationFrame(frame);
+}
+
+manager.onLoad = () => { loadEl.classList.add('done'); };
+// säkerhetsnät om onLoad redan körts
+setTimeout(() => { if (!loadEl.classList.contains('done') && !loadEl.querySelector('.err')) loadEl.classList.add('done'); }, 20000);
+
+function viewOffset(){
+  // på smala skärmar: lyft upp Mars ovanför kontrollerna
+  if (innerWidth <= 760) camera.setViewOffset(innerWidth, innerHeight, 0, innerHeight*0.11, innerWidth, innerHeight);
+  else camera.clearViewOffset();
+}
+viewOffset();
+addEventListener('resize', () => {
+  camera.aspect = innerWidth/innerHeight; viewOffset(); camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight);
+  bloom.resolution.set(innerWidth/2, innerHeight/2);
+});
+
+window.__mars = { scene, camera, controls, moons, mars, select, setHeight, get simH(){ return simH; }, set simH(v){ simH = v; } };
+frame();
+</script>
+</body>
+</html>
