@@ -17,45 +17,50 @@
   .ui > * { pointer-events:auto; }
 
   /* titel */
-  .title { top:max(22px,env(safe-area-inset-top)); left:28px; }
-  .title a { color:var(--dim); text-decoration:none; font:500 12px/1 'Space Grotesk'; letter-spacing:.12em; text-transform:uppercase; }
+  .title { top:max(18px,env(safe-area-inset-top)); left:22px; }
+  .title a { color:var(--dim); text-decoration:none; font:500 11px/1 'Space Grotesk'; letter-spacing:.14em; text-transform:uppercase; }
   .title a:hover { color:var(--ink); }
-  .title h1 { font:300 clamp(44px,8vw,92px)/.9 'Space Grotesk'; letter-spacing:.2em; margin:14px 0 8px -4px; text-shadow:0 0 40px rgba(226,135,90,.35); }
-  .title p { font:400 13px/1.5 'Space Grotesk'; color:var(--dim); letter-spacing:.04em; max-width:310px; }
+  .title h1 { font:300 52px/.9 'Space Grotesk'; letter-spacing:.22em; margin:10px 0 0 -3px; text-shadow:0 0 40px rgba(226,135,90,.35); }
 
-  /* kroppskort */
-  .bodies { bottom:max(24px,env(safe-area-inset-bottom)); left:24px; display:flex; gap:10px; flex-wrap:wrap; }
-  .body-btn { background:var(--glass); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); border:1px solid var(--line); color:var(--ink);
-    border-radius:16px; padding:12px 16px 12px 14px; display:flex; gap:12px; align-items:center; cursor:pointer; font:inherit; text-align:left; transition:.25s; min-width:150px; }
-  .body-btn:hover { border-color:rgba(255,210,180,.4); }
-  .body-btn.on { border-color:var(--rust); box-shadow:0 0 0 1px var(--rust) inset, 0 10px 40px -10px rgba(226,135,90,.5); }
-  .body-btn i { width:30px; height:30px; border-radius:50%; flex:none; background-size:cover; box-shadow:inset -6px -4px 10px rgba(0,0,0,.7); }
-  .body-btn b { display:block; font:500 15px/1.1 'Space Grotesk'; letter-spacing:.04em; }
-  .body-btn small { color:var(--dim); font-size:11.5px; }
+  .glass { background:var(--glass); backdrop-filter:blur(16px) saturate(1.2); -webkit-backdrop-filter:blur(16px) saturate(1.2); border:1px solid var(--line); }
 
   /* info */
-  .info { top:max(22px,env(safe-area-inset-top)); right:24px; width:300px; background:var(--glass); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
-    border:1px solid var(--line); border-radius:18px; padding:18px 20px; transition:opacity .4s, transform .4s; }
-  .info.hide { opacity:0; transform:translateY(-8px); pointer-events:none; }
-  .info .kick { font:500 11px/1 'Space Grotesk'; color:var(--rust); letter-spacing:.16em; text-transform:uppercase; }
-  .info h2 { font:400 26px/1.1 'Space Grotesk'; letter-spacing:.06em; margin:8px 0 10px; }
-  .info p { font-size:13px; line-height:1.55; color:rgba(244,236,230,.78); }
-  .info dl { display:grid; grid-template-columns:auto 1fr; gap:6px 14px; margin-top:14px; padding-top:12px; border-top:1px solid var(--line); font-size:12.5px; }
+  .info { top:max(18px,env(safe-area-inset-top)); right:18px; width:272px; border-radius:16px; padding:14px 16px 14px; transition:opacity .35s, transform .35s; }
+  .info.hide { opacity:0; transform:translateY(-6px); pointer-events:none; }
+  .info .kick { font:500 10.5px/1 'Space Grotesk'; color:var(--rust); letter-spacing:.16em; text-transform:uppercase; }
+  .info h2 { font:400 22px/1.1 'Space Grotesk'; letter-spacing:.05em; margin:6px 0 8px; }
+  .info p { font-size:13px; line-height:1.5; color:rgba(244,236,230,.82); }
+  .info dl { display:grid; grid-template-columns:auto 1fr; gap:4px 12px; margin-top:10px; padding-top:10px; border-top:1px solid var(--line); font-size:12.5px; }
   .info dt { color:var(--dim); }
-  .info dd { text-align:right; font-variant-numeric:tabular-nums; }
-  .info .x { position:absolute; top:12px; right:12px; background:none; border:0; color:var(--dim); font-size:18px; cursor:pointer; width:28px; height:28px; }
+  .info dl div { display:contents; }
+  .info dd { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .info .short { display:none; }
+  .info .x { position:absolute; top:8px; right:8px; background:none; border:0; color:var(--dim); font-size:20px; line-height:1; cursor:pointer; width:32px; height:32px; }
 
-  /* kontroller */
-  .ctrl { bottom:max(24px,env(safe-area-inset-bottom)); right:24px; width:300px; background:var(--glass); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
-    border:1px solid var(--line); border-radius:18px; padding:14px 18px 16px; font-size:12.5px; }
-  .ctrl .row { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:6px 0; }
-  .ctrl label { color:var(--dim); }
-  .ctrl .val { font:500 12.5px 'Space Grotesk'; font-variant-numeric:tabular-nums; min-width:70px; text-align:right; }
-  .ctrl input[type=range] { width:100%; accent-color:var(--rust); margin:2px 0 6px; }
-  .seg { display:flex; gap:6px; margin-top:8px; }
-  .seg button { flex:1; background:rgba(255,255,255,.04); border:1px solid var(--line); color:var(--ink); border-radius:10px; padding:8px 6px; font:500 12px 'Space Grotesk'; cursor:pointer; letter-spacing:.02em; }
-  .seg button.on { background:rgba(226,135,90,.18); border-color:var(--rust); }
-  .clock { font:500 11px 'Space Grotesk'; color:var(--dim); letter-spacing:.06em; margin-top:10px; display:flex; justify-content:space-between; }
+  /* docka längst ner */
+  .dock { bottom:max(16px,calc(env(safe-area-inset-bottom) + 8px)); left:50%; transform:translateX(-50%); display:flex; align-items:center; gap:4px; padding:4px; border-radius:16px; }
+  .dock button { background:none; border:0; color:var(--ink); font:500 14px/1 'Space Grotesk'; letter-spacing:.02em; cursor:pointer; border-radius:12px; height:40px; padding:0 14px; display:flex; align-items:center; gap:8px; white-space:nowrap; transition:background .2s; }
+  .dock button:hover { background:rgba(255,255,255,.06); }
+  .dock .body.on { background:rgba(226,135,90,.2); box-shadow:inset 0 0 0 1px rgba(226,135,90,.65); }
+  .dock .body i { width:12px; height:12px; border-radius:50%; flex:none; }
+  .dock .sep { width:1px; height:22px; background:var(--line); margin:0 2px; }
+  .dock #spd { color:var(--dim); font-variant-numeric:tabular-nums; min-width:92px; justify-content:center; }
+  .dock #spd b { color:var(--ink); font-weight:500; }
+  .dock #gear { width:40px; padding:0; justify-content:center; font-size:17px; }
+  .dock #gear.on { background:rgba(255,255,255,.1); }
+
+  /* inställningar */
+  .panel { bottom:calc(max(16px,calc(env(safe-area-inset-bottom) + 8px)) + 56px); left:50%; transform:translateX(-50%); width:300px; border-radius:16px; padding:14px 16px 12px; font-size:13px; transition:opacity .25s, transform .25s; }
+  .panel.hide { opacity:0; transform:translate(-50%,6px); pointer-events:none; }
+  .panel .row { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .panel label { color:var(--dim); }
+  .panel .val { font:500 13px 'Space Grotesk'; font-variant-numeric:tabular-nums; }
+  .panel input[type=range] { width:100%; accent-color:var(--rust); margin:6px 0 10px; height:22px; }
+  .seg { display:flex; gap:6px; }
+  .seg button { flex:1; background:rgba(255,255,255,.04); border:1px solid var(--line); color:var(--ink); border-radius:10px; height:36px; font:500 13px 'Space Grotesk'; cursor:pointer; }
+  .seg button.on { background:rgba(226,135,90,.18); border-color:rgba(226,135,90,.7); }
+  .panel .foot { display:flex; justify-content:space-between; margin-top:10px; font:500 11.5px 'Space Grotesk'; color:var(--dim); letter-spacing:.03em; }
+  .panel .foot button { background:none; border:0; color:var(--dim); font:inherit; text-decoration:underline; cursor:pointer; padding:0; }
 
   /* etiketter */
   .lbl { position:fixed; left:0; top:0; z-index:4; pointer-events:auto; cursor:pointer; font:500 11px/1 'Space Grotesk'; letter-spacing:.18em; text-transform:uppercase;
@@ -64,8 +69,6 @@
   .lbl.off { opacity:0; pointer-events:none; }
   body.nolabels .lbl { opacity:0; pointer-events:none; }
 
-  .credit { bottom:6px; left:50%; transform:translateX(-50%); font-size:10px; color:rgba(244,236,230,.36); white-space:nowrap; }
-  .credit button { background:none; border:0; color:inherit; font:inherit; text-decoration:underline; cursor:pointer; }
   .credits-modal { position:fixed; inset:0; z-index:20; display:none; place-items:center; background:rgba(0,0,0,.6); }
   .credits-modal.show { display:grid; }
   .credits-modal div { max-width:520px; margin:20px; background:#120c0d; border:1px solid var(--line); border-radius:18px; padding:22px 24px; font-size:13px; line-height:1.6; color:rgba(244,236,230,.85); }
@@ -81,26 +84,37 @@
   #load span::after { content:""; position:absolute; inset:0; background:var(--rust); transform-origin:left; transform:scaleX(var(--p,0)); transition:transform .3s; }
   .err { color:#ff9a8a !important; letter-spacing:.05em !important; max-width:300px; line-height:1.6; }
 
-  .hint { position:fixed; z-index:5; left:50%; top:50%; transform:translate(-50%,180px); font:400 12px 'Space Grotesk'; letter-spacing:.14em; color:var(--dim); pointer-events:none; transition:opacity 1.5s; text-transform:uppercase; }
+  .hint { position:fixed; z-index:5; left:50%; bottom:calc(max(16px,calc(env(safe-area-inset-bottom) + 8px)) + 62px); transform:translateX(-50%); font:400 11px 'Space Grotesk'; letter-spacing:.16em; color:var(--dim); pointer-events:none; transition:opacity 1.5s; text-transform:uppercase; white-space:nowrap; }
   .hint.gone { opacity:0; }
 
   @media (max-width:760px) {
-    .title { left:18px; }
-    .title h1 { font-size:46px; margin-top:10px; }
-    .title p { display:none; }
-    .info { left:12px; right:12px; width:auto; top:auto; bottom:calc(206px + env(safe-area-inset-bottom)); padding:14px 16px; }
-    .info p { font-size:12.5px; }
-    .info dl { display:none; }
-    .bodies { left:12px; right:12px; bottom:calc(150px + env(safe-area-inset-bottom)); gap:6px; flex-wrap:nowrap; }
-    .body-btn { min-width:0; flex:1; padding:9px 10px; gap:8px; border-radius:13px; }
-    .body-btn i { width:22px; height:22px; }
-    .body-btn small { display:none; }
-    .ctrl { left:12px; right:12px; width:auto; bottom:calc(14px + env(safe-area-inset-bottom)); padding:10px 14px 12px; }
-    .ctrl .row.h, .ctrl input.h { display:none; }
-    .ctrl .seg { margin-top:4px; }
-    .ctrl .clock { margin-top:8px; }
-    .credit { display:none; }
-    .hint { top:auto; bottom:calc(330px + env(safe-area-inset-bottom)); transform:translateX(-50%); white-space:nowrap; font-size:10.5px; }
+    .title { left:16px; }
+    .title h1 { font-size:30px; margin-top:8px; }
+    .info { left:10px; right:10px; width:auto; top:auto; bottom:calc(max(16px,calc(env(safe-area-inset-bottom) + 8px)) + 56px); padding:12px 14px; }
+    .info h2 { font-size:19px; margin:5px 0 6px; }
+    .info p { font-size:13px; }
+    .info .long { display:none; }
+    .info .short { display:block; }
+    .info dl { grid-template-columns:1fr 1fr; gap:8px 12px; margin-top:10px; padding-top:10px; }
+    .info dl div { display:block; }
+    .info dl div.xtra { display:none; }
+    .info dt { font-size:11px; letter-spacing:.02em; }
+    .info dd { text-align:left; font:500 14px 'Space Grotesk'; margin-top:2px; }
+    .dock { left:10px; right:10px; transform:none; gap:2px; }
+    .dock button { padding:0 6px; font-size:13.5px; height:44px; gap:6px; }
+    .dock .body { flex:1; justify-content:center; }
+    .dock .body i { width:9px; height:9px; }
+    .dock #spd { min-width:0; padding:0 6px; flex:none; }
+    .dock #spd .ic { display:none; }
+    .dock #gear { width:38px; flex:none; }
+    .dock .sep { display:none; }
+    .panel { left:10px; right:10px; width:auto; transform:none; }
+    .panel.hide { transform:translateY(6px); }
+    .hint { font-size:10px; letter-spacing:.12em; }
+  }
+  @media (max-width:380px) {
+    .dock .body i { display:none; }
+    .dock button { font-size:13px; }
   }
 </style>
 <script type="importmap">
@@ -118,53 +132,52 @@
 <header class="ui title">
   <a href="../">← Sandlådan</a>
   <h1>MARS</h1>
-  <p>Den röda planeten med sina två månar. Dra för att snurra, nyp eller scrolla för att zooma.</p>
 </header>
 
-<aside class="ui info" id="info">
+<aside class="ui info glass" id="info">
   <button class="x" id="infoX" aria-label="Stäng">×</button>
   <div class="kick" id="iKick">Planet</div>
   <h2 id="iName">Mars</h2>
-  <p id="iText"></p>
+  <p id="iText" class="long"></p>
+  <p id="iShort" class="short"></p>
   <dl id="iFacts"></dl>
 </aside>
 
-<nav class="ui bodies">
-  <button class="body-btn on" data-body="mars"><i style="background:radial-gradient(circle at 35% 35%,#e9a476,#a4512d 60%,#3a1a10)"></i><span><b>Mars</b><small>3 390 km radie</small></span></button>
-  <button class="body-btn" data-body="phobos"><i style="background:radial-gradient(circle at 35% 35%,#b0a69e,#6a615b 60%,#231f1d)"></i><span><b>Phobos</b><small>varv på 7 h 39 min</small></span></button>
-  <button class="body-btn" data-body="deimos"><i style="background:radial-gradient(circle at 35% 35%,#c2b8ae,#7a7068 60%,#2a2522)"></i><span><b>Deimos</b><small>varv på 30 h 18 min</small></span></button>
-</nav>
-
-<section class="ui ctrl">
-  <div class="row"><label for="spd">Tidsfart</label><span class="val" id="spdV"></span></div>
-  <input type="range" id="spd" min="0" max="6" step="1" value="3">
-  <div class="row h"><label for="hgt">Höjdöverdrift</label><span class="val" id="hgtV"></span></div>
-  <input type="range" id="hgt" min="1" max="10" step="0.5" value="4" class="h">
+<section class="ui panel glass hide" id="panel">
+  <div class="row"><label for="hgt">Höjdöverdrift</label><span class="val" id="hgtV"></span></div>
+  <input type="range" id="hgt" min="0" max="40" step="1" value="20">
   <div class="seg">
-    <button id="dist" title="Växla mellan visualiserade och verkliga avstånd">Verkliga avstånd</button>
     <button id="lbls" class="on">Namn</button>
     <button id="orb" class="on">Banor</button>
   </div>
-  <div class="clock"><span id="clock">+0 h</span><span id="rot"></span></div>
+  <div class="foot"><span id="clock">+0 h</span><button id="credBtn">Källor</button></div>
 </section>
 
-<div class="hint" id="hint">Dra · zooma · klicka på en måne</div>
+<nav class="ui dock glass">
+  <button class="body on" data-body="mars"><i style="background:#d97a4a"></i>Mars</button>
+  <button class="body" data-body="phobos"><i style="background:#a89d94"></i>Phobos</button>
+  <button class="body" data-body="deimos"><i style="background:#c9bfb5"></i>Deimos</button>
+  <span class="sep"></span>
+  <button id="spd" aria-label="Tidsfart"></button>
+  <button id="gear" aria-label="Inställningar">⚙︎</button>
+</nav>
+
+<div class="hint" id="hint">Dra · zooma · välj en måne</div>
 
 <div class="lbl" id="lPhobos">Phobos</div>
 <div class="lbl" id="lDeimos">Deimos</div>
 
-<div class="ui credit">Bilder och data: NASA · USGS · Ernst m.fl. 2023 – <button id="credBtn">källor</button></div>
 <div class="credits-modal" id="cred"><div>
   <h3>Källor</h3>
   <ul>
     <li><b>Mars yta:</b> färgkarta byggd på NASA Viking- och Mars Global Surveyor-bilder (USGS), via CelestiaContent.</li>
     <li><b>Mars höjd:</b> höjd- och normalkarta framräknad från en USGS-höjdmodell (MOLA, NASA). Höjden överdrivs med reglaget.</li>
-    <li><b>Phobos &amp; Deimos texturer:</b> NASA 3D Resources (bygger på P. Stookes kartor, NASA PDS).</li>
+    <li><b>Phobos &amp; Deimos texturer:</b> NASA 3D Resources (bygger på P. Stookes kartor, NASA PDS). Ytans småskaliga höjd är framräknad ur kartornas skuggning.</li>
     <li><b>Phobos &amp; Deimos form:</b> 3D-modeller från Ernst m.fl. 2023, <i>Earth, Planets and Space</i> (CC BY 4.0).</li>
     <li><b>Stjärnhimmel:</b> Hipparcos stjärnkarta, NASA 3D Resources.</li>
     <li><b>Banor &amp; mått:</b> NASA Planetary Fact Sheet – Mars och dess satelliter.</li>
   </ul>
-  <p style="margin-top:10px;color:var(--dim)">Avstånd och månarnas storlek är förstorade för att synas. Omloppstider, rotation, lutningar och banornas form följer de verkliga värdena.</p>
+  <p style="margin-top:10px;color:var(--dim)">Månarna är förstorade ungefär 28 gånger för att synas, och höjderna på Mars överdrivs med reglaget. Avstånden mellan Mars och månarna, omloppstider, rotation, lutningar och banornas form följer de verkliga värdena.</p>
   <button id="credX">Stäng</button>
 </div></div>
 
@@ -180,22 +193,26 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 const R_MARS = 3389.5;                // km
 const DAY_MARS = 24.6229;             // h, siderisk rotation
 const TILT = 25.19;                   // grader
-const MOON_EXAG = 34;                 // månarna förstorade så här många gånger
+const MR = 0.5;                       // Mars radie i scenens enheter
+const MOON_K = 28;                    // månarnas förstoring (relativt scenens tidigare skala)
 const MOONS = {
-  phobos: { a: 9376,  e: 0.0151,  inc: 1.08, period: 7.6538,  node: 40,  peri: 150, M0: 0.4, aVis: 2.25 },
-  deimos: { a: 23463, e: 0.00033, inc: 1.79, period: 30.312,  node: 220, peri: 260, M0: 3.6, aVis: 3.95 },
+  phobos: { a: 9376,  e: 0.0151,  inc: 1.08, period: 7.6538,  node: 40,  peri: 150, M0: 0.4, disp: 0.006 },
+  deimos: { a: 23463, e: 0.00033, inc: 1.79, period: 30.312,  node: 220, peri: 260, M0: 3.6, disp: 0.004 },
 };
 
 const TEXT = {
   mars: { kick:'Planet', name:'Mars',
     text:'Ett kallt ökenklot med solsystemets högsta vulkan, Olympus Mons, och den 4 000 km långa kanjonen Valles Marineris. Den tunna atmosfären av koldioxid och rött damm ger planeten dess dis vid horisonten.',
+    short:'Solsystemets högsta vulkan och en 4 000 km lång kanjon – under ett tunt, dammigt dis.',
     facts:[['Radie','3 389,5 km'],['Dygn','24 h 37 min'],['Axellutning','25,19°'],['Högsta punkt','+21,9 km'],['Lägsta punkt','−8,2 km (Hellas)'],['Månar','2']] },
   phobos: { kick:'Inre månen', name:'Phobos',
     text:'Snurrar runt Mars snabbare än planeten roterar – därför går Phobos upp i väster och ner i öster sett från ytan. Den stora kratern Stickney syns på framsidan. Om ca 50 miljoner år slits den sönder och blir en ring.',
-    facts:[['Storlek','27 × 22 × 18 km'],['Omloppstid','7 h 39 min'],['Avstånd från centrum','9 376 km'],['Över ytan','≈ 6 000 km'],['Banlutning','1,08°'],['Excentricitet','0,0151']] },
+    short:'Varvar snabbare än Mars snurrar. Den stora kratern Stickney syns på framsidan.',
+    facts:[['Storlek','27 × 22 × 18 km'],['Ett varv','7 h 39 min'],['Över ytan','≈ 6 000 km'],['Från centrum','9 376 km'],['Banlutning','1,08°'],['Excentricitet','0,0151']] },
   deimos: { kick:'Yttre månen', name:'Deimos',
     text:'Den lilla yttre månen är slät, täckt av ett tjockt lager stoft. Den hinner nästan inte förbi himlen: sett från Mars ekvator står Deimos uppe i ungefär två och ett halvt dygn åt gången.',
-    facts:[['Storlek','15 × 12 × 11 km'],['Omloppstid','30 h 18 min'],['Avstånd från centrum','23 463 km'],['Över ytan','≈ 20 000 km'],['Banlutning','1,79°'],['Excentricitet','0,0003']] },
+    short:'Liten, slät och täckt av stoft. Står uppe i 2,5 dygn åt gången sett från Mars.',
+    facts:[['Storlek','15 × 12 × 11 km'],['Ett varv','30 h 18 min'],['Över ytan','≈ 20 000 km'],['Från centrum','23 463 km'],['Banlutning','1,79°'],['Excentricitet','0,0003']] },
 };
 
 /* ---------- renderer & scen ---------- */
@@ -215,7 +232,7 @@ const camera = new THREE.PerspectiveCamera(32, innerWidth/innerHeight, 0.005, 50
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true; controls.dampingFactor = 0.06;
 controls.enablePan = false;
-controls.minDistance = 1.25; controls.maxDistance = 40;
+controls.minDistance = 0.62; controls.maxDistance = 40;
 controls.rotateSpeed = 0.55; controls.zoomSpeed = 0.8;
 controls.autoRotate = true; controls.autoRotateSpeed = 0.18;
 
@@ -228,7 +245,7 @@ sun.shadow.mapSize.set(2048, 2048);
 sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.01;
 scene.add(sun, sun.target);
 function setShadowBox(s){ const c = sun.shadow.camera; c.left=-s; c.right=s; c.top=s; c.bottom=-s; c.near=20; c.far=40; c.updateProjectionMatrix(); }
-setShadowBox(4.6);
+setShadowBox(3.9);
 scene.add(new THREE.HemisphereLight(0x3a4a66, 0x1a0e0a, 0.08));
 
 /* solskiva långt bort (för bloom) */
@@ -327,33 +344,35 @@ marsMat.onBeforeCompile = sh => {
 };
 const mars = new THREE.Mesh(marsGeo, marsMat);
 mars.castShadow = true; mars.receiveShadow = true;
+mars.scale.setScalar(MR);
 system.add(mars);
-let heightExag = 4;
+let heightExag = 20;
 function setHeight(x){
   heightExag = x;
   const s = x * (hMax - hMin) / R_MARS;
   marsMat.displacementScale = s;
   marsMat.displacementBias = -s * (-hMin) / (hMax - hMin);
-  marsMat.normalScale.set(0.9 + x*0.28, 0.9 + x*0.28);
+  const ns = Math.min(3.2, 0.8 + x*0.12);
+  marsMat.normalScale.set(ns, ns);
 }
 setHeight(heightExag);
 
 /* ---------- atmosfär ---------- */
-const ATM_R = 1.075;
+const ATM_R = 1.1;
 const atmMat = new THREE.ShaderMaterial({
-  uniforms: { sunDir:{ value:new THREE.Vector3() }, center:{ value:new THREE.Vector3() }, Ratm:{ value:ATM_R } },
+  uniforms: { sunDir:{ value:new THREE.Vector3() }, center:{ value:new THREE.Vector3() }, Ratm:{ value:ATM_R*MR }, Rp:{ value:MR } },
   vertexShader: `varying vec3 vW; void main(){ vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
   fragmentShader: `
-    uniform vec3 sunDir; uniform vec3 center; uniform float Ratm; varying vec3 vW;
+    uniform vec3 sunDir; uniform vec3 center; uniform float Ratm; uniform float Rp; varying vec3 vW;
     void main(){
       vec3 D = normalize(vW - cameraPosition);
       vec3 oc = center - cameraPosition;
       float t = dot(oc, D);
       vec3 P = cameraPosition + D*t;              // närmaste punkt till planetens mitt
       float b = length(P - center);               // stötparameter
-      float alt = clamp((b - 1.0) / (Ratm - 1.0), 0.0, 1.0);
+      float alt = clamp((b - Rp) / (Ratm - Rp), 0.0, 1.0);
       float dens = exp(-alt*5.0) * (1.0 - alt);
-      if (b < 1.0) dens = 1.0;
+      if (b < Rp) dens = 1.0;
       vec3 up = normalize(P - center);
       float lit = smoothstep(-0.35, 0.35, dot(up, sunDir));
       float fwd = pow(max(dot(D, sunDir), 0.0), 6.0);
@@ -365,7 +384,7 @@ const atmMat = new THREE.ShaderMaterial({
     }`,
   side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
 });
-const atm = new THREE.Mesh(new THREE.SphereGeometry(ATM_R, 128, 64), atmMat);
+const atm = new THREE.Mesh(new THREE.SphereGeometry(ATM_R*MR, 128, 64), atmMat);
 system.add(atm);
 
 /* ---------- Phobos & Deimos: riktiga former ---------- */
@@ -381,7 +400,7 @@ async function loadMoonGeo(url){
   const idx = new Uint16Array(buf, o, ni);
   const g = new THREE.BufferGeometry();
   const P = new Float32Array(n*3), N = new Float32Array(n*3), U = new Float32Array(n*2);
-  const k = s / R_MARS * MOON_EXAG / 32767;
+  const k = s / R_MARS * MOON_K / 32767;
   for (let i=0;i<n;i++){
     P[i*3]=pos[i*3]*k; P[i*3+1]=pos[i*3+1]*k; P[i*3+2]=pos[i*3+2]*k;
     N[i*3]=nor[i*4]/127; N[i*3+1]=nor[i*4+1]/127; N[i*3+2]=nor[i*4+2]/127;
@@ -396,12 +415,14 @@ async function loadMoonGeo(url){
 }
 
 const moons = {};
-let distBlend = 0, distTarget = 0;        // 0 = visualiserat, 1 = verkligt
 for (const [name, m] of Object.entries(MOONS)) {
   const node = new THREE.Group(); node.rotation.y = THREE.MathUtils.degToRad(m.node);
   const plane = new THREE.Group(); plane.rotation.x = THREE.MathUtils.degToRad(m.inc);
   node.add(plane); system.add(node);
-  const mat = new THREE.MeshStandardMaterial({ map: tex(name + '.jpg'), roughness: 1, metalness: 0 });
+  const hm = tex(name + '_height.jpg', false);
+  const mat = new THREE.MeshStandardMaterial({ map: tex(name + '.jpg'), roughness: 1, metalness: 0,
+    displacementMap: hm, displacementScale: m.disp, displacementBias: -m.disp*0.43,
+    bumpMap: hm, bumpScale: 1.6 });
   const mesh = new THREE.Mesh(new THREE.BufferGeometry(), mat);
   mesh.receiveShadow = true;           // Mars skugga faller på månen (förmörkelse)
   plane.add(mesh);
@@ -414,7 +435,7 @@ for (const [name, m] of Object.entries(MOONS)) {
   plane.add(line);
   moons[name] = { ...m, mesh, line, pts, plane, world:new THREE.Vector3(), label:document.getElementById(name==='phobos'?'lPhobos':'lDeimos') };
 }
-function aOf(m){ return THREE.MathUtils.lerp(m.aVis, m.a / R_MARS, distBlend); }
+function aOf(m){ return m.a / R_MARS * MR; }       // verkliga avstånd (i Mars-radier)
 function updateOrbitLine(m){
   const a = aOf(m), w = THREE.MathUtils.degToRad(m.peri), n = m.pts.length/3;
   for (let i=0;i<n;i++){
@@ -446,23 +467,23 @@ composer.addPass(new OutputPass());
 function homeDistance(){ const asp = innerWidth/innerHeight; return asp < 0.8 ? 6.6/Math.max(asp,0.45)*0.62 : 6.1; }
 camera.position.set(0.9, 0.95, homeDistance());
 let follow = 'mars';
+for (const m of Object.values(moons)) updateOrbitLine(m);
 const camGoal = { active:true, target:new THREE.Vector3(), dist:homeDistance() };
 
 /* ---------- UI ---------- */
-const SPEEDS = [0, 1, 60, 900, 3000, 9000, 30000];
-const SPEED_TXT = ['Paus','Verklig tid','1 min/s','15 min/s','50 min/s','2,5 h/s','8,3 h/s'];
-const spd = document.getElementById('spd'), spdV = document.getElementById('spdV');
+const SPEEDS = [0, 60, 900, 3600, 14400];
+const SPEED_TXT = ['Paus', '1 min/s', '15 min/s', '1 h/s', '4 h/s'];
+let spdI = 2, speed = SPEEDS[spdI];
+const spdBtn = document.getElementById('spd');
+const syncSpd = () => { speed = SPEEDS[spdI]; spdBtn.innerHTML = '<span class="ic">' + (spdI ? '▶︎' : '❚❚') + '</span><b>' + SPEED_TXT[spdI] + '</b>'; };
+spdBtn.onclick = () => { spdI = (spdI + 1) % SPEEDS.length; syncSpd(); };
+syncSpd();
 const hgt = document.getElementById('hgt'), hgtV = document.getElementById('hgtV');
-let speed = SPEEDS[+spd.value];
-const syncSpd = () => { speed = SPEEDS[+spd.value]; spdV.textContent = SPEED_TXT[+spd.value]; };
-const syncHgt = () => { setHeight(+hgt.value); hgtV.textContent = (+hgt.value).toLocaleString('sv') + '×'; };
-spd.oninput = syncSpd; hgt.oninput = syncHgt; syncSpd(); syncHgt();
+const syncHgt = () => { setHeight(+hgt.value); hgtV.textContent = +hgt.value ? (+hgt.value) + '× verklig höjd' : 'av'; };
+hgt.oninput = syncHgt; syncHgt();
 
-const distBtn = document.getElementById('dist');
-distBtn.onclick = () => {
-  distTarget = distTarget ? 0 : 1; distBtn.classList.toggle('on', !!distTarget);
-  if (follow === 'mars') { camGoal.active = true; camGoal.dist = distTarget ? 15 : homeDistance(); }
-};
+const panel = document.getElementById('panel'), gear = document.getElementById('gear');
+gear.onclick = () => { const open = panel.classList.toggle('hide'); gear.classList.toggle('on', !open); if (!open && innerWidth <= 760) info.classList.add('hide'); };
 document.getElementById('lbls').onclick = e => { e.currentTarget.classList.toggle('on'); document.body.classList.toggle('nolabels'); };
 document.getElementById('orb').onclick = e => { const on = e.currentTarget.classList.toggle('on'); for (const m of Object.values(moons)) m.line.visible = on; };
 document.getElementById('credBtn').onclick = () => document.getElementById('cred').classList.add('show');
@@ -474,17 +495,23 @@ function showInfo(key){
   document.getElementById('iKick').textContent = t.kick;
   document.getElementById('iName').textContent = t.name;
   document.getElementById('iText').textContent = t.text;
-  document.getElementById('iFacts').innerHTML = t.facts.map(([a,b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
+  document.getElementById('iShort').textContent = t.short;
+  document.getElementById('iFacts').innerHTML = t.facts.map(([a,b],i) => `<div${i > 3 ? ' class="xtra"' : ''}><dt>${a}</dt><dd>${b}</dd></div>`).join('');
   info.classList.remove('hide');
 }
 document.getElementById('infoX').onclick = () => info.classList.add('hide');
 
 function select(key){
+  if (key === follow && camGoal.active === false) {           // tryck igen = visa/dölj fakta
+    if (info.classList.contains('hide')) showInfo(key); else info.classList.add('hide');
+    return;
+  }
   follow = key;
-  document.querySelectorAll('.body-btn').forEach(b => b.classList.toggle('on', b.dataset.body === key));
+  document.querySelectorAll('.dock .body').forEach(b => b.classList.toggle('on', b.dataset.body === key));
   showInfo(key);
+  if (innerWidth <= 760) { panel.classList.add('hide'); gear.classList.remove('on'); }
   camGoal.active = true;
-  camGoal.dist = key === 'mars' ? (distTarget ? 15 : homeDistance()) : (key === 'phobos' ? 0.62 : 0.42);
+  camGoal.dist = key === 'mars' ? homeDistance() : (key === 'phobos' ? 0.6 : 0.42);
   controls.autoRotate = key === 'mars';
   if (key !== 'mars') {
     // kameran hamnar på månens yttre sida så att Mars syns bakom den
@@ -495,7 +522,7 @@ function select(key){
     localOff.copy(camera.position).sub(m.world).applyQuaternion(q.invert());
   }
 }
-document.querySelectorAll('.body-btn').forEach(b => b.onclick = () => select(b.dataset.body));
+document.querySelectorAll('.dock .body').forEach(b => b.onclick = () => select(b.dataset.body));
 moons.phobos.label.onclick = () => select('phobos');
 moons.deimos.label.onclick = () => select('deimos');
 if (innerWidth > 760) showInfo('mars'); else info.classList.add('hide');
@@ -511,7 +538,7 @@ let simH = 0;                     // simulerade timmar
 const clock = new THREE.Clock();
 const localOff = new THREE.Vector3();
 const tmp = new THREE.Vector3(), prevTarget = new THREE.Vector3(), proj = new THREE.Vector3();
-const clockEl = document.getElementById('clock'), rotEl = document.getElementById('rot');
+const clockEl = document.getElementById('clock');
 
 function fmtH(h){
   if (h < 48) return '+' + h.toFixed(1).replace('.',',') + ' h';
@@ -524,20 +551,13 @@ function occluded(p){
   const d = tmp.copy(p).sub(camera.position); const L = d.length(); d.divideScalar(L);
   const oc = c.clone().sub(camera.position); const t = oc.dot(d);
   if (t < 0 || t > L) return false;
-  return oc.lengthSq() - t*t < 0.98;
+  return oc.lengthSq() - t*t < MR*MR*0.98;
 }
 
 function frame(){
   const dt = Math.min(clock.getDelta(), 0.1);
   simH += dt * speed / 3600;
 
-  // avstånd: mjuk övergång
-  const prevBlend = distBlend;
-  distBlend += (distTarget - distBlend) * Math.min(1, dt*2.2);
-  if (Math.abs(distBlend - prevBlend) > 1e-5 || !moons.phobos.inited) {
-    for (const m of Object.values(moons)) { updateOrbitLine(m); m.inited = true; }
-    setShadowBox(THREE.MathUtils.lerp(4.6, 7.6, distBlend));
-  }
 
   mars.rotation.y = 2*Math.PI * simH / DAY_MARS + 2.2;
   for (const m of Object.values(moons)) placeMoon(m, simH);
@@ -571,7 +591,7 @@ function frame(){
     camera.position.copy(controls.target).add(off.setLength(nd));
     if (Math.abs(nd - want) < 0.01) camGoal.active = false;
   }
-  controls.minDistance = follow === 'mars' ? 1.25 : 0.2;
+  controls.minDistance = follow === 'mars' ? 0.62 : 0.2;
   if (follow === 'mars') controls.update();
 
   skyGroup.position.copy(camera.position);
@@ -585,8 +605,7 @@ function frame(){
     m.label.style.transform = `translate(${x + 10}px, ${y - 11}px)`;
   }
 
-  clockEl.textContent = 'Simulerad tid ' + fmtH(simH);
-  rotEl.textContent = speed ? 'Phobos: ' + (simH / MOONS.phobos.period).toFixed(1).replace('.',',') + ' varv' : 'pausad';
+  if (panel && !panel.classList.contains('hide')) clockEl.textContent = 'Simulerad tid ' + fmtH(simH) + ' · Phobos ' + (simH / MOONS.phobos.period).toFixed(1).replace('.',',') + ' varv';
 
   composer.render();
   requestAnimationFrame(frame);
@@ -598,7 +617,7 @@ setTimeout(() => { if (!loadEl.classList.contains('done') && !loadEl.querySelect
 
 function viewOffset(){
   // på smala skärmar: lyft upp Mars ovanför kontrollerna
-  if (innerWidth <= 760) camera.setViewOffset(innerWidth, innerHeight, 0, innerHeight*0.11, innerWidth, innerHeight);
+  if (innerWidth <= 760) camera.setViewOffset(innerWidth, innerHeight, 0, innerHeight*0.04, innerWidth, innerHeight);
   else camera.clearViewOffset();
 }
 viewOffset();
@@ -608,7 +627,7 @@ addEventListener('resize', () => {
   bloom.resolution.set(innerWidth/2, innerHeight/2);
 });
 
-window.__mars = { scene, camera, controls, moons, mars, select, setHeight, get simH(){ return simH; }, set simH(v){ simH = v; } };
+window.__mars = { camGoal, scene, camera, controls, moons, mars, select, setHeight, get simH(){ return simH; }, set simH(v){ simH = v; } };
 frame();
 </script>
 </body>
