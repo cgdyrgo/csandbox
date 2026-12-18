@@ -159,6 +159,7 @@
       root.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
       ground = root.getObjectByName('Snow');
       text = root.getObjectByName('Text');
+      splitText();
       ground.castShadow = false;
       ground.material.color.set(0x5f7fb0);   // nattblå snö
       ground.material.envMapIntensity = 0.5;
@@ -327,10 +328,10 @@
           });
           [rasp, ...cords.map(c => c[0])].forEach(o => { o.start(t0); o.stop(end); });
         },
-        // Stjärnan är hel: ett ackord och början på Jingle Bells (James Pierpont, 1857).
-        whole(pan) {
-          [55, 62, 67, 71, 74].forEach((m, i) => bell(note(m), { vol: 0.1, dur: 3, wait: i * 0.04, pan }));
-          let wait = 0.7;
+        // Stjärnan är hel: ett ackord. Texten är rätt: början på Jingle Bells (James Pierpont, 1857).
+        chord(pan) { [55, 62, 67, 71, 74].forEach((m, i) => bell(note(m), { vol: 0.1, dur: 3, wait: i * 0.04, pan })); },
+        jingle() {
+          let wait = 0.35;
           for (const [m, beats] of [[83, 1], [83, 1], [83, 2], [83, 1], [83, 1], [83, 2], [83, 1], [86, 1], [79, 1.5], [81, 0.5], [83, 4]]) {
             bell(note(m), { vol: 0.13, dur: 0.5 + beats * 0.35, wait });
             bell(note(m - 12), { vol: 0.05, dur: 0.5 + beats * 0.3, wait });
@@ -466,6 +467,10 @@
           for (let i = 0; i < 12; i++) addGlitter(tip, 0.6, 0.22).v.addScaledVector(target, rand(3.5, 6));
         }
       }
+      // Gnistspår efter bokstäverna när de byter plats.
+      if (heal !== null) letters.forEach((l, i) => {
+        if (heal > swapStart(i) && heal < swapStart(i) + SWAP_TIME && Math.random() < 35 * dt) addGlitter(l.mesh.getWorldPosition(tip), 0.6, rand(0.3, 0.7));
+      });
       const pos = glitterCloud.geometry.attributes.position, col = glitterCloud.geometry.attributes.color;
       glitter.forEach((g, i) => {
         if (g.life > 0) { g.life -= dt; g.v.y -= 1.6 * dt; g.p.addScaledVector(g.v, dt); }
@@ -493,7 +498,7 @@
       let T = flight(from.distanceTo(goal)), aimed = false;
       if (hittable()) {
         // Lite sikthjälp: klickar man på trollet, eller strax framför det, kastas bollen dit det är på väg.
-        const inFront = !hit || hit.object === text || hit.distance > troll.position.distanceTo(camera.position) - 0.5;
+        const inFront = !hit || hit.object.parent === text || hit.distance > troll.position.distanceTo(camera.position) - 0.5;
         const reach = Math.max(0.65, camera.position.length() * 0.04);   // större marginal på små skärmar
         const t2 = flight(from.distanceTo(troll.position)), later = trollAt(trollTime + t2);
         if (inFront && Math.min(ray.ray.distanceToPoint(troll.position), ray.ray.distanceToPoint(later)) < reach) { goal.copy(later); T = t2; aimed = true; }
@@ -572,6 +577,61 @@
       chunkMesh.instanceMatrix.needsUpdate = true;
     }
 
+    // ---------- Bokstäverna byter plats ----------
+    // Texten är ett enda stycke från Blender. Den delas i bokstäver, som först bildar "uGGlo dj 26C"
+    // och flyger till sina rätta platser i "God jul CG26" när stjärnan är hel.
+    const letters = [], SCRAMBLED = [4, 0, 7, 5, 1, null, 2, 3, null, 8, 9, 6];   // index i "GodjulCG26", null = mellanslag
+    const SWAP_DELAY = 0.5, SWAP_TIME = 1, SWAP_STAGGER = 0.13;
+    const swapStart = i => HEAL_END + SWAP_DELAY + letters[i].turn * SWAP_STAGGER;
+    const SWAP_END = () => HEAL_END + SWAP_DELAY + SWAP_STAGGER * (letters.length - 1) + SWAP_TIME;
+    function splitText() {
+      const geo = text.geometry.index ? text.geometry.toNonIndexed() : text.geometry, pos = geo.attributes.position, nor = geo.attributes.normal;
+      const tris = [];
+      for (let i = 0; i < pos.count; i += 3) {
+        const x = [pos.getX(i), pos.getX(i + 1), pos.getX(i + 2)];
+        tris.push({ i, lo: Math.min(...x), hi: Math.max(...x) });
+      }
+      tris.sort((a, b) => a.lo - b.lo);
+      const groups = [];
+      for (const t of tris) {               // nytt tecken vid varje glugg i sidled
+        const g = groups.at(-1);
+        if (g && t.lo <= g.hi + 1e-4) { g.hi = Math.max(g.hi, t.hi); g.tris.push(t.i); } else groups.push({ lo: t.lo, hi: t.hi, tris: [t.i] });
+      }
+      for (const g of groups) {
+        const mid = (g.lo + g.hi) / 2, P = [], N = [];
+        for (const i of g.tris) for (let k = i; k < i + 3; k++) { P.push(pos.getX(k) - mid, pos.getY(k), pos.getZ(k)); N.push(nor.getX(k), nor.getY(k), nor.getZ(k)); }
+        const part = new THREE.BufferGeometry();
+        part.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+        part.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+        const mesh = new THREE.Mesh(part, text.material);
+        mesh.castShadow = mesh.receiveShadow = true;
+        letters.push({ mesh, home: mid, from: mid, width: g.hi - g.lo, turn: 0 });
+        text.add(mesh);
+      }
+      const gap = 0.05, space = 0.3;
+      let x = 0, between = 0;
+      SCRAMBLED.forEach((n, k) => {
+        if (n === null) { between = space; return; }
+        const l = letters[n];
+        if (k) x += between;
+        l.from = x + l.width / 2; x += l.width; between = gap;
+        l.turn = SCRAMBLED.filter(m => m !== null).indexOf(n);
+      });
+      letters.forEach(l => { l.from -= x / 2; });
+      // Originalet är kvar som osynlig hållare, eftersom det är den som glider in.
+      text.material = new THREE.MeshBasicMaterial({ visible: false });
+      text.raycast = () => {};
+    }
+    function poseLetters() {
+      letters.forEach(({ mesh, home, from, turn }, i) => {
+        const u = heal === null ? 0 : THREE.MathUtils.clamp((heal - swapStart(i)) / SWAP_TIME, 0, 1), e = smooth(u), arc = Math.sin(Math.PI * u);
+        // Textens egna axlar: x åt höger, y mot kameran, -z uppåt. Varannan bokstav går över, varannan under.
+        mesh.position.set(THREE.MathUtils.lerp(from, home, e), (turn % 2 ? 0.35 : 1.1) * arc, (turn % 2 ? 1 : -0.6) * arc);
+        mesh.rotation.z = Math.PI * 2 * e * (turn % 2 ? -1 : 1);
+        mesh.scale.setScalar(1 - 0.15 * arc);
+      });
+    }
+
     // ---------- Stjärnan lagas ----------
     const HEAL_DELAY = 0.35, PIECE_TIME = 1.5, STAGGER = 0.045, HEAL_END = HEAL_DELAY + PIECE_TIME + STAGGER * 20;
     const UP = new THREE.Vector3(0, 1, 0), twist = new THREE.Quaternion();
@@ -610,6 +670,7 @@
       core.emissiveIntensity = 0.35 + 2.65 * Math.exp(-1.1 * Math.max(0, t));   // brottytorna svalnar
       drawSparks(t);
       if (heal !== null) poseHeal();
+      poseLetters();
     }
 
     function layout() {
@@ -657,8 +718,15 @@
         });
         if (before < HEAL_END && heal >= HEAL_END) {
           hint.textContent = 'Stjärnan är hel igen!';
+          audio.play('chord', starX);
+        }
+        letters.forEach((l, i) => {
+          const lands = swapStart(i) + SWAP_TIME * 0.9;
+          if (before < lands && heal >= lands) audio.play('piece', l.home, l.turn);
+        });
+        if (before < SWAP_END() && heal >= SWAP_END()) {
           button.hidden = false;
-          audio.play('whole', starX);
+          audio.play('jingle');
         }
       }
       pose(frame);
@@ -712,7 +780,7 @@
         steg(sek) { still = true; for (let t = 0; t < sek; t += 1 / 60) step(1 / 60); render(); still = false; return this.lage(); },
         ljud: audio,
         paus() { still = true; },
-        lage: () => ({ frame: Math.round(frame), troll: trollState, bollar: balls.length, snobitar: chunks.filter(c => c.life > 0).length, hel: star.visible, bitar: pieces.filter(p => p.visible).length, hint: hint.textContent }),
+        lage: () => ({ text: [...letters.keys()].sort((a, b) => letters[a].mesh.position.x - letters[b].mesh.position.x).map(i => 'GodjulCG26'[i]).join(''), frame: Math.round(frame), troll: trollState, bollar: balls.length, snobitar: chunks.filter(c => c.life > 0).length, hel: star.visible, bitar: pieces.filter(p => p.visible).length, hint: hint.textContent }),
         trollPixel() { const v = troll.position.clone().project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; }
       };
     }).catch(e => { console.error(e); fail('Scenen kunde inte laddas. Ladda om sidan och försök igen.'); });
