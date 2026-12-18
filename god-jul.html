@@ -36,7 +36,7 @@
   <p id="status" role="status">Laddar scenen från Blender …</p>
   <p id="hint" aria-live="polite"></p>
   <nav>
-    <button id="replay" type="button">Spela igen</button>
+    <button id="replay" type="button" hidden>Spela igen</button>
   </nav>
 
   <script type="module">
@@ -439,7 +439,10 @@
       if (heal !== null) {
         const before = heal;
         heal += dt;
-        if (before < HEAL_END && heal >= HEAL_END) hint.textContent = 'Stjärnan är hel igen!';
+        if (before < HEAL_END && heal >= HEAL_END) {
+          hint.textContent = 'Stjärnan är hel igen!';
+          button.hidden = false;
+        }
       }
       pose(frame);
       stepTroll(dt);
@@ -448,6 +451,7 @@
     }
     function restart() {
       frame = 1; heal = null; still = false;
+      button.hidden = true;
       trollState = 'borta'; troll.visible = false;
       balls.splice(0).forEach(b => scene.remove(b));
       chunks.forEach(c => { c.life = 0; });
@@ -470,7 +474,7 @@
     Promise.all(['god-jul/god-jul.glb', 'god-jul/troll.glb', 'god-jul/trees.glb'].map(f => loader.loadAsync(f))).then(([gltf, trollGltf, treeGltf]) => {
       setup(gltf, trollGltf, treeGltf);
       layout();
-      if (still) { frame = TEXT_IN; button.textContent = 'Spela'; }
+      if (still) { frame = TEXT_IN; button.textContent = 'Spela'; button.hidden = false; }
       const start = frame;                  // rita explosionen en gång dolt, så att den inte hackar sedan
       frame = BURST + 2; troll.visible = true; stepChunks(0); render(); frame = start; troll.visible = false;
       statusEl.hidden = true;
