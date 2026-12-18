@@ -90,7 +90,7 @@
     key.position.set(-5, 8, 8);
     key.castShadow = true;
     key.shadow.mapSize.set(2048, 2048);
-    Object.assign(key.shadow.camera, { left: -9, right: 9, top: 8, bottom: -8, near: 1, far: 30 });
+    Object.assign(key.shadow.camera, { left: -17, right: 17, top: 16, bottom: -9, near: 1, far: 50 });
     key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02;
     const moon = new THREE.DirectionalLight(0x6f9dff, 1.2);
     moon.position.set(6, 5, -8);
@@ -151,9 +151,9 @@
     const stage = new THREE.Group();      // stjärnan och bitarna; flyttas till mitten på stående skärm
     scene.add(stage);
     const pieces = [];
-    let root, star, mixer, core, text, ground;
+    let root, star, mixer, core, text, ground, trees;
 
-    function setup(gltf, trollGltf) {
+    function setup(gltf, trollGltf, treeGltf) {
       root = gltf.scene;
       root.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
       ground = root.getObjectByName('Snow');
@@ -185,6 +185,14 @@
       mixer.setTime(BURST / FPS);
       for (const p of pieces) p.userData.home = { pos: p.position.clone(), rot: p.quaternion.clone() };
 
+      trees = treeGltf.scene;
+      trees.traverse(o => {
+        if (!o.isMesh) return;
+        o.receiveShadow = true;
+        o.castShadow = /Green/.test(o.material.name);
+      });
+      scene.add(trees);
+
       trollGltf.scene.traverse(o => {
         if (!o.isMesh) return;
         const wing = /Wing/.test(o.name);
@@ -196,6 +204,27 @@
       troll.add(trollGltf.scene);
       troll.visible = false;
       scene.add(troll);
+    }
+
+    // ---------- Julgranarna ----------
+    // Tre grupper med stora, mellanstora och små granar som överlappar varandra, och lugna ytor emellan.
+    // [x, z, skala] för liggande och stående skärm.
+    const GROVES = {
+      TreesMain: { wide: [-8.3, -9.5, 1], tall: [-3.5, -10, 0.43] },
+      TreesCounter: { wide: [10, -14, 1], tall: [3.5, -8, 0.4] },
+      TreesFar: { wide: [-4.6, -20, 0.85], tall: [2, -21, 0.5] }
+    };
+    function placeTrees(tall) {
+      if (!trees) return;
+      ground.updateWorldMatrix(true, false);
+      for (const [name, spot] of Object.entries(GROVES)) {
+        const [x, z, size] = tall ? spot.tall : spot.wide, grove = trees.getObjectByName(name);
+        ray.set(new THREE.Vector3(x, 20, z), new THREE.Vector3(0, -1, 0)); ray.far = Infinity;
+        const hit = ray.intersectObject(ground)[0];
+        grove.position.set(x, (hit ? hit.point.y : GROUND) - 0.05, z);
+        grove.scale.setScalar(size);
+      }
+      trees.updateMatrixWorld(true);
     }
 
     // ---------- Trollet ----------
@@ -246,7 +275,7 @@
     const ballGeo = new THREE.IcosahedronGeometry(BALL_R, 3);
     const ballMat = new THREE.MeshStandardMaterial({ color: 0xe8f1ff, roughness: 0.95 });
     const ray = new THREE.Raycaster(), pointer = new THREE.Vector2();
-    const targets = () => [text, ground, ...(star.visible ? [star] : pieces)];
+    const targets = () => [text, ground, trees, ...(star.visible ? [star] : pieces)];
 
     function throwAt(x, y) {
       if (!root || still) return;
@@ -386,6 +415,7 @@
       camera.updateProjectionMatrix();
       stage.position.x = tall ? -STAR_X : 0;
       orbit = tall ? 3.3 : 3.8;
+      placeTrees(tall);
       const half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
       const dist = Math.max(6.9 / 2 / half, (tall ? 6.9 : 8) / 2 / (half * camera.aspect));
       controls.target.set(0, 0.3, 0);
@@ -437,8 +467,8 @@
     window.visaBildruta = f => { still = true; frame = f; render(); return renderer.info.render.triangles; };
 
     const loader = new GLTFLoader();
-    Promise.all(['god-jul/god-jul.glb', 'god-jul/troll.glb'].map(f => loader.loadAsync(f))).then(([gltf, trollGltf]) => {
-      setup(gltf, trollGltf);
+    Promise.all(['god-jul/god-jul.glb', 'god-jul/troll.glb', 'god-jul/trees.glb'].map(f => loader.loadAsync(f))).then(([gltf, trollGltf, treeGltf]) => {
+      setup(gltf, trollGltf, treeGltf);
       layout();
       if (still) { frame = TEXT_IN; button.textContent = 'Spela'; }
       const start = frame;                  // rita explosionen en gång dolt, så att den inte hackar sedan
