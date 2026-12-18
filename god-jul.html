@@ -52,7 +52,6 @@
     // Tidslinjen kommer från Blender: 24 bilder per sekund, bildruta 1–250.
     const FPS = 24, TEXT_IN = 100, SWELL = 102, BURST = 108, END = 250;
     const GROUND = -1.75, STAR_X = 1.9, NIGHT = 0x0b1730;
-    const ORDER_TIME = 2;                 // så många sekunder visas "Döda trollet!"
     const TROLL_IN = 135;                 // trollet kommer när stjärnan har spruckit
 
     const statusEl = document.getElementById('status');
@@ -154,7 +153,7 @@
     const pieces = [];
     let root, star, mixer, core, text, ground, trees;
 
-    function setup(gltf, trollGltf, treeGltf, orderGltf) {
+    function setup(gltf, trollGltf, treeGltf) {
       root = gltf.scene;
       root.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
       ground = root.getObjectByName('Snow');
@@ -185,12 +184,6 @@
       // Bitarnas plats i den hela stjärnan, dit de ska tillbaka när trollet träffas.
       mixer.setTime(BURST / FPS);
       for (const p of pieces) p.userData.home = { pos: p.position.clone(), rot: p.quaternion.clone() };
-
-      textHome = text.position.y;
-      order.add(orderGltf.scene);
-      order.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.material.fog = false; } });
-      order.visible = false;
-      scene.add(order);
 
       trees = treeGltf.scene;
       trees.traverse(o => {
@@ -395,44 +388,6 @@
       trees.updateMatrixWorld(true);
     }
 
-    // ---------- "Döda trollet!" ----------
-    // Jättebokstäver som reser sig ur snön i bakgrunden när trollet kommer och sjunker tillbaka efter två sekunder.
-    const order = new THREE.Group(), RISE = 0.4, SINK = 0.3;
-    const orderHome = { y: 0, height: 6 };
-    let orderTime = 0, textHome = 2;
-    function placeOrder(tall) {
-      const z = (tall ? GROVES.TreesFar.tall : GROVES.TreesFar.wide)[1] + 2.2, depth = camera.position.z - z;
-      const width = 2 * depth * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect * (tall ? 0.94 : 0.62) * 0.7;   // liggande: ryms mellan de närmare granarna
-      order.scale.set(width, width * (tall ? 1.7 : 0.86), width);
-      // Lyft raden tills ingen snökulle skymmer bokstävernas nederkant.
-      let base = GROUND;
-      const foot = new THREE.Vector3();
-      for (let i = -8; i <= 8; i++) {
-        for (; base < 8; base += 0.1) {
-          foot.set(i / 16 * width, base, z).sub(camera.position);
-          ray.set(camera.position, foot.clone().normalize()); ray.far = foot.length();
-          if (!ray.intersectObject(ground).length) break;
-        }
-      }
-      ray.far = Infinity;
-      orderHome.y = base + 0.15;
-      orderHome.height = 0.42 * order.scale.y + orderHome.y - GROUND + 1;   // så djupt att allt göms i snön
-      order.position.set(0, orderHome.y, z);
-    }
-    function stepOrder(dt) {
-      if (trollState === 'flyger' && trollTime <= dt) orderTime = 0;
-      else orderTime += dt;
-      if (trollState !== 'flyger') orderTime = Math.max(orderTime, ORDER_TIME - SINK);   // träff: sjunk direkt
-      order.visible = trollState !== 'borta' && orderTime < ORDER_TIME;
-      // "God jul CG26" lyfter ur bild så länge, så att bokstäverna inte krockar.
-      const away = order.visible ? smooth(orderTime, 0, 0.3) * (1 - smooth(orderTime, ORDER_TIME - SINK, ORDER_TIME)) : 0;
-      text.position.y = textHome + camera.position.z * 0.25 * away;
-      if (!order.visible) return;
-      const r = Math.min(1, orderTime / RISE) - 1, up = 1 + 2.2 * r ** 3 + 1.2 * r ** 2;    // reser sig med liten översväng
-      const down = smooth(orderTime, ORDER_TIME - SINK, ORDER_TIME);
-      order.position.y = orderHome.y - orderHome.height * (1 - up + down);
-    }
-
     // ---------- Trollet ----------
     const troll = new THREE.Group(), wings = [];
     let trollState = 'borta', trollTime = 0, hitTime = 0, orbit = 3.7;
@@ -488,7 +443,7 @@
     const ballGeo = new THREE.IcosahedronGeometry(BALL_R, 3);
     const ballMat = new THREE.MeshStandardMaterial({ color: 0xe8f1ff, roughness: 0.95 });
     const ray = new THREE.Raycaster(), pointer = new THREE.Vector2();
-    const targets = () => [text, ground, trees, ...(order.visible ? [order] : []), ...(star.visible ? [star] : pieces)];
+    const targets = () => [text, ground, trees, ...(star.visible ? [star] : pieces)];
 
     function throwAt(x, y) {
       if (!root || still) return;
@@ -517,7 +472,7 @@
 
     const path = new THREE.Line3(), near = new THREE.Vector3(), way = new THREE.Vector3();
     function stepBalls(dt) {
-      if (balls.length) { root.updateMatrixWorld(); order.updateMatrixWorld(); }
+      if (balls.length) root.updateMatrixWorld();
       for (let i = balls.length - 1; i >= 0; i--) {
         const b = balls[i], { v } = b.userData;
         path.start.copy(b.position);
@@ -636,7 +591,6 @@
       controls.target.set(0, 0.3, 0);
       camera.position.set(0, 0.3 + dist * 0.07, dist);
       controls.update();
-      placeOrder(tall);
       scene.fog.near = dist + 4; scene.fog.far = dist + 30;
     }
 
@@ -674,7 +628,6 @@
       if (heal === null && frame < END) listenForLandings(dt);
       stepTroll(dt);
       stepBalls(dt);
-      stepOrder(dt);
       stepChunks(dt);
     }
     // Klirr när en bit studsar: farten nedåt bromsas tvärt.
@@ -688,7 +641,6 @@
     function restart() {
       frame = 1; heal = null; still = false;
       button.hidden = true;
-      order.visible = false; text.position.y = textHome;
       trollState = 'borta'; troll.visible = false;
       balls.splice(0).forEach(b => scene.remove(b));
       chunks.forEach(c => { c.life = 0; });
@@ -708,12 +660,12 @@
     window.visaBildruta = f => { still = true; frame = f; render(); return renderer.info.render.triangles; };
 
     const loader = new GLTFLoader();
-    Promise.all(['god-jul/god-jul.glb', 'god-jul/troll.glb', 'god-jul/trees.glb', 'god-jul/order.glb'].map(f => loader.loadAsync(f))).then(([gltf, trollGltf, treeGltf, orderGltf]) => {
-      setup(gltf, trollGltf, treeGltf, orderGltf);
+    Promise.all(['god-jul/god-jul.glb', 'god-jul/troll.glb', 'god-jul/trees.glb'].map(f => loader.loadAsync(f))).then(([gltf, trollGltf, treeGltf]) => {
+      setup(gltf, trollGltf, treeGltf);
       layout();
       if (still) { frame = TEXT_IN; button.textContent = 'Spela'; button.hidden = false; }
       const start = frame;                  // rita explosionen en gång dolt, så att den inte hackar sedan
-      frame = BURST + 2; troll.visible = order.visible = true; stepChunks(0); render(); frame = start; troll.visible = order.visible = false;
+      frame = BURST + 2; troll.visible = true; stepChunks(0); render(); frame = start; troll.visible = false;
       statusEl.hidden = true;
       renderer.setAnimationLoop(tick);
       // För test i konsolen: stega fram tiden och läs av läget.
@@ -721,7 +673,7 @@
         steg(sek) { still = true; for (let t = 0; t < sek; t += 1 / 60) step(1 / 60); render(); still = false; return this.lage(); },
         ljud: audio,
         paus() { still = true; },
-        lage: () => ({ frame: Math.round(frame), order: order.visible, textY: text.position.y, troll: trollState, bollar: balls.length, snobitar: chunks.filter(c => c.life > 0).length, hel: star.visible, bitar: pieces.filter(p => p.visible).length, hint: hint.textContent }),
+        lage: () => ({ frame: Math.round(frame), troll: trollState, bollar: balls.length, snobitar: chunks.filter(c => c.life > 0).length, hel: star.visible, bitar: pieces.filter(p => p.visible).length, hint: hint.textContent }),
         trollPixel() { const v = troll.position.clone().project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; }
       };
     }).catch(e => { console.error(e); fail('Scenen kunde inte laddas. Ladda om sidan och försök igen.'); });
