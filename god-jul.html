@@ -208,6 +208,11 @@
 
     // ---------- Ljud ----------
     // Allt ljud skapas här med Web Audio, utan ljudfiler. Webbläsare släpper på ljudet först efter ett klick eller tryck.
+    // Skrattets stavelser: start, längd, tonhöjd från och till, styrka. Trollet skakar i samma takt.
+    const LAUGH = [{ at: 0, dur: 0.4, from: 165, to: 290, vol: 0.8 }];
+    [300, 282, 264, 248, 232, 216].forEach((f, i) => LAUGH.push({ at: 0.47 + i * 0.19, dur: 0.155, from: f, to: f * 0.8, vol: 1 - i * 0.04 }));
+    LAUGH.push({ at: 1.64, dur: 0.75, from: 215, to: 105, vol: 1 });
+    const LAUGH_AT = 0.7;                 // sekunder efter att trollet har kommit in
     const audio = (() => {
       const AC = window.AudioContext || window.webkitAudioContext;
       const none = () => {};
@@ -281,6 +286,41 @@
         },
         pop(pan) { tone(280, 900, { vol: 0.3, dur: 0.1, pan }); hiss(1500, 5000, { vol: 0.15, dur: 0.25, pan }); },
         piece(pan, i) { bell(note(67 + [0, 2, 4, 7, 9][i % 5] + 12 * Math.floor(i / 7)), { vol: 0.1, dur: 0.8, pan }); },
+        // "Mua-ha-ha-ha-haaa": en knarrig stämton genom tre filter som formar vokalen a, med ett h-ljud före varje stavelse.
+        laugh(pan) {
+          const t0 = ctx.currentTime + 0.02, end = t0 + LAUGH.at(-1).at + LAUGH.at(-1).dur + 0.1;
+          const voice = ctx.createGain(), p = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain();
+          if (p.pan) { p.pan.setValueAtTime(side(pan), t0); p.pan.linearRampToValueAtTime(side(pan) * 0.3, end); }
+          p.connect(out);
+          const formants = [[850, 5, 1], [1350, 7, 0.75], [3000, 8, 0.4]].map(([f, q, v]) => {
+            const b = ctx.createBiquadFilter(), g = ctx.createGain();
+            b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q; g.gain.value = v * 2.6;
+            voice.connect(b).connect(g).connect(p);
+            return b;
+          });
+          // "Mu" glider över i "a".
+          formants[0].frequency.setValueAtTime(330, t0); formants[0].frequency.linearRampToValueAtTime(850, t0 + 0.26);
+          formants[1].frequency.setValueAtTime(750, t0); formants[1].frequency.linearRampToValueAtTime(1350, t0 + 0.28);
+          const cords = [[1, 'sawtooth', 0.5], [0.5, 'square', 0.22], [1.015, 'sawtooth', 0.3]].map(([k, type, v]) => {
+            const o = ctx.createOscillator(), g = ctx.createGain();
+            o.type = type; g.gain.value = v; o.connect(g).connect(voice);
+            return [o, k];
+          });
+          const rasp = ctx.createOscillator(), raspG = ctx.createGain();
+          rasp.frequency.value = 31; raspG.gain.value = 16;
+          rasp.connect(raspG); cords.forEach(([o]) => raspG.connect(o.frequency));
+          voice.gain.setValueAtTime(0.0001, t0);
+          LAUGH.forEach(({ at, dur, from, to, vol }, i) => {
+            const t = t0 + at;
+            cords.forEach(([o, k]) => { o.frequency.setValueAtTime(from * k, t); o.frequency.exponentialRampToValueAtTime(to * k, t + dur); });
+            voice.gain.setValueAtTime(0.0001, t);
+            voice.gain.exponentialRampToValueAtTime(vol, t + 0.035);
+            voice.gain.setValueAtTime(vol, t + dur * 0.45);
+            voice.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+            if (i) hiss(1500, 1100, { vol: 0.12 * vol, dur: 0.09, wait: at - 0.04, q: 1.2, pan });
+          });
+          [rasp, ...cords.map(c => c[0])].forEach(o => { o.start(t0); o.stop(end); });
+        },
         // Stjärnan är hel: ett ackord och början på Jingle Bells (James Pierpont, 1857).
         whole(pan) {
           [55, 62, 67, 71, 74].forEach((m, i) => bell(note(m), { vol: 0.1, dur: 3, wait: i * 0.04, pan }));
@@ -373,10 +413,16 @@
         hint.textContent = 'Klicka eller tryck för att kasta snöboll. Träffa trollet!';
       }
       if (trollState === 'flyger') {
+        if (trollTime < LAUGH_AT && trollTime + dt >= LAUGH_AT) audio.play('laugh', troll.position.x);
         trollTime += dt;
         trollAt(trollTime, troll.position);
         trollAt(trollTime + 0.08, ahead).sub(troll.position).divideScalar(0.08);
         troll.rotation.set(0.12, Math.atan2(ahead.x, Math.max(ahead.z, 0) + 4.5), THREE.MathUtils.clamp(-ahead.x * 0.07, -0.4, 0.4));
+        // Luta bakåt och skaka av skratt, en studs per stavelse.
+        const l = trollTime - LAUGH_AT, ha = LAUGH.find(h => l >= h.at && l < h.at + h.dur);
+        const shake = ha ? Math.sin(Math.PI * (l - ha.at) / ha.dur) : 0, lean = smooth(l, 0, 0.3) * (1 - smooth(l, 2.1, 2.6));
+        troll.rotation.x -= 0.35 * lean + 0.12 * shake;
+        troll.scale.set(1 - 0.05 * shake, 1 + 0.13 * shake, 1);
       } else if (trollState === 'träffad') {
         hitTime += dt;
         troll.rotation.y += 22 * dt; troll.rotation.z += 9 * dt;
