@@ -36,7 +36,7 @@
   <p id="status" role="status">Laddar scenen från Blender …</p>
   <p id="hint" aria-live="polite"></p>
   <nav>
-    <button id="replay" type="button" hidden>Spela igen</button>
+    <button id="replay" type="button" hidden>Rädda julen</button>
   </nav>
 
   <script type="module">
@@ -54,6 +54,7 @@
     const GROUND = -1.75, STAR_X = 1.9, NIGHT = 0x0b1730;
     const CAST = 1;                       // så många sekunder efter att trollet kommit in slår det med staven
     const TROLL_IN = BURST - CAST * FPS;  // trollet kommer i tid för att spränga stjärnan
+    const START = TROLL_IN - 1.5 * FPS;   // omgången börjar en och en halv sekund före trollet
 
     const statusEl = document.getElementById('status');
     const button = document.getElementById('replay');
@@ -672,8 +673,15 @@
       bloom.strength = 0.2 + 0.25 * Math.exp(-2 * after);
     }
 
+    // Före start snurrar stjärnan sakta. När man trycker snurrar den klart till Blenders läge innan den sväller.
+    const starTurn = new THREE.Quaternion();
+    let idle = 0;
     function pose(frame) {
+      star.quaternion.copy(starTurn);
       mixer.setTime(Math.min(frame, END - 0.01) / FPS);
+      starTurn.copy(star.quaternion);
+      const left = waiting ? idle : (idle - Math.PI * 2) * (1 - smooth(frame, START, SWELL));
+      star.quaternion.premultiply(twist.setFromAxisAngle(UP, left));
       const broken = frame > BURST, t = (frame - BURST) / FPS;
       star.visible = !broken;
       for (const p of pieces) { p.visible = broken; p.scale.setScalar(1); }
@@ -706,7 +714,7 @@
     }
 
     // ---------- Uppspelning ----------
-    let frame = 1, still = window.matchMedia('(prefers-reduced-motion: reduce)').matches, last = null, clock = 0;
+    let frame = START, waiting = true, still = window.matchMedia('(prefers-reduced-motion: reduce)').matches, last = null, clock = 0;
     function render() { pose(frame); drawSnow(clock); controls.update(); composer.render(); }
     function tick(now) {
       const dt = last === null ? 0 : Math.min(0.25, (now - last) / 1000);
@@ -718,7 +726,8 @@
     function step(dt) {
       const was = frame, starX = stage.position.x + STAR_X;
       clock += dt;
-      frame = Math.min(END, frame + dt * FPS);
+      if (waiting) idle = (idle + 0.5 * dt) % (Math.PI * 2);
+      else frame = Math.min(END, frame + dt * FPS);
       if (was < SWELL && frame >= SWELL) audio.play('swell', starX);
       if (was <= BURST && frame > BURST) { audio.play('burst', starX); audio.play('mess'); }
       if (heal !== null) {
@@ -737,7 +746,7 @@
           if (before < lands && heal >= lands) audio.play('piece', l.home, l.turn);
         });
         if (before < SWAP_END() && heal >= SWAP_END()) {
-          button.hidden = false;
+          button.textContent = 'Spela igen'; button.hidden = false;
           audio.play('jingle');
         }
       }
@@ -757,7 +766,8 @@
       }
     }
     function restart() {
-      frame = 1; heal = null; still = false;
+      if (!waiting) idle = Math.PI * 2;     // bara första omgången tar över från väntans snurr
+      frame = START; waiting = false; heal = null; still = false;
       button.hidden = true;
       trollState = 'borta'; troll.visible = false;
       balls.splice(0).forEach(b => scene.remove(b));
@@ -765,13 +775,13 @@
       glitter.forEach(g => { g.life = 0; });
       hint.textContent = '';
     }
-    button.addEventListener('click', () => { button.textContent = 'Spela igen'; if (root) restart(); });
+    button.addEventListener('click', () => { if (root) restart(); });
 
     // Ett kort klick eller tryck kastar en snöboll. Drar man vrids kameran i stället.
     let press = null;
     renderer.domElement.addEventListener('pointerdown', e => { press = e.isPrimary && e.button === 0 ? { x: e.clientX, y: e.clientY, t: e.timeStamp } : null; });
     renderer.domElement.addEventListener('pointerup', e => {
-      if (press && e.isPrimary && Math.hypot(e.clientX - press.x, e.clientY - press.y) < 12 && e.timeStamp - press.t < 600) throwAt(e.clientX, e.clientY);
+      if (press && !waiting && e.isPrimary && Math.hypot(e.clientX - press.x, e.clientY - press.y) < 12 && e.timeStamp - press.t < 600) throwAt(e.clientX, e.clientY);
       press = null;
     });
     window.addEventListener('resize', layout);
@@ -782,10 +792,9 @@
     Promise.all(['god-jul/god-jul.glb', 'god-jul/troll.glb', 'god-jul/trees.glb'].map(f => loader.loadAsync(f))).then(([gltf, trollGltf, treeGltf]) => {
       setup(gltf, trollGltf, treeGltf);
       layout();
-      if (still) { button.textContent = 'Spela'; button.hidden = false; }
       const start = frame;                  // rita explosionen en gång dolt, så att den inte hackar sedan
       frame = BURST + 2; troll.visible = true; stepChunks(0); render(); frame = start; troll.visible = false;
-      statusEl.hidden = true;
+      statusEl.hidden = true; button.hidden = false;
       renderer.setAnimationLoop(tick);
       // För test i konsolen: stega fram tiden och läs av läget.
       window.test = {
