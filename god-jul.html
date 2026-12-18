@@ -52,7 +52,8 @@
     // Tidslinjen kommer från Blender: 24 bilder per sekund, bildruta 1–250.
     const FPS = 24, TEXT_IN = 100, SWELL = 102, BURST = 108, END = 250;
     const GROUND = -1.75, STAR_X = 1.9, NIGHT = 0x0b1730;
-    const TROLL_IN = 135;                 // trollet kommer när stjärnan har spruckit
+    const CAST = 1;                       // så många sekunder efter att trollet kommit in slår det med staven
+    const TROLL_IN = BURST - CAST * FPS;  // trollet kommer i tid för att spränga stjärnan
 
     const statusEl = document.getElementById('status');
     const button = document.getElementById('replay');
@@ -201,6 +202,10 @@
       });
       wings.push(trollGltf.scene.getObjectByName('TrollWingL'), trollGltf.scene.getObjectByName('TrollWingR'));
       wings.forEach(w => { w.scale.setScalar(1.45); w.position.y += 0.12; });
+      arm = trollGltf.scene.getObjectByName('TrollArm');
+      wandStar = trollGltf.scene.getObjectByName('TrollWandStar');
+      wandStar.castShadow = false;
+      wandStar.material.emissiveIntensity = 2.2;
       troll.add(trollGltf.scene);
       troll.visible = false;
       scene.add(troll);
@@ -212,7 +217,7 @@
     const LAUGH = [{ at: 0, dur: 0.4, from: 165, to: 290, vol: 0.8 }];
     [300, 282, 264, 248, 232, 216].forEach((f, i) => LAUGH.push({ at: 0.47 + i * 0.19, dur: 0.155, from: f, to: f * 0.8, vol: 1 - i * 0.04 }));
     LAUGH.push({ at: 1.64, dur: 0.75, from: 215, to: 105, vol: 1 });
-    const LAUGH_AT = 0.7;                 // sekunder efter att trollet har kommit in
+    const LAUGH_AT = CAST + 0.45;         // skrattar åt explosionen
     const audio = (() => {
       const AC = window.AudioContext || window.webkitAudioContext;
       const none = () => {};
@@ -264,7 +269,7 @@
           hiss(300, 1400, { vol: 0.16, dur: 3.2, attack: 0.5, pan: -2 });
           for (let i = 0; i < 12; i++) hiss(8500, 7500, { vol: i % 2 ? 0.035 : 0.07, dur: 0.14, type: 'highpass', wait: 0.15 + i * 0.27, pan: -4 + i * 0.4 });
         },
-        swell(pan) { tone(180, 900, { vol: 0.2, dur: 0.32, attack: 0.25, type: 'triangle', pan }); },
+        swell(pan) { tone(180, 900, { vol: 0.2, dur: 0.32, attack: 0.25, type: 'triangle', pan }); for (let i = 0; i < 6; i++) bell(1500 + i * 380, { vol: 0.05, dur: 0.5, wait: i * 0.035, pan }); },
         burst(pan) {
           tone(150, 32, { vol: 0.75, dur: 0.9, pan });
           hiss(2600, 140, { vol: 0.5, dur: 0.8, type: 'lowpass', pan });
@@ -385,6 +390,8 @@
 
     // ---------- Trollet ----------
     const troll = new THREE.Group(), wings = [];
+    let arm, wandStar;
+    const hittable = () => trollState === 'flyger' && frame > BURST;   // först när stjärnan har spruckit
     let trollState = 'borta', trollTime = 0, hitTime = 0, orbit = 3.7;
     const smooth = (x, a = 0, b = 1) => THREE.MathUtils.smoothstep(x, a, b);
 
@@ -418,6 +425,9 @@
         const shake = ha ? Math.sin(Math.PI * (l - ha.at) / ha.dur) : 0, lean = smooth(l, 0, 0.3) * (1 - smooth(l, 2.1, 2.6));
         troll.rotation.x -= 0.35 * lean + 0.12 * shake;
         troll.scale.set(1 - 0.05 * shake, 1 + 0.13 * shake, 1);
+        // Svingen: höj staven och slå precis när stjärnan sprängs. Annars vajar den lite.
+        const raise = smooth(trollTime, CAST - 0.6, CAST - 0.2) * (1 - smooth(trollTime, CAST - 0.14, CAST)), hitIt = smooth(trollTime, CAST - 0.14, CAST) * (1 - smooth(trollTime, CAST + 0.35, CAST + 0.9));
+        arm.rotation.set(0.9 * hitIt - 0.5 * raise, 0, 0.12 * Math.sin(5 * trollTime) + 0.8 * raise - 0.7 * hitIt + 0.25 * shake);
       } else if (trollState === 'träffad') {
         hitTime += dt;
         troll.rotation.y += 22 * dt; troll.rotation.z += 9 * dt;
@@ -431,6 +441,38 @@
       }
       const flap = 0.15 + 0.6 * Math.sin(clock * 75);
       wings[0].rotation.y = flap; wings[1].rotation.y = -flap;
+      wandStar.rotation.y = 2.5 * clock;
+      wandStar.material.emissiveIntensity = 2 + 0.9 * Math.sin(clock * 23) * Math.sin(clock * 37);
+    }
+
+    // ---------- Trollstavens gnistor ----------
+    const GLITTER = 320, glitter = Array.from({ length: GLITTER }, () => ({ p: new THREE.Vector3(0, -50, 0), v: new THREE.Vector3(), life: 0, full: 1 }));
+    const glitterCloud = cloud(GLITTER, { size: 0.17, vertexColors: true, blending: THREE.AdditiveBlending });
+    glitterCloud.geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(GLITTER * 3), 3));
+    const tip = new THREE.Vector3(), target = new THREE.Vector3();
+    let nextGlitter = 0, due = 0;
+    function addGlitter(at, speed, life) {
+      const g = glitter[nextGlitter++ % GLITTER];
+      g.p.copy(at); g.v.randomDirection().multiplyScalar(rand(0.2, speed)); g.life = g.full = life;
+      return g;
+    }
+    function stepGlitter(dt) {
+      if (trollState === 'flyger' || trollState === 'träffad') {
+        wandStar.getWorldPosition(tip);
+        for (due += 130 * dt; due >= 1; due--) addGlitter(tip, 0.9, rand(0.35, 0.9));
+        // Trollstrålen: en ström av gnistor från staven till stjärnan strax före smällen.
+        if (trollState === 'flyger' && trollTime > CAST - 0.2 && trollTime <= CAST) {
+          target.set(stage.position.x + STAR_X, 0.1, 0.3).sub(tip);
+          for (let i = 0; i < 12; i++) addGlitter(tip, 0.6, 0.22).v.addScaledVector(target, rand(3.5, 6));
+        }
+      }
+      const pos = glitterCloud.geometry.attributes.position, col = glitterCloud.geometry.attributes.color;
+      glitter.forEach((g, i) => {
+        if (g.life > 0) { g.life -= dt; g.v.y -= 1.6 * dt; g.p.addScaledVector(g.v, dt); }
+        const b = g.life > 0 ? g.life / g.full * (0.55 + 0.45 * Math.sin(g.life * 60 + i)) : 0;   // tona ut och blinka
+        pos.setXYZ(i, g.p.x, b > 0 ? g.p.y : -50, g.p.z); col.setXYZ(i, 3.2 * b, 2 * b, 0.7 * b);
+      });
+      pos.needsUpdate = col.needsUpdate = true;
     }
 
     // ---------- Snöbollar ----------
@@ -449,7 +491,7 @@
       const from = camera.localToWorld(new THREE.Vector3(0.25, -0.5, -1.8));
       const flight = d => THREE.MathUtils.clamp(d / 26, 0.35, 0.85);
       let T = flight(from.distanceTo(goal)), aimed = false;
-      if (trollState === 'flyger') {
+      if (hittable()) {
         // Lite sikthjälp: klickar man på trollet, eller strax framför det, kastas bollen dit det är på väg.
         const inFront = !hit || hit.object === text || hit.distance > troll.position.distanceTo(camera.position) - 0.5;
         const reach = Math.max(0.65, camera.position.length() * 0.04);   // större marginal på små skärmar
@@ -482,7 +524,7 @@
           const h = ray.intersectObjects(targets().filter(o => !(b.userData.aimed && o === text)), true)[0];
           if (h) { hit = h.point; normal = h.face.normal.clone().transformDirection(h.object.matrixWorld); }
         }
-        if (trollState === 'flyger' && path.closestPointToPoint(troll.position, true, near).distanceTo(troll.position) < 0.62
+        if (hittable() && path.closestPointToPoint(troll.position, true, near).distanceTo(troll.position) < 0.62
             && (!hit || near.distanceTo(path.start) < hit.distanceTo(path.start))) {
           hit = near.clone(); normal = way.clone().negate();
           trollState = 'träffad'; hitTime = 0; startHeal();
@@ -622,6 +664,7 @@
       pose(frame);
       if (heal === null && frame < END) listenForLandings(dt);
       stepTroll(dt);
+      stepGlitter(dt);
       stepBalls(dt);
       stepChunks(dt);
     }
@@ -639,6 +682,7 @@
       trollState = 'borta'; troll.visible = false;
       balls.splice(0).forEach(b => scene.remove(b));
       chunks.forEach(c => { c.life = 0; });
+      glitter.forEach(g => { g.life = 0; });
       hint.textContent = '';
     }
     button.addEventListener('click', () => { button.textContent = 'Spela igen'; if (root) restart(); });
