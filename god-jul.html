@@ -5,222 +5,234 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>God jul CG26</title>
   <style>
-    html, body { margin: 0; height: 100%; overflow: hidden; background: #101c2e; }
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #0b1730; }
     body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #f4ead8; }
-    canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+    canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+    canvas:active { cursor: grabbing; }
+    #status { position: fixed; inset: 0; display: grid; place-items: center; padding: 2rem; text-align: center; pointer-events: none; }
+    #status[hidden] { display: none; }
     nav {
       position: fixed; left: 0; right: 0; bottom: max(1.25rem, env(safe-area-inset-bottom));
-      display: flex; justify-content: center; align-items: center; gap: 1.25rem;
+      display: flex; justify-content: center; align-items: center; gap: 1.25rem; pointer-events: none;
     }
+    nav > * { pointer-events: auto; }
     button {
-      font: inherit; font-weight: 600; color: #101c2e; background: #f2b51d;
+      font: inherit; font-weight: 600; color: #0b1730; background: #f2b51d;
       border: 0; border-radius: 8px; padding: 0.7rem 1.2rem; cursor: pointer;
     }
     button:hover { background: #ffc73d; }
-    a { color: inherit; padding: 0.7rem 0; }
+    a { color: inherit; padding: 0.7rem 0; text-shadow: 0 1px 6px #0b1730; }
     :focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
   </style>
+  <script type="importmap">
+  { "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  } }
+  </script>
 </head>
 <body>
-  <canvas id="scene" role="img" aria-label="Texten God jul CG26 glider in från vänster. Sedan exploderar en gul stjärna i 21 bitar."></canvas>
+  <canvas id="scene" role="img" aria-label="Texten God jul CG26 glider in från vänster över ett snölandskap. Sedan exploderar en guldstjärna i 21 bitar som faller ner i snön."></canvas>
+  <p id="status" role="status">Laddar scenen från Blender …</p>
   <nav>
     <button id="replay" type="button">Spela igen</button>
     <a href="index.html">Till startsidan</a>
   </nav>
 
-  <script>
-    // Samma tidslinje som i Blender: 24 bilder per sekund.
-    const FPS = 24, TEXT_IN = 100, SWELL = 102, BURST = 108, END = 250;
-    const PIECES = 21, SWELL_SCALE = 1.2, GRAVITY = 9.81;
-    const CAMERA = 12, HALF_DEPTH = 0.175, LABEL = "God jul CG26";
+  <script type="module">
+    import * as THREE from 'three';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+    import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
-    const canvas = document.getElementById("scene");
-    const ctx = canvas.getContext("2d");
+    // Tidslinjen kommer från Blender: 24 bilder per sekund, bildruta 1–250.
+    const FPS = 24, TEXT_IN = 100, BURST = 108, END = 250;
+    const GROUND = -1.75, STAR_X = 1.9, NIGHT = 0x0b1730;
 
-    // Slump med fast frö, så att explosionen blir likadan varje gång.
-    let seed = 26;
-    function rnd(a = 0, b = 1) {
-      seed = (seed + 0x6D2B79F5) | 0;
-      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-      return a + (b - a) * (((t ^ (t >>> 14)) >>> 0) / 4294967296);
+    const statusEl = document.getElementById('status');
+    const button = document.getElementById('replay');
+    const fail = msg => { statusEl.textContent = msg; statusEl.hidden = false; };
+
+    let renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('scene'), powerPreference: 'high-performance' });
+    } catch (e) {
+      fail('Webbläsaren kunde inte starta WebGL, så scenen kan inte visas.');
+      throw e;
     }
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.1;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
-    // ---------- Vektorer ----------
-    const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-    const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-    const unit = v => { const l = Math.hypot(...v) || 1; return v.map(x => x / l); };
-    function rotate(v, axis, angle) {
-      const c = Math.cos(angle), s = Math.sin(angle), k = dot(axis, v) * (1 - c), x = cross(axis, v);
-      return [0, 1, 2].map(i => v[i] * c + x[i] * s + axis[i] * k);
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(NIGHT);
+    scene.fog = new THREE.Fog(NIGHT, 16, 44);
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.03).texture;
+    scene.environmentIntensity = 0.5;
+
+    const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 120);
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enablePan = controls.enableZoom = false;
+    controls.enableDamping = true;
+    controls.minPolarAngle = 1.15; controls.maxPolarAngle = 1.6;
+    controls.minAzimuthAngle = -0.7; controls.maxAzimuthAngle = 0.7;
+
+    // ---------- Ljus ----------
+    const key = new THREE.DirectionalLight(0xffdfb5, 2.2);
+    key.position.set(-5, 8, 8);
+    key.castShadow = true;
+    key.shadow.mapSize.set(2048, 2048);
+    Object.assign(key.shadow.camera, { left: -9, right: 9, top: 8, bottom: -8, near: 1, far: 30 });
+    key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02;
+    const moon = new THREE.DirectionalLight(0x6f9dff, 1.2);
+    moon.position.set(6, 5, -8);
+    const flash = new THREE.PointLight(0xff9a3c, 0, 16, 1.6);
+    scene.add(key, moon, flash);
+
+    // ---------- Snöfall och gnistor ----------
+    const dot = (() => {
+      const c = document.createElement('canvas'); c.width = c.height = 64;
+      const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+      r.addColorStop(0, '#fff'); r.addColorStop(0.35, 'rgba(255,255,255,.8)'); r.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = r; g.fillRect(0, 0, 64, 64);
+      return new THREE.CanvasTexture(c);
+    })();
+    function cloud(n, material) {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+      const p = new THREE.Points(g, new THREE.PointsMaterial({ map: dot, transparent: true, depthWrite: false, ...material }));
+      p.frustumCulled = false;
+      scene.add(p);
+      return p;
     }
-    const TILT = v => rotate(v, [0, 1, 0], -0.3);
-    const LIGHT = unit([-0.4, 0.75, 0.8]);
-
-    // ---------- Stjärnan och dess bitar ----------
-    const star = Array.from({ length: 10 }, (_, i) => {
-      const a = Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 0.48 : 1.1;
-      return [r * Math.cos(a), r * Math.sin(a)];
+    const rand = (a, b) => a + Math.random() * (b - a);
+    const SNOW_TOP = 8, SNOW_H = SNOW_TOP - GROUND;
+    const flakes = Array.from({ length: 650 }, () => ({ x: rand(-13, 13), y: rand(0, SNOW_H), z: rand(-14, 6), v: rand(0.35, 0.8), w: rand(0, 6.28) }));
+    const snow = cloud(flakes.length, { size: 0.075, color: 0xdfeaff, opacity: 0.85 });
+    const embers = Array.from({ length: 180 }, () => {
+      const d = new THREE.Vector3().randomDirection().multiplyScalar(rand(2, 7.5));
+      return { v: d.setY(d.y + 2), life: rand(0.5, 1.5) };
     });
-    const area = p => Math.abs(p.reduce((s, a, i) => {
-      const b = p[(i + 1) % p.length];
-      return s + a[0] * b[1] - b[0] * a[1];
-    }, 0)) / 2;
-    const center = p => [0, 1].map(k => p.reduce((s, v) => s + v[k], 0) / p.length);
+    const sparks = cloud(embers.length, { size: 0.11, color: new THREE.Color(3, 1.5, 0.45), blending: THREE.AdditiveBlending });
 
-    function cut(p) {
-      const c = center(p);
-      let longest = [0, 0];
-      p.forEach((a, i) => {
-        const b = p[(i + 1) % p.length], e = [b[0] - a[0], b[1] - a[1]];
-        if (Math.hypot(...e) > Math.hypot(...longest)) longest = e;
+    function drawSnow(t) {
+      const a = snow.geometry.attributes.position;
+      flakes.forEach((f, i) => a.setXYZ(i, f.x + Math.sin(t * 0.7 + f.w) * 0.3, SNOW_TOP - ((f.y + f.v * t) % SNOW_H), f.z));
+      a.needsUpdate = true;
+    }
+    function drawSparks(t) {
+      sparks.visible = t > 0 && t < 1.5;
+      if (!sparks.visible) return;
+      const a = sparks.geometry.attributes.position, drag = (1 - Math.exp(-2.2 * t)) / 2.2;
+      embers.forEach((e, i) => {
+        if (t > e.life) return a.setXYZ(i, 0, -50, 0);
+        a.setXYZ(i, stage.position.x + STAR_X + e.v.x * drag, Math.max(GROUND, e.v.y * drag - 2 * t * t), e.v.z * drag);
       });
-      const angle = Math.atan2(longest[1], longest[0]) + rnd(-0.5, 0.5);
-      const side = v => (v[0] - c[0]) * Math.cos(angle) + (v[1] - c[1]) * Math.sin(angle);
-      const one = [], two = [];
-      p.forEach((a, i) => {
-        const b = p[(i + 1) % p.length], da = side(a), db = side(b);
-        (da >= 0 ? one : two).push(a);
-        if (da * db < 0) {
-          const t = da / (da - db), x = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-          one.push(x); two.push(x);
-        }
-      });
-      return [one, two];
+      a.needsUpdate = true;
+      sparks.material.opacity = 1 - t / 1.5;
     }
 
-    const hub = [0.06, -0.04];
-    const polygons = star.map((v, i) => [hub, v, star[(i + 1) % 10]]);
-    while (polygons.length < PIECES) {
-      polygons.sort((a, b) => area(a) - area(b));
-      polygons.push(...cut(polygons.pop()));
+    // ---------- Efterbehandling ----------
+    const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));
+    const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.2, 0.4, 1);
+    composer.addPass(new RenderPass(scene, camera));
+    composer.addPass(bloom);
+    composer.addPass(new OutputPass());
+
+    // ---------- Scenen från Blender ----------
+    const stage = new THREE.Group();      // stjärnan och bitarna; flyttas till mitten på stående skärm
+    scene.add(stage);
+    const pieces = [];
+    let star, mixer, core;
+
+    function setup(gltf) {
+      const root = gltf.scene;
+      root.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
+      const ground = root.getObjectByName('Snow');
+      ground.castShadow = false;
+      ground.material.color.set(0x5f7fb0);   // nattblå snö
+      ground.material.envMapIntensity = 0.5;
+      // Platta ut och förläng snön framåt, så att kameran kan backa på smala skärmar.
+      const p = ground.geometry.attributes.position;
+      for (let i = 0; i < p.count; i++) if (p.getZ(i) > 3) { p.setY(i, GROUND); p.setZ(i, 3 + (p.getZ(i) - 3) * 5); }
+      ground.geometry.computeVertexNormals();
+
+      star = root.getObjectByName('Star');
+      root.traverse(o => { if (/^StarPiece_\d+$/.test(o.name)) pieces.push(o); });
+      pieces[0].traverse(o => { if (o.material?.name === 'Star Core') core = o.material; });
+      scene.add(root);
+      root.add(stage);
+      stage.add(star, ...pieces);
+
+      mixer = new THREE.AnimationMixer(root);
+      for (const clip of gltf.animations) {
+        // Bitarnas skala är bara Blenders sätt att dölja dem före explosionen.
+        clip.tracks = clip.tracks.filter(t => !/^StarPiece_\d+\.scale$/.test(t.name));
+        const action = mixer.clipAction(clip);
+        action.setLoop(THREE.LoopOnce); action.clampWhenFinished = true;
+        action.play();
+      }
     }
 
-    const pieces = polygons.map(p => {
-      const c = center(p), out = unit([c[0], c[1], 0]), speed = rnd(2, 4.5);
-      const v = TILT([out[0] * speed, out[1] * speed, rnd(-1.5, 2.5)]);
-      v[1] += rnd(1, 3);
-      return {
-        shape: p.map(q => [q[0] - c[0], q[1] - c[1]]), c, v,
-        axis: unit([rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)]), spin: rnd(3, 9)
-      };
-    });
-
-    // ---------- Ritning ----------
-    let W = 0, H = 0, unitPx = 1, starX = 0, starY = 0, fontPx = 40, textY = 0, textW = 0;
-    const font = px => `700 ${px}px system-ui, -apple-system, "Segoe UI", sans-serif`;
-    const snow = Array.from({ length: 90 }, () => ({ x: rnd(), y: rnd(), r: rnd(0.8, 2.4), v: rnd(0.02, 0.05), w: rnd(0, 6.28) }));
+    function pose(frame) {
+      mixer.setTime(Math.min(frame, END - 0.01) / FPS);
+      const burst = frame > BURST, t = (frame - BURST) / FPS;
+      star.visible = !burst;
+      for (const p of pieces) { p.visible = burst; p.scale.setScalar(1); }
+      flash.position.set(stage.position.x + STAR_X, 0.1, 1.2);
+      flash.intensity = burst ? 45 * Math.exp(-4 * t) : 0;
+      bloom.strength = 0.2 + (burst ? 0.2 * Math.exp(-3 * t) : 0);
+      core.emissiveIntensity = 0.35 + 2.65 * Math.exp(-1.1 * Math.max(0, t));   // brottytorna svalnar
+      drawSparks(t);
+    }
 
     function layout() {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      W = window.innerWidth; H = window.innerHeight;
-      canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const wide = W > H;
-      unitPx = Math.min(W, H) / (wide ? 4.6 : 3.8);
-      starX = W * (wide ? 0.72 : 0.5);
-      starY = H * (wide ? 0.56 : 0.5);
-      ctx.font = font(100);
-      fontPx = Math.min(W * (wide ? 0.66 : 0.86) / ctx.measureText(LABEL).width * 100, H * 0.2);
-      ctx.font = font(fontPx);
-      textW = ctx.measureText(LABEL).width;
-      textY = H * (wide ? 0.16 : 0.2);
-    }
-
-    function drawPrism(shape, scale, pos, turn) {
-      const n = shape.length;
-      const at = (q, z) => turn([q[0] * scale, q[1] * scale, z * scale]).map((x, i) => x + pos[i]);
-      const front = shape.map(q => at(q, HALF_DEPTH)), back = shape.map(q => at(q, -HALF_DEPTH));
-      if (front.concat(back).some(p => p[2] > CAMERA - 1)) return;
-      const faces = [];
-      shape.forEach((a, i) => {
-        const j = (i + 1) % n, b = shape[j];
-        faces.push([[front[i], back[i], back[j], front[j]], turn(unit([b[1] - a[1], a[0] - b[0], 0]))]);
-      });
-      faces.push([back, turn([0, 0, -1])], [front, turn([0, 0, 1])]);
-      for (const [pts, normal] of faces) {
-        const p = pts[0];
-        if (dot(normal, [-p[0], -p[1], CAMERA - p[2]]) <= 0) continue;
-        const light = 0.38 + 0.62 * Math.max(0, dot(normal, LIGHT));
-        ctx.beginPath();
-        for (const q of pts) {
-          const s = CAMERA / (CAMERA - q[2]) * unitPx;
-          ctx.lineTo(starX + q[0] * s, starY - q[1] * s);
-        }
-        ctx.closePath();
-        ctx.fillStyle = ctx.strokeStyle = `rgb(${255 * light | 0},${190 * light | 0},${34 * light | 0})`;
-        ctx.lineWidth = 0.7; ctx.lineJoin = "round";
-        ctx.fill(); ctx.stroke();
-      }
-    }
-
-    function drawStar(frame) {
-      if (frame <= BURST) {
-        const t = Math.min(1, Math.max(0, (frame - SWELL) / (BURST - SWELL)));
-        const ease = t * t * (3 - 2 * t);
-        drawPrism(star, 1 + (SWELL_SCALE - 1) * ease, [0, 0, 0], TILT);
-        return;
-      }
-      const t = (frame - BURST) / FPS;
-      pieces.map(p => {
-        const start = TILT([p.c[0] * SWELL_SCALE, p.c[1] * SWELL_SCALE, 0]);
-        const pos = start.map((x, i) => x + p.v[i] * t);
-        pos[1] -= GRAVITY * t * t / 2;
-        return { p, pos };
-      }).sort((a, b) => a.pos[2] - b.pos[2])
-        .forEach(({ p, pos }) => drawPrism(p.shape, SWELL_SCALE, pos, v => rotate(TILT(v), p.axis, p.spin * t)));
-    }
-
-    function drawText(frame) {
-      const t = Math.min(1, Math.max(0, (frame - 1) / (TEXT_IN - 1)));
-      const from = -textW / 2 - fontPx * 0.2;
-      const x = from + (W / 2 - from) * (1 - (1 - t) ** 3);
-      ctx.font = font(fontPx); ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      const depth = Math.max(3, Math.round(fontPx * 0.07));
-      ctx.fillStyle = "#7d1418";
-      for (let i = depth; i > 0; i--) ctx.fillText(LABEL, x + i * 0.6, textY + i);
-      ctx.fillStyle = "#ee3f3c";
-      ctx.fillText(LABEL, x, textY);
-    }
-
-    function draw(frame, seconds) {
-      ctx.fillStyle = "#101c2e";
-      ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = "rgba(255,255,255,0.55)";
-      for (const s of snow) {
-        const y = ((s.y + s.v * seconds) % 1) * (H + 10) - 5;
-        ctx.beginPath();
-        ctx.arc(s.x * W + Math.sin(seconds * 0.6 + s.w) * 12, y, s.r, 0, 7);
-        ctx.fill();
-      }
-      drawStar(frame);
-      drawText(frame);
+      const w = window.innerWidth, h = window.innerHeight, tall = h > w;
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(w, h, false);
+      composer.setPixelRatio(renderer.getPixelRatio());
+      composer.setSize(w, h);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      stage.position.x = tall ? -STAR_X : 0;
+      const half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+      const dist = Math.max(6.3 / 2 / half, (tall ? 6.9 : 8) / 2 / (half * camera.aspect));
+      controls.target.set(0, 0, 0);
+      camera.position.set(0, dist * 0.07, dist);
+      controls.update();
+      scene.fog.near = dist + 4; scene.fog.far = dist + 30;
     }
 
     // ---------- Uppspelning ----------
-    const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let began = null, still = calm.matches;
-
+    let frame = 1, still = window.matchMedia('(prefers-reduced-motion: reduce)').matches, last = null, clock = 0;
+    function render() { pose(frame); drawSnow(clock); controls.update(); composer.render(); }
     function tick(now) {
-      if (still) return;
-      if (began === null) began = now;
-      draw(Math.min(END, 1 + (now - began) / 1000 * FPS), now / 1000);
-      requestAnimationFrame(tick);
+      const dt = last === null ? 0 : Math.min(0.25, (now - last) / 1000);
+      last = now;
+      if (!still) { frame = Math.min(END, frame + dt * FPS); clock += dt; }
+      render();
     }
-    function play() {
-      const wasStill = still;
-      began = null; still = false;
-      if (wasStill) requestAnimationFrame(tick);
-    }
-    // Stanna på en viss bildruta, t.ex. visaBildruta(116) i konsolen.
-    window.visaBildruta = frame => { still = true; draw(frame, 0); };
+    button.addEventListener('click', () => { button.textContent = 'Spela igen'; still = false; frame = 1; });
+    window.addEventListener('resize', layout);
+    // Stanna på en viss bildruta, t.ex. visaBildruta(114) i konsolen.
+    window.visaBildruta = f => { still = true; frame = f; render(); return renderer.info.render.triangles; };
 
-    const button = document.getElementById("replay");
-    button.addEventListener("click", () => { button.textContent = "Spela igen"; play(); });
-    window.addEventListener("resize", () => { layout(); if (still) draw(TEXT_IN, 0); });
-    layout();
-    if (still) { button.textContent = "Spela"; draw(TEXT_IN, 0); }
-    else requestAnimationFrame(tick);
+    new GLTFLoader().loadAsync('god-jul/god-jul.glb').then(gltf => {
+      setup(gltf);
+      layout();
+      if (still) { frame = TEXT_IN; button.textContent = 'Spela'; }
+      const start = frame;                  // rita explosionen en gång dolt, så att den inte hackar sedan
+      frame = BURST + 2; render(); frame = start;
+      statusEl.hidden = true;
+      renderer.setAnimationLoop(tick);
+      window.redo = { bitar: pieces.length, klipp: gltf.animations.length };
+    }).catch(e => { console.error(e); fail('Scenen kunde inte laddas. Ladda om sidan och försök igen.'); });
   </script>
 </body>
 </html>
