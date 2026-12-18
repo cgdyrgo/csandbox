@@ -402,7 +402,7 @@
     let orderTime = 0, textHome = 2;
     function placeOrder(tall) {
       const z = (tall ? GROVES.TreesFar.tall : GROVES.TreesFar.wide)[1] + 2.2, depth = camera.position.z - z;
-      const width = 2 * depth * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect * (tall ? 0.94 : 0.62);   // liggande: ryms mellan de närmare granarna
+      const width = 2 * depth * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect * (tall ? 0.94 : 0.62) * 0.7;   // liggande: ryms mellan de närmare granarna
       order.scale.set(width, width * (tall ? 1.7 : 0.86), width);
       // Lyft raden tills ingen snökulle skymmer bokstävernas nederkant.
       let base = GROUND;
