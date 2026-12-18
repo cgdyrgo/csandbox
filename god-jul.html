@@ -15,18 +15,13 @@
       display: flex; justify-content: center; align-items: center; gap: 1.25rem; pointer-events: none;
     }
     nav > * { pointer-events: auto; }
-    #hint {
-      position: fixed; left: 50%; translate: -50% 0; bottom: calc(max(1.25rem, env(safe-area-inset-bottom)) + 3.7rem);
-      box-sizing: border-box; width: max-content; max-width: calc(100vw - 2rem); margin: 0; padding: 0.5rem 1rem;
-      text-align: center; font-weight: 600; background: rgba(11, 23, 48, 0.82); border-radius: 8px; pointer-events: none;
-    }
-    #hint:empty { display: none; }
+    /* Syns inte, men läses upp av skärmläsare. */
+    #hint { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     button {
       font: inherit; font-weight: 600; color: #0b1730; background: #f2b51d;
       border: 0; border-radius: 8px; padding: 0.7rem 1.2rem; cursor: pointer;
     }
     button:hover { background: #ffc73d; }
-    a { color: inherit; padding: 0.7rem 0; text-shadow: 0 1px 6px #0b1730; }
     :focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
   </style>
   <script type="importmap">
@@ -42,7 +37,6 @@
   <p id="hint" aria-live="polite"></p>
   <nav>
     <button id="replay" type="button">Spela igen</button>
-    <a href="index.html">Till startsidan</a>
   </nav>
 
   <script type="module">
