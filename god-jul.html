@@ -7,8 +7,7 @@
   <style>
     html, body { margin: 0; height: 100%; overflow: hidden; background: #0b1730; }
     body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #f4ead8; }
-    canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
-    canvas:active { cursor: grabbing; }
+    canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
     #status { position: fixed; inset: 0; display: grid; place-items: center; padding: 2rem; text-align: center; pointer-events: none; }
     #status[hidden] { display: none; }
     nav {
@@ -16,6 +15,12 @@
       display: flex; justify-content: center; align-items: center; gap: 1.25rem; pointer-events: none;
     }
     nav > * { pointer-events: auto; }
+    #hint {
+      position: fixed; left: 50%; translate: -50% 0; bottom: calc(max(1.25rem, env(safe-area-inset-bottom)) + 3.7rem);
+      box-sizing: border-box; width: max-content; max-width: calc(100vw - 2rem); margin: 0; padding: 0.5rem 1rem;
+      text-align: center; font-weight: 600; background: rgba(11, 23, 48, 0.82); border-radius: 8px; pointer-events: none;
+    }
+    #hint:empty { display: none; }
     button {
       font: inherit; font-weight: 600; color: #0b1730; background: #f2b51d;
       border: 0; border-radius: 8px; padding: 0.7rem 1.2rem; cursor: pointer;
@@ -32,8 +37,9 @@
   </script>
 </head>
 <body>
-  <canvas id="scene" role="img" aria-label="Texten God jul CG26 glider in från vänster över ett snölandskap. Sedan exploderar en guldstjärna i 21 bitar som faller ner i snön."></canvas>
+  <canvas id="scene" role="img" aria-label="Texten God jul CG26 glider in från vänster över ett snölandskap. Sedan exploderar en guldstjärna i 21 bitar som faller ner i snön. Ett flygande troll surrar runt texten. Träffas det av en snöboll blir stjärnan hel igen."></canvas>
   <p id="status" role="status">Laddar scenen från Blender …</p>
+  <p id="hint" aria-live="polite"></p>
   <nav>
     <button id="replay" type="button">Spela igen</button>
     <a href="index.html">Till startsidan</a>
@@ -52,9 +58,11 @@
     // Tidslinjen kommer från Blender: 24 bilder per sekund, bildruta 1–250.
     const FPS = 24, TEXT_IN = 100, BURST = 108, END = 250;
     const GROUND = -1.75, STAR_X = 1.9, NIGHT = 0x0b1730;
+    const TROLL_IN = 135;                 // trollet kommer när stjärnan har spruckit
 
     const statusEl = document.getElementById('status');
     const button = document.getElementById('replay');
+    const hint = document.getElementById('hint');
     const fail = msg => { statusEl.textContent = msg; statusEl.hidden = false; };
 
     let renderer;
@@ -149,12 +157,13 @@
     const stage = new THREE.Group();      // stjärnan och bitarna; flyttas till mitten på stående skärm
     scene.add(stage);
     const pieces = [];
-    let star, mixer, core;
+    let root, star, mixer, core, text, ground;
 
-    function setup(gltf) {
-      const root = gltf.scene;
+    function setup(gltf, trollGltf) {
+      root = gltf.scene;
       root.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
-      const ground = root.getObjectByName('Snow');
+      ground = root.getObjectByName('Snow');
+      text = root.getObjectByName('Text');
       ground.castShadow = false;
       ground.material.color.set(0x5f7fb0);   // nattblå snö
       ground.material.envMapIntensity = 0.5;
@@ -178,18 +187,199 @@
         action.setLoop(THREE.LoopOnce); action.clampWhenFinished = true;
         action.play();
       }
+      // Bitarnas plats i den hela stjärnan, dit de ska tillbaka när trollet träffas.
+      mixer.setTime(BURST / FPS);
+      for (const p of pieces) p.userData.home = { pos: p.position.clone(), rot: p.quaternion.clone() };
+
+      trollGltf.scene.traverse(o => {
+        if (!o.isMesh) return;
+        const wing = /Wing/.test(o.name);
+        o.castShadow = !wing;
+        if (wing) Object.assign(o.material, { side: THREE.DoubleSide, opacity: 0.6, transparent: true, depthWrite: false });
+      });
+      wings.push(trollGltf.scene.getObjectByName('TrollWingL'), trollGltf.scene.getObjectByName('TrollWingR'));
+      wings.forEach(w => { w.scale.setScalar(1.45); w.position.y += 0.12; });
+      troll.add(trollGltf.scene);
+      troll.visible = false;
+      scene.add(troll);
+    }
+
+    // ---------- Trollet ----------
+    const troll = new THREE.Group(), wings = [];
+    let trollState = 'borta', trollTime = 0, hitTime = 0, orbit = 3.7;
+    const smooth = (x, a = 0, b = 1) => THREE.MathUtils.smoothstep(x, a, b);
+
+    // Flugbanan är en ren funktion av tiden, så snöbollen kan sikta dit trollet är på väg.
+    function trollAt(t, out = new THREE.Vector3()) {
+      const a = 1.05 * t + 0.55 * Math.sin(1.7 * t) - 1.2;
+      out.set(
+        orbit * Math.sin(a) + 0.14 * Math.sin(8.3 * t),
+        1.85 - 0.45 * Math.cos(a) + 0.2 * Math.sin(3.1 * t) + 0.05 * Math.sin(12.1 * t),
+        0.6 + 1.35 * Math.cos(a) + 0.1 * Math.sin(6.7 * t));
+      const k = 1 - smooth(t, 0, 1.6);
+      out.x -= 6 * k; out.y += 2 * k;
+      return out;
+    }
+
+    const ahead = new THREE.Vector3();
+    function stepTroll(dt) {
+      if (trollState === 'borta') {
+        if (frame < TROLL_IN || heal !== null) return;
+        trollState = 'flyger'; trollTime = 0; troll.visible = true; troll.scale.setScalar(1);
+        hint.textContent = 'Klicka eller tryck för att kasta snöboll. Träffa trollet!';
+      }
+      if (trollState === 'flyger') {
+        trollTime += dt;
+        trollAt(trollTime, troll.position);
+        trollAt(trollTime + 0.08, ahead).sub(troll.position).divideScalar(0.08);
+        troll.rotation.set(0.12, Math.atan2(ahead.x, Math.max(ahead.z, 0) + 4.5), THREE.MathUtils.clamp(-ahead.x * 0.07, -0.4, 0.4));
+      } else if (trollState === 'träffad') {
+        hitTime += dt;
+        troll.rotation.y += 22 * dt; troll.rotation.z += 9 * dt;
+        troll.position.y += 1.6 * dt;
+        troll.scale.setScalar(1 - smooth(hitTime, 0.15, 0.75));
+        if (hitTime > 0.75) {
+          burst(troll.position, new THREE.Vector3(0, 0.4, 0.4), 26, 0x7fd04a);
+          troll.visible = false; trollState = 'besegrad';
+        }
+      }
+      const flap = 0.15 + 0.6 * Math.sin(clock * 75);
+      wings[0].rotation.y = flap; wings[1].rotation.y = -flap;
+    }
+
+    // ---------- Snöbollar ----------
+    const balls = [], G = 9.81, BALL_R = 0.14;
+    const ballGeo = new THREE.IcosahedronGeometry(BALL_R, 3);
+    const ballMat = new THREE.MeshStandardMaterial({ color: 0xe8f1ff, roughness: 0.95 });
+    const ray = new THREE.Raycaster(), pointer = new THREE.Vector2();
+    const targets = () => [text, ground, ...(star.visible ? [star] : pieces)];
+
+    function throwAt(x, y) {
+      if (!root || still) return;
+      pointer.set(x / window.innerWidth * 2 - 1, 1 - y / window.innerHeight * 2);
+      ray.setFromCamera(pointer, camera); ray.far = Infinity;
+      const hit = ray.intersectObjects(targets(), true)[0];
+      const goal = hit ? hit.point.clone() : ray.ray.at(camera.position.length() + 5, new THREE.Vector3());
+      const from = camera.localToWorld(new THREE.Vector3(0.25, -0.5, -1.8));
+      const flight = d => THREE.MathUtils.clamp(d / 26, 0.35, 0.85);
+      let T = flight(from.distanceTo(goal)), aimed = false;
+      if (trollState === 'flyger') {
+        // Lite sikthjälp: klickar man på trollet, eller strax framför det, kastas bollen dit det är på väg.
+        const inFront = !hit || hit.object === text || hit.distance > troll.position.distanceTo(camera.position) - 0.5;
+        const reach = Math.max(0.65, camera.position.length() * 0.04);   // större marginal på små skärmar
+        const t2 = flight(from.distanceTo(troll.position)), later = trollAt(trollTime + t2);
+        if (inFront && Math.min(ray.ray.distanceToPoint(troll.position), ray.ray.distanceToPoint(later)) < reach) { goal.copy(later); T = t2; aimed = true; }
+      }
+      const ball = new THREE.Mesh(ballGeo, ballMat);
+      ball.castShadow = true;
+      ball.position.copy(from);
+      ball.userData = { v: goal.sub(from).divideScalar(T).add(new THREE.Vector3(0, G * T / 2, 0)), age: 0, aimed };
+      scene.add(ball); balls.push(ball);
+      if (balls.length > 12) scene.remove(balls.shift());
+    }
+
+    const path = new THREE.Line3(), near = new THREE.Vector3(), way = new THREE.Vector3();
+    function stepBalls(dt) {
+      if (balls.length) root.updateMatrixWorld();
+      for (let i = balls.length - 1; i >= 0; i--) {
+        const b = balls[i], { v } = b.userData;
+        path.start.copy(b.position);
+        path.end.copy(b.position).addScaledVector(v, dt); path.end.y -= G * dt * dt / 2;
+        v.y -= G * dt; b.userData.age += dt;
+        way.subVectors(path.end, path.start);
+        const len = way.length(); way.normalize();
+        let hit = null, normal = null;
+        if (len > 0) {
+          ray.set(path.start, way); ray.far = len + BALL_R;
+          // En boll som siktar på trollet ska inte fastna i bokstäverna om det hinner bakom dem.
+          const h = ray.intersectObjects(targets().filter(o => !(b.userData.aimed && o === text)), true)[0];
+          if (h) { hit = h.point; normal = h.face.normal.clone().transformDirection(h.object.matrixWorld); }
+        }
+        if (trollState === 'flyger' && path.closestPointToPoint(troll.position, true, near).distanceTo(troll.position) < 0.62
+            && (!hit || near.distanceTo(path.start) < hit.distanceTo(path.start))) {
+          hit = near.clone(); normal = way.clone().negate();
+          trollState = 'träffad'; hitTime = 0; startHeal();
+        }
+        if (hit) burst(hit, normal, 34);
+        b.position.copy(path.end); b.rotation.x += 9 * dt;
+        if (hit || b.userData.age > 4) { scene.remove(b); balls.splice(i, 1); }
+      }
+      ray.far = Infinity;
+    }
+
+    // ---------- Snöbitar som studsar och smälter bort ----------
+    const CHUNKS = 360;
+    const chunkMesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ roughness: 0.95, flatShading: true }), CHUNKS);
+    chunkMesh.frustumCulled = false; chunkMesh.castShadow = true;
+    scene.add(chunkMesh);
+    const chunks = Array.from({ length: CHUNKS }, () => ({ p: new THREE.Vector3(), v: new THREE.Vector3(), r: 0, life: 0, spin: 0 }));
+    const tint = new THREE.Color(), dummy = new THREE.Object3D();
+    let nextChunk = 0;
+    chunks.forEach((c, i) => chunkMesh.setColorAt(i, tint.set(0xe8f1ff)));
+
+    function burst(at, normal, n, color = 0xe8f1ff) {
+      for (let k = 0; k < n; k++) {
+        const i = nextChunk++ % CHUNKS, c = chunks[i];
+        c.v.randomDirection().multiplyScalar(rand(0.5, 2.6)).addScaledVector(normal, rand(0.6, 2.6));
+        c.p.copy(at).addScaledVector(normal, 0.08);
+        c.r = k % 3 ? rand(0.018, 0.045) : rand(0.05, 0.095);
+        c.life = rand(1.3, 2.6); c.spin = rand(-9, 9);
+        chunkMesh.setColorAt(i, tint.set(color));
+      }
+      chunkMesh.instanceColor.needsUpdate = true;
+    }
+    function stepChunks(dt) {
+      chunks.forEach((c, i) => {
+        if (c.life > 0) {
+          c.life -= dt; c.v.y -= G * dt; c.p.addScaledVector(c.v, dt);
+          if (c.p.y < GROUND + c.r * 0.6) { c.p.y = GROUND + c.r * 0.6; c.v.multiplyScalar(0.45); c.v.y *= -0.6; }
+        }
+        dummy.position.copy(c.p);
+        dummy.rotation.set(c.life * c.spin, i, c.life * c.spin * 0.6);
+        dummy.scale.setScalar(c.life > 0 ? c.r * Math.min(1, c.life / 0.7) : 0);
+        dummy.updateMatrix(); chunkMesh.setMatrixAt(i, dummy.matrix);
+      });
+      chunkMesh.instanceMatrix.needsUpdate = true;
+    }
+
+    // ---------- Stjärnan lagas ----------
+    const HEAL_DELAY = 0.35, PIECE_TIME = 1.5, STAGGER = 0.045, HEAL_END = HEAL_DELAY + PIECE_TIME + STAGGER * 20;
+    const UP = new THREE.Vector3(0, 1, 0), twist = new THREE.Quaternion();
+    let heal = null;                       // sekunder sedan trollet träffades
+    function startHeal() {
+      heal = 0;
+      for (const p of pieces) p.userData.from = { pos: p.position.clone(), rot: p.quaternion.clone() };
+      hint.textContent = 'Träff!';
+    }
+    function poseHeal() {
+      const done = heal >= HEAL_END, after = heal - HEAL_END;
+      star.visible = done;
+      pieces.forEach((p, i) => {
+        const { from, home } = p.userData, u = THREE.MathUtils.clamp((heal - HEAL_DELAY - i * STAGGER) / PIECE_TIME, 0, 1), e = smooth(u);
+        p.visible = !done;
+        p.position.lerpVectors(from.pos, home.pos, e);
+        p.position.y += 0.9 * Math.sin(Math.PI * u);
+        p.quaternion.slerpQuaternions(from.rot, home.rot, e).premultiply(twist.setFromAxisAngle(UP, Math.PI * 2 * e));
+      });
+      core.emissiveIntensity = 0.35 + 2.2 * smooth(heal, HEAL_DELAY, HEAL_END);
+      if (!done) return;
+      star.scale.setScalar(1 + 0.2 * Math.exp(-3 * after) * Math.cos(9 * after));
+      star.rotation.set(0, Math.PI * 4 * (1 - Math.exp(-1.3 * after)) + 0.35 * Math.sin(after * 0.8), 0);
+      flash.intensity = 30 * Math.exp(-3 * after);
+      bloom.strength = 0.2 + 0.25 * Math.exp(-2 * after);
     }
 
     function pose(frame) {
       mixer.setTime(Math.min(frame, END - 0.01) / FPS);
-      const burst = frame > BURST, t = (frame - BURST) / FPS;
-      star.visible = !burst;
-      for (const p of pieces) { p.visible = burst; p.scale.setScalar(1); }
+      const broken = frame > BURST, t = (frame - BURST) / FPS;
+      star.visible = !broken;
+      for (const p of pieces) { p.visible = broken; p.scale.setScalar(1); }
       flash.position.set(stage.position.x + STAR_X, 0.1, 1.2);
-      flash.intensity = burst ? 45 * Math.exp(-4 * t) : 0;
-      bloom.strength = 0.2 + (burst ? 0.2 * Math.exp(-3 * t) : 0);
+      flash.intensity = broken ? 45 * Math.exp(-4 * t) : 0;
+      bloom.strength = 0.2 + (broken ? 0.2 * Math.exp(-3 * t) : 0);
       core.emissiveIntensity = 0.35 + 2.65 * Math.exp(-1.1 * Math.max(0, t));   // brottytorna svalnar
       drawSparks(t);
+      if (heal !== null) poseHeal();
     }
 
     function layout() {
@@ -201,10 +391,11 @@
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       stage.position.x = tall ? -STAR_X : 0;
+      orbit = tall ? 3.3 : 3.8;
       const half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-      const dist = Math.max(6.3 / 2 / half, (tall ? 6.9 : 8) / 2 / (half * camera.aspect));
-      controls.target.set(0, 0, 0);
-      camera.position.set(0, dist * 0.07, dist);
+      const dist = Math.max(6.9 / 2 / half, (tall ? 6.9 : 8) / 2 / (half * camera.aspect));
+      controls.target.set(0, 0.3, 0);
+      camera.position.set(0, 0.3 + dist * 0.07, dist);
       controls.update();
       scene.fog.near = dist + 4; scene.fog.far = dist + 30;
     }
@@ -215,23 +406,58 @@
     function tick(now) {
       const dt = last === null ? 0 : Math.min(0.25, (now - last) / 1000);
       last = now;
-      if (!still) { frame = Math.min(END, frame + dt * FPS); clock += dt; }
+      if (!still) step(dt);
       render();
     }
-    button.addEventListener('click', () => { button.textContent = 'Spela igen'; still = false; frame = 1; });
+    function step(dt) {
+      clock += dt;
+      frame = Math.min(END, frame + dt * FPS);
+      if (heal !== null) {
+        const before = heal;
+        heal += dt;
+        if (before < HEAL_END && heal >= HEAL_END) hint.textContent = 'Stjärnan är hel igen!';
+      }
+      pose(frame);
+      stepTroll(dt);
+      stepBalls(dt);
+      stepChunks(dt);
+    }
+    function restart() {
+      frame = 1; heal = null; still = false;
+      trollState = 'borta'; troll.visible = false;
+      balls.splice(0).forEach(b => scene.remove(b));
+      chunks.forEach(c => { c.life = 0; });
+      hint.textContent = '';
+    }
+    button.addEventListener('click', () => { button.textContent = 'Spela igen'; if (root) restart(); });
+
+    // Ett kort klick eller tryck kastar en snöboll. Drar man vrids kameran i stället.
+    let press = null;
+    renderer.domElement.addEventListener('pointerdown', e => { press = e.isPrimary && e.button === 0 ? { x: e.clientX, y: e.clientY, t: e.timeStamp } : null; });
+    renderer.domElement.addEventListener('pointerup', e => {
+      if (press && e.isPrimary && Math.hypot(e.clientX - press.x, e.clientY - press.y) < 12 && e.timeStamp - press.t < 600) throwAt(e.clientX, e.clientY);
+      press = null;
+    });
     window.addEventListener('resize', layout);
     // Stanna på en viss bildruta, t.ex. visaBildruta(114) i konsolen.
     window.visaBildruta = f => { still = true; frame = f; render(); return renderer.info.render.triangles; };
 
-    new GLTFLoader().loadAsync('god-jul/god-jul.glb').then(gltf => {
-      setup(gltf);
+    const loader = new GLTFLoader();
+    Promise.all(['god-jul/god-jul.glb', 'god-jul/troll.glb'].map(f => loader.loadAsync(f))).then(([gltf, trollGltf]) => {
+      setup(gltf, trollGltf);
       layout();
       if (still) { frame = TEXT_IN; button.textContent = 'Spela'; }
       const start = frame;                  // rita explosionen en gång dolt, så att den inte hackar sedan
-      frame = BURST + 2; render(); frame = start;
+      frame = BURST + 2; troll.visible = true; stepChunks(0); render(); frame = start; troll.visible = false;
       statusEl.hidden = true;
       renderer.setAnimationLoop(tick);
-      window.redo = { bitar: pieces.length, klipp: gltf.animations.length };
+      // För test i konsolen: stega fram tiden och läs av läget.
+      window.test = {
+        steg(sek) { still = true; for (let t = 0; t < sek; t += 1 / 60) step(1 / 60); render(); still = false; return this.lage(); },
+        paus() { still = true; },
+        lage: () => ({ frame: Math.round(frame), troll: trollState, bollar: balls.length, snobitar: chunks.filter(c => c.life > 0).length, hel: star.visible, bitar: pieces.filter(p => p.visible).length, hint: hint.textContent }),
+        trollPixel() { const v = troll.position.clone().project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; }
+      };
     }).catch(e => { console.error(e); fail('Scenen kunde inte laddas. Ladda om sidan och försök igen.'); });
   </script>
 </body>
