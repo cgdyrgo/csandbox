@@ -188,7 +188,7 @@
 
       textHome = text.position.y;
       order.add(orderGltf.scene);
-      order.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
+      order.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.material.fog = false; } });
       order.visible = false;
       scene.add(order);
 
@@ -401,11 +401,22 @@
     const orderHome = { y: 0, height: 6 };
     let orderTime = 0, textHome = 2;
     function placeOrder(tall) {
-      const z = tall ? -6 : -6.5, depth = camera.position.z - z;
-      const width = 2 * depth * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect * (tall ? 0.94 : 0.9);
-      order.scale.set(width, width * (tall ? 1.7 : 0.92), width);
-      orderHome.y = tall ? 0.2 : -1.45;
-      orderHome.height = 0.42 * order.scale.y + 2;
+      const z = (tall ? GROVES.TreesFar.tall : GROVES.TreesFar.wide)[1] + 2.2, depth = camera.position.z - z;
+      const width = 2 * depth * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect * (tall ? 0.94 : 0.62);   // liggande: ryms mellan de närmare granarna
+      order.scale.set(width, width * (tall ? 1.7 : 0.86), width);
+      // Lyft raden tills ingen snökulle skymmer bokstävernas nederkant.
+      let base = GROUND;
+      const foot = new THREE.Vector3();
+      for (let i = -8; i <= 8; i++) {
+        for (; base < 8; base += 0.1) {
+          foot.set(i / 16 * width, base, z).sub(camera.position);
+          ray.set(camera.position, foot.clone().normalize()); ray.far = foot.length();
+          if (!ray.intersectObject(ground).length) break;
+        }
+      }
+      ray.far = Infinity;
+      orderHome.y = base + 0.15;
+      orderHome.height = 0.42 * order.scale.y + orderHome.y - GROUND + 1;   // så djupt att allt göms i snön
       order.position.set(0, orderHome.y, z);
     }
     function stepOrder(dt) {
