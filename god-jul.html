@@ -275,10 +275,11 @@
           hiss(900, 300, { vol: 0.14 * force, dur: 0.09, type: 'lowpass', pan });
         },
         throw(pan) { hiss(500, 1900, { vol: 0.6, dur: 0.26, attack: 0.07, q: 1.4, pan }); },
+        // Träffen låter som smulorna som landar strax efteråt, bara lite starkare.
         splat(pan) {
-          hiss(3200, 350, { vol: 0.5, dur: 0.22, attack: 0.002, type: 'lowpass', pan });
-          tone(170, 60, { vol: 0.35, dur: 0.14, pan });
-          for (let i = 0; i < 5; i++) hiss(2600, 1500, { vol: 0.05, dur: 0.05, wait: 0.12 + Math.random() * 0.4, pan });
+          const crumb = (vol, wait) => hiss(2600, 1500, { vol, dur: 0.05, wait, pan });
+          crumb(0.1, 0);
+          for (let i = 0; i < 5; i++) crumb(0.05, 0.12 + Math.random() * 0.4);
         },
         squeal(pan) {
           tone(1150, 210, { vol: 0.16, dur: 0.7, type: 'sawtooth', pan });
@@ -333,18 +334,12 @@
         }
       };
 
-      // Två ljud som pågår hela tiden: vinden och trollets vingar.
-      const wind = ctx.createBufferSource(), windF = ctx.createBiquadFilter(), windG = ctx.createGain(), gust = ctx.createOscillator(), gustG = ctx.createGain();
-      wind.buffer = noise; wind.loop = true;
-      windF.type = 'bandpass'; windF.frequency.value = 380; windF.Q.value = 0.9; windG.gain.value = 0.05;
-      gust.frequency.value = 0.13; gustG.gain.value = 170;
-      gust.connect(gustG).connect(windF.frequency);
-      wind.connect(windF).connect(windG).connect(out);
+      // Trollets vingar surrar så länge det flyger.
       const wings = [ctx.createOscillator(), ctx.createOscillator()], wingF = ctx.createBiquadFilter(), wingG = ctx.createGain(), wingP = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain();
       wingF.type = 'lowpass'; wingG.gain.value = 0;
       wings.forEach(o => { o.type = 'sawtooth'; o.connect(wingF); });
       wingF.connect(wingG).connect(wingP).connect(out);
-      [wind, gust, ...wings].forEach(n => n.start());
+      wings.forEach(o => o.start());
 
       let muted = false;
       document.addEventListener('visibilitychange', () => { if (document.hidden) ctx.suspend(); else ctx.resume().catch(none); });
