@@ -17,6 +17,13 @@
     nav > * { pointer-events: auto; }
     /* Syns inte, men läses upp av skärmläsare. */
     #hint { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    #order {
+      position: fixed; left: 0; right: 0; top: 57%; margin: 0; padding: 0 1rem; text-align: center; pointer-events: none;
+      font-size: clamp(2.4rem, 8vw, 5.5rem); font-weight: 900; line-height: 1.05; color: #fff;
+      text-shadow: 0 0.05em 0 #a3121a, 0 0.1em 0.35em rgba(11, 23, 48, 0.75);
+      opacity: 0; scale: 0.7; transition: opacity 0.15s, scale 0.25s cubic-bezier(0.2, 1.6, 0.4, 1);
+    }
+    #order.show { opacity: 1; scale: 1; }
     button {
       font: inherit; font-weight: 600; color: #0b1730; background: #f2b51d;
       border: 0; border-radius: 8px; padding: 0.7rem 1.2rem; cursor: pointer;
@@ -34,6 +41,7 @@
 <body>
   <canvas id="scene" role="img" aria-label="Texten God jul CG26 glider in från vänster över ett snölandskap. Sedan exploderar en guldstjärna i 21 bitar som faller ner i snön. Ett flygande troll surrar runt texten. Träffas det av en snöboll blir stjärnan hel igen."></canvas>
   <p id="status" role="status">Laddar scenen från Blender …</p>
+  <p id="order" aria-hidden="true">Döda trollet!</p>
   <p id="hint" aria-live="polite"></p>
   <nav>
     <button id="replay" type="button" hidden>Spela igen</button>
@@ -52,11 +60,13 @@
     // Tidslinjen kommer från Blender: 24 bilder per sekund, bildruta 1–250.
     const FPS = 24, TEXT_IN = 100, SWELL = 102, BURST = 108, END = 250;
     const GROUND = -1.75, STAR_X = 1.9, NIGHT = 0x0b1730;
+    const ORDER_TIME = 2;                 // så många sekunder visas "Döda trollet!"
     const TROLL_IN = 135;                 // trollet kommer när stjärnan har spruckit
 
     const statusEl = document.getElementById('status');
     const button = document.getElementById('replay');
     const hint = document.getElementById('hint');
+    const order = document.getElementById('order');
     const fail = msg => { statusEl.textContent = msg; statusEl.hidden = false; };
 
     let renderer;
@@ -628,6 +638,7 @@
       if (heal === null && frame < END) listenForLandings(dt);
       stepTroll(dt);
       stepBalls(dt);
+      order.classList.toggle('show', trollState === 'flyger' && trollTime < ORDER_TIME);
       stepChunks(dt);
     }
     // Klirr när en bit studsar: farten nedåt bromsas tvärt.
@@ -641,6 +652,7 @@
     function restart() {
       frame = 1; heal = null; still = false;
       button.hidden = true;
+      order.classList.remove('show');
       trollState = 'borta'; troll.visible = false;
       balls.splice(0).forEach(b => scene.remove(b));
       chunks.forEach(c => { c.life = 0; });
