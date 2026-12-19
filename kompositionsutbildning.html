@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kompositionsutbildning</title>
+  <style>
+    :root { --bg: #2a2a2a; --panel: #363636; --line: #505050; --text: #ededed; --soft: #bdbdbd; --orange: #f28c1e; }
+    * { box-sizing: border-box; }
+    html { color-scheme: dark; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 1.0625rem/1.6 "Segoe UI", system-ui, -apple-system, sans-serif; }
+    h1, h2, h3 { line-height: 1.12; letter-spacing: -0.02em; margin: 0; text-wrap: balance; }
+    p { margin: 0; }
+    svg { display: block; width: 100%; height: auto; }
+    :focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+    .btn {
+      font: inherit; font-weight: 700; line-height: 1.2; color: #161616; background: var(--orange); border: 0; border-radius: 6px;
+      padding: 0.7rem 1.15rem; min-height: 44px; cursor: pointer;
+    }
+    .btn:hover { background: #ffa441; }
+
+    /* Startsidan */
+    .home { max-width: 1280px; margin: 0 auto; padding: clamp(1.25rem, 3vw, 2.5rem) clamp(1rem, 3vw, 2.5rem) 3rem; }
+    .home header { margin-bottom: clamp(1.25rem, 2.5vw, 2rem); }
+    .home h1 { font-size: clamp(1.7rem, 7.4vw, 3.75rem); font-weight: 800; margin-bottom: 0.5rem; }
+    .home header p { color: var(--soft); max-width: 46em; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: clamp(1rem, 2vw, 1.5rem); }
+    .card { display: flex; flex-direction: column; text-align: left; font: inherit; color: inherit; background: var(--panel); border: 0; border-radius: 8px; padding: 0; overflow: hidden; cursor: pointer; }
+    .card .cover { display: block; width: 100%; overflow: hidden; }
+    .card svg { transition: transform 0.4s ease-out; }
+    .card:hover svg { transform: scale(1.03); }
+    .card .body { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1rem; width: 100%; padding: 1.1rem 1.25rem 1.25rem; }
+    .card .words { flex: 1 1 15rem; }
+    .card strong { display: block; font-size: 1.5rem; line-height: 1.2; letter-spacing: -0.015em; }
+    .card .words span { color: var(--soft); }
+    .card .btn { display: inline-flex; align-items: center; }
+    .card:hover .btn { background: #ffa441; }
+
+    /* Informationsrutan */
+    dialog { width: min(1240px, 96vw); height: 95vh; height: 95dvh; max-width: none; max-height: none; padding: 0; border: 0; border-radius: 10px; background: var(--panel); color: var(--text); overflow: hidden; }
+    dialog[open] { display: flex; flex-direction: column; }
+    dialog::backdrop { background: rgb(12 12 12 / 0.82); }
+    .bar { flex: none; display: flex; align-items: center; gap: 0.75rem 1rem; padding: 0.8rem clamp(1rem, 3vw, 2rem); background: #222; }
+    .bar h2 { flex: 1; font-size: clamp(1.15rem, 3vw, 1.7rem); }
+    .close { width: 44px; padding: 0; font-size: 1.5rem; }
+    #lesson { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: clamp(1.25rem, 3vw, 2.5rem) clamp(1rem, 4vw, 3.5rem) 3.5rem; outline: none; }
+    #lesson[hidden], #game[hidden], #game ul[hidden] { display: none; }
+    .lead { font-size: clamp(1.15rem, 2.2vw, 1.4rem); line-height: 1.45; max-width: 40em; }
+    section { margin-top: clamp(2.25rem, 5vw, 3.5rem); padding-top: clamp(1.5rem, 3vw, 2rem); border-top: 1px solid var(--line); }
+    section h3 { font-size: clamp(1.4rem, 3vw, 1.9rem); margin-bottom: 0.6rem; }
+    section p, section ul { max-width: 42em; }
+    section p + p { margin-top: 0.8rem; }
+    section ul { padding-left: 1.2rem; margin: 0.8rem 0 0; }
+    section li { margin: 0.35rem 0; }
+    section li::marker { color: #999; }
+    .figs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--min, 17rem)), 1fr)); gap: 1.1rem; margin: 1.4rem 0; }
+    .figs.two { grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); }
+    figure { margin: 0; }
+    figure svg { border-radius: 4px; }
+    figcaption { margin-top: 0.5rem; font-size: 0.97rem; line-height: 1.45; color: var(--soft); }
+    figcaption b { color: var(--text); }
+    .flip svg { transition: transform 0.45s ease-in-out; }
+    .flip.on svg { transform: scaleX(-1); }
+
+    /* Spelen */
+    #game { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: center; gap: 0.8rem; padding: 1rem clamp(0.75rem, 3vw, 2rem) 1.25rem; }
+    #game > * { flex: none; }
+    #game .ask { max-width: 48em; text-align: center; min-height: 3.2em; display: grid; align-content: center; }
+    #game .board { width: 100%; max-width: calc((95vh - 17.5rem) * 1.6); min-width: min(100%, 17rem); border-radius: 4px; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+    #game .actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.7rem; min-height: 44px; }
+    #game .score { font-variant-numeric: tabular-nums; color: var(--soft); }
+    #game ul { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 0.3rem 1.5rem; width: 100%; max-width: 58rem; font-size: 0.98rem; line-height: 1.4; }
+    #game li { display: flex; gap: 0.6rem; }
+    #game li b { flex: none; width: 1.2rem; text-align: center; }
+    #game li.no { color: var(--soft); }
+    .grab { cursor: grab; outline-offset: 2px; }
+    .grab:active { cursor: grabbing; }
+    @media (max-width: 560px) {
+      dialog { width: 100vw; height: 100vh; height: 100dvh; border-radius: 0; }
+      .bar { flex-wrap: wrap; }
+      .bar h2 { flex: 1 1 60%; }
+      .bar #play { order: 3; flex: 1 1 100%; }
+    }
+    @media (prefers-reduced-motion: reduce) { .card svg, .flip svg { transition: none; } .card:hover svg { transform: none; } }
+  </style>
+</head>
+<body>
+  <main class="home">
+    <header>
+      <h1>Kompositionsutbildning</h1>
+      <p>Hur man placerar saker i en bild så att blicken hamnar rätt och vill stanna kvar.</p>
+    </header>
+    <div class="grid" id="grid"></div>
+  </main>
+
+  <dialog id="box" aria-labelledby="title">
+    <div class="bar">
+      <h2 id="title"></h2>
+      <button class="btn" id="play" type="button"></button>
+      <button class="btn close" id="close" type="button" aria-label="Stäng">×</button>
+    </div>
+    <div id="lesson" tabindex="-1"></div>
+    <div id="game" hidden></div>
+  </dialog>
+
+  <script>
+  // ---------- Ritverktyg ----------
+  const seeded = s => () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const g = v => `rgb(${v},${v},${v})`;
+  const rect = (x, y, w, h, c, more = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}" ${more}/>`;
+  const circ = (x, y, r, c, more = '') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" ${more}/>`;
+  const line = (d, c = '#fff', w = 4, more = '') => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${more}/>`;
+  const mirror = half => [...half, ...half.slice().reverse().filter(p => p[0] !== 0).map(([x, y]) => [-x, y])];
+  const headArc = Array.from({ length: 9 }, (_, i) => { const a = Math.PI * (0.38 - i * 0.22); return [0.088 * Math.cos(a), -0.905 + 0.088 * Math.sin(a)]; }).filter(p => p[0] > 0.004).slice(0, 4);
+  // Former med höjden eller bredden 1. Marken är y = 0 och uppåt är minus.
+  const SHAPES = {
+    person: mirror([[0, -0.36], [0.04, 0], [0.13, 0], [0.12, -0.45], [0.16, -0.46], [0.2, -0.72], [0.13, -0.8], [0.045, -0.82], ...headArc, [0, -0.993]]),
+    tree: mirror([[0.045, 0], [0.045, -0.12], [0.3, -0.12], [0.15, -0.42], [0.24, -0.42], [0.1, -0.72], [0.16, -0.72], [0, -1]]),
+    tower: mirror([[0.5, 0], [0.5, -0.7], [0.3, -0.78], [0.3, -1]]),
+    bird: [[-0.5, -0.14], [-0.22, -0.22], [0, 0], [0.22, -0.22], [0.5, -0.14], [0.22, -0.07], [0, 0.14], [-0.22, -0.07]],
+    ship: [[-0.5, 0], [-0.3, -0.35], [-0.1, -0.5], [0.15, -0.5], [0.35, -0.25], [0.5, 0], [0.3, 0.3], [0, 0.5], [-0.3, 0.3]],
+    circle: Array.from({ length: 40 }, (_, i) => [0.5 * Math.cos(i * Math.PI / 20), 0.5 * Math.sin(i * Math.PI / 20)])
+  };
+  const outline = (kind, x, y, w, h = w) => SHAPES[kind].map(([a, b]) => [x + a * w, y + b * h]);
+  const poly = (pts, c, more = '') => `<polygon points="${pts.map(p => p.map(v => +v.toFixed(1)).join(',')).join(' ')}" fill="${c}" ${more}/>`;
+  const put = (kind, x, y, w, c, h = w) => poly(outline(kind, x, y, w, h), c);
+  const ridge = (seed, base, height, c, W = 400, H = 250, n = 7) => {
+    const r = seeded(seed), pts = [[0, H]];
+    for (let i = 0; i <= n; i++) pts.push([W * i / n, base - height * (i % 2 ? 0.55 + 0.45 * r() : 0.35 * r())]);
+    return poly([...pts, [W, H]], c);
+  };
+  let gid = 0;
+  const svg = (inner, bg = 160, w = 400, h = 250) => `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true">${rect(0, 0, w, h, g(bg))}${inner}</svg>`;
+  const fade = (a, b, w = 400, h = 250) => { const id = 'g' + gid++; return `<defs><linearGradient id="${id}" x2="0" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs>${rect(0, 0, w, h, `url(#${id})`)}`; };
+  const soft = (inner, sd) => { const id = 'b' + gid++; return `<defs><filter id="${id}" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="${sd}"/></filter></defs><g filter="url(#${id})">${inner}</g>`; };
+  const fig = (art, cap) => `<figure>${art}<figcaption>${cap}</figcaption></figure>`;
+  const figs = (list, min) => `<div class="figs ${list.length < 4 ? 'two' : ''}" ${min ? `style="--min:${min}"` : ''}>${list.join('')}</div>`;
+
+  // ---------- Bilder: bygg formerna ----------
+  function station(level) {            // en rymdstation i tre steg: stora, mellanstora och små former
+    const r = seeded(5); let s = rect(120, 40, 120, 210, g(70)) + rect(240, 120, 90, 130, g(84));
+    if (level > 1) s += rect(108, 70, 144, 20, g(104)) + rect(108, 178, 144, 11, g(104)) + rect(150, 16, 34, 24, g(92)) + rect(262, 98, 44, 22, g(104)) + rect(240, 160, 102, 9, g(58)) + rect(136, 108, 40, 52, g(50));
+    if (level > 2) {
+      for (let i = 0; i < 30; i++) s += rect(+(192 + r() * 42).toFixed(0), +(106 + r() * 58).toFixed(0), 3, 3, g(225));
+      for (let i = 0; i < 9; i++) s += rect(112 + i * 15.6, 76, 7, 4, g(i % 3 ? 60 : 235));
+      for (let i = 0; i < 14; i++) s += rect(+(248 + r() * 76).toFixed(0), +(212 + r() * 30).toFixed(0), 3, 3, g(225));
+      s += rect(165, 2, 2, 14, g(70)) + rect(172, 7, 2, 9, g(70)) + rect(282, 80, 2, 18, g(80));
+    }
+    return s;
+  }
+  const split = (a, c1, c2) => rect(50, 70, 300 * a - 3, 110, g(c1)) + rect(50 + 300 * a + 3, 70, 300 * (1 - a) - 3, 110, g(c2));
+  function panels(rest) {
+    const r = seeded(11); let s = '';
+    if (!rest) { for (let y = 0; y < 10; y++) for (let x = 0; x < 16; x++) s += rect(x * 25 + 2, y * 25 + 2, 21, 21, g(Math.round(60 + r() * 120))); return s; }
+    s += rect(4, 4, 232, 150, g(120)) + rect(240, 4, 156, 92, g(98)) + rect(4, 158, 120, 88, g(98)) + rect(290, 158, 106, 88, g(120));
+    const dense = (X, Y, W, H, n) => { for (let y = 0; y < Math.floor(H / n); y++) for (let x = 0; x < Math.floor(W / n); x++) if (r() > 0.12) s += rect(X + x * n, Y + y * n, n - 2, n - 2, g(Math.round(40 + r() * 190))); };
+    dense(128, 158, 160, 88, 9); dense(240, 100, 156, 54, 13); dense(22, 22, 40, 24, 8);
+    return s;
+  }
+  // Startsidans bilder är bredare än lektionernas, så att alla fyra får plats utan att klippas.
+  const wide = (back, inner, dx = 140, dy = 0) => svg(back + `<g transform="translate(${dx} ${dy})">${inner}</g>`, 160, 680, 240);
+  const ground = (c = 205, y = 130) => rect(0, y, 400, 250 - y, g(c));
+  const rowTrees = () => ground() + Array.from({ length: 9 }, (_, i) => put('tree', 28 + i * 43, 200, 78, g(60))).join('');
+  const groupTrees = () => ground() + [[318, 160, 44, 120], [342, 162, 62, 112], [362, 164, 36, 122], [62, 196, 74, 66], [98, 200, 136, 50], [136, 206, 96, 58], [168, 212, 58, 46], [40, 210, 46, 52], [246, 226, 40, 70]].map(([x, y, h, c]) => put('tree', x, y, h, g(c))).join('');
+  function house(x, base, w, h, win, door) {
+    let s = rect(x, base - h, w, h, g(74)) + poly([[x - w * 0.07, base - h], [x + w / 2, base - h - w * 0.28], [x + w * 1.07, base - h]], g(52));
+    const stepX = win * 2, nx = Math.max(1, Math.floor((w - win * 0.6) / stepX)), ox = (w - (nx * stepX - win)) / 2;
+    for (let wy = base - h + win * 0.7; wy + win < base - door * 1.1; wy += win * 1.9) for (let i = 0; i < nx; i++) s += rect(+(x + ox + i * stepX).toFixed(1), +wy.toFixed(1), win, win, g(215));
+    return s + rect(x + w / 2 - door * 0.27, base - door, door * 0.54, door, g(215));
+  }
+  const scaleScene = right => ground(190, 218) + house(40, 222, 64, 52, 11, 24) + (right ? house(190, 222, 170, 138, 11, 24) : house(190, 222, 170, 138, 29.2, 63.7)) + put('person', 150, 224, 26, g(20));
+
+  // ---------- Bilder: styr blicken ----------
+  const CONTRASTS = {
+    value: ['Ljushet', 'Den svarta pricken har mycket större skillnad mot bakgrunden än de andra. Ljushet är ofta den starkaste kontrasten av alla.'],
+    size: ['Storlek', 'En sak som är mycket större eller mindre än grannarna sticker ut. Det är skillnaden som räknas, inte att den är stor.'],
+    position: ['Placering', 'Den som står ensam får uppmärksamheten. Gruppen läser ögat som en enda form.'],
+    detail: ['Detalj', 'Många små detaljer mot släta ytor drar till sig blicken.'],
+    color: ['Färg', 'En stark, varm färg hoppar fram när resten är dämpat och kallt.'],
+    shape: ['Form', 'En annan form bryter mönstret, även när färg och storlek är lika.'],
+    edge: ['Kantskärpa', 'Ögat söker sig till skarpa kanter. Det suddiga blir bakgrund.']
+  };
+  function contrast(type, r) {         // 800 × 500, en sak avviker. Ger bilden och platsen för den.
+    const spots = [];
+    if (type === 'position') {
+      const left = r() < 0.5, X = v => left ? v : 800 - v, fx = X(640 + r() * 70), fy = 120 + r() * 260;
+      for (let i = 0; i < 900 && spots.length < 13; i++) { const p = [X(90 + r() * 260), 100 + r() * 300]; if (spots.every(q => Math.hypot(p[0] - q[0], p[1] - q[1]) > 52)) spots.push(p); }
+      return { art: rect(0, 0, 800, 500, g(196)) + [...spots, [fx, fy]].map(([x, y]) => circ(x.toFixed(0), y.toFixed(0), 22, g(80))).join(''), x: fx, y: fy };
+    }
+    for (let j = 0; j < 4; j++) for (let i = 0; i < 6; i++) spots.push([95 + i * 122 + (r() - 0.5) * 34, 80 + j * 113 + (r() - 0.5) * 26]);
+    const pickFrom = spots.map((_, i) => i).filter(i => i % 6 > 0 && i % 6 < 5), k = pickFrom[Math.floor(r() * pickFrom.length)], [fx, fy] = spots[k];
+    const small = r() < 0.4;
+    const item = ([x, y], hit) => {
+      x = +x.toFixed(0); y = +y.toFixed(0);
+      if (type === 'value') return circ(x, y, 27, g(hit ? 15 : 176));
+      if (type === 'size') return small ? circ(x, y, hit ? 8 : 38, g(80)) : circ(x, y, hit ? 54 : 16, g(80));
+      if (type === 'color') return circ(x, y, 27, hit ? '#e2361f' : ['#7f9aa3', '#8ba3a0', '#7c93a8'][Math.floor(r() * 3)]);
+      if (type === 'shape') return hit ? poly([[x, y - 36], [x + 34, y + 24], [x - 34, y + 24]], g(80)) : circ(x, y, 27, g(80));
+      if (type === 'detail') {
+        let s = rect(x - 30, y - 30, 60, 60, g(120));
+        if (hit) for (let a = 0; a < 6; a++) for (let b = 0; b < 6; b++) s += rect(x - 28 + a * 9.6, y - 28 + b * 9.6, 7.6, 7.6, g(Math.round(30 + r() * 220)));
+        return s;
+      }
+      return circ(x, y, 29, g(80));
+    };
+    const others = spots.filter((_, i) => i !== k).map(p => item(p, false)).join('');
+    return { art: rect(0, 0, 800, 500, type === 'color' ? '#c3cdcf' : g(type === 'value' ? 205 : 196)) + (type === 'edge' ? soft(others, 9) : others) + item(spots[k], true), x: fx, y: fy };
+  }
+  const contrastTile = (type, seed) => `<svg viewBox="0 0 800 500" aria-hidden="true">${contrast(type, seeded(seed)).art}</svg>`;
+  const focusScene = path => {
+    let s = fade(g(205), g(150));
+    for (const [x, w] of [[0, 70], [84, 44], [136, 24], [330, 70], [272, 44], [240, 24]]) { const d = Math.abs(x + w / 2 - 200); s += rect(x, +(125 - d * 0.62).toFixed(1), w, 250, g(Math.round(150 - d * 0.5))); }
+    s += poly([[0, 250], [186, 150], [214, 150], [400, 250]], g(188)) + circ(200, 128, 24, g(246)) + put('person', 200, 166, 46, g(12));
+    if (path) s += line('M184 108 C150 60 100 60 72 84', '#fff', 4, 'stroke-dasharray="1 9"') + line('M60 112 C80 220 240 245 318 196', '#fff', 4, 'stroke-dasharray="1 9"') + [[200, 92], [58, 94], [332, 186]].map(([x, y], i) => circ(x, y, 13, '#fff') + `<text x="${x}" y="${y + 6}" text-anchor="middle" font-size="17" font-weight="700" fill="#111">${i + 1}</text>`).join('');
+    return s;
+  };
+  const colorScene = kind => {
+    if (kind === 'sat') return rect(0, 0, 400, 250, '#a09a92') + ridge(3, 170, 80, '#857f78') + rect(0, 190, 400, 60, '#6d6760') + [60, 110, 290, 340].map(x => put('person', x, 222, 82, '#57524c')).join('') + put('person', 200, 226, 92, '#d3201f');
+    if (kind === 'warm') return rect(0, 0, 400, 250, '#27405e') + [[70, 60], [330, 70], [80, 190], [320, 185]].map(([x, y]) => circ(x, y, 34, '#3f638b')).join('') + circ(200, 125, 46, '#f5a623');
+    return rect(0, 0, 400, 250, '#2d6fa8') + ridge(8, 210, 70, '#245c8d') + put('person', 200, 232, 150, '#f07f1b');
+  };
+
+  // ---------- Bilder: skapa djup ----------
+  const layers = fog => fog
+    ? fade(g(235), g(205)) + ridge(2, 140, 90, g(188)) + ridge(9, 175, 80, g(140)) + ridge(14, 208, 62, g(88)) + ridge(21, 246, 46, g(28))
+    : rect(0, 0, 400, 250, g(120)) + ridge(2, 140, 90, g(104)) + ridge(9, 175, 80, g(98)) + ridge(14, 208, 62, g(92)) + ridge(21, 246, 46, g(88));
+  function depthScene(fore, mid, back, light) {
+    let s = rect(0, 0, 400, 250, g(back));
+    s += ridge(4, 150, 80, g(Math.round(back * 0.88))) + ridge(17, 168, 50, g(Math.round(back * 0.78)));
+    if (light) s += soft(poly([[180, -30], [225, -30], [300, 205], [110, 205]], g(mid), 'opacity="0.5"'), 8) + `<ellipse cx="205" cy="206" rx="105" ry="17" fill="${g(mid)}"/>` + put('tower', 225, 206, 56, g(112), 120) + put('person', 170, 211, 48, g(245));
+    else s += rect(0, 190, 400, 60, g(Math.round(mid * 0.93))) + put('tower', 225, 206, 56, g(mid), 130) + put('person', 160, 210, 48, g(mid < 100 ? mid : 55));
+    return s + poly([[0, 0], [62, 0], [40, 60], [52, 150], [34, 250], [0, 250]], g(fore)) + put('tree', 370, 262, 190, g(fore)) + poly([[0, 250], [0, 226], [120, 236], [260, 230], [400, 222], [400, 250]], g(fore));
+  }
+  const updown = flip => flip
+    ? rect(0, 0, 400, 250, g(205)) + poly([[0, 0], [400, 0], [400, 112], [340, 96], [300, 132], [240, 104], [190, 148], [140, 100], [70, 128], [0, 98]], g(34)) + put('person', 200, 236, 52, g(40))
+    : rect(0, 0, 400, 250, g(212)) + poly([[0, 250], [0, 168], [80, 150], [170, 172], [280, 146], [400, 166], [400, 250]], g(40)) + put('person', 200, 172, 52, g(20));
+  const ring = (x, y, r = 20) => circ(x, y, r, 'none', 'stroke="#111" stroke-width="8" opacity="0.5"') + circ(x, y, r, 'none', 'stroke="#fff" stroke-width="4"');
+  function tangentPair(kind, ok) {
+    const base = rect(0, 0, 400, 250, g(168)) + rect(0, 200, 400, 50, g(120));
+    if (kind === 'touch') return base + circ(ok ? 186 : 223, ok ? 92 : 130, 32, g(225)) + put('tower', 150, 205, 80, g(64), 150) + (ok ? '' : ring(191, 130));
+    if (kind === 'edge') return base + put('tower', 200, 205, 80, g(64), ok ? 150 : 203) + (ok ? '' : ring(200, 14, 34));
+    if (kind === 'line') return base + poly([[180, 200], [290, 80], [400, 200]], g(140)) + poly(ok ? [[0, 250], [0, 150], [110, 250]] : [[134, 250], [180, 200], [40, 200], [0, 250]], g(50)) + (ok ? '' : ring(180, 200, 26));
+    return base + put('person', 200, 226, 120, g(40)) + put('bird', ok ? 305 : 200, ok ? 62 : 92, 62, g(40)) + (ok ? '' : ring(200, 94, 40));
+  }
+
+  // ---------- Bilder: balansera helheten ----------
+  function seesaw(items) {             // [avstånd från mitten, storlek, ljushet]
+    const w = items.reduce((s, [a, d, c]) => s + a * d * d * Math.abs(176 - c) / 176, 0), tilt = clamp(w / 32000, -13, 13);
+    return rect(0, 226, 400, 24, g(130)) + poly([[200, 180], [222, 226], [178, 226]], g(45)) + `<g transform="rotate(${tilt.toFixed(1)} 200 178)">${rect(40, 174, 320, 9, g(45))}${items.map(([a, d, c]) => rect(200 + a - d / 2, 174 - d, d, d, g(c))).join('')}</g>`;
+  }
+  const flipScene = () => fade(g(225), g(175)) + ridge(6, 190, 60, g(160)) + rect(0, 196, 400, 54, g(120)) + put('tower', 330, 220, 92, g(40), 190) + put('tree', 252, 224, 90, g(58)) + put('person', 212, 228, 34, g(20));
+  const TYPES = [
+    ['Cirkeln', 'Kurvan håller kvar blicken inne i bilden.', circ(60, 40, 27, 'none', 'stroke="#222" stroke-width="7"') + circ(60, 40, 5, '#fff')],
+    ['Rektangeln', 'En ram i ramen. Känns mer formell än cirkeln.', rect(26, 16, 68, 48, 'none', 'stroke="#222" stroke-width="7"') + circ(60, 40, 5, '#fff')],
+    ['Pyramiden', 'Bred bas och smal topp ger stabilitet.', poly([[60, 10], [104, 70], [16, 70]], '#222')],
+    ['Ikonisk', 'Motivet helt och nära mitten. Någon att se upp till.', put('person', 60, 74, 66, '#222')],
+    ['Korset', 'Där linjerna möts blir det en fokuspunkt.', rect(55, 6, 10, 68, '#222') + rect(16, 28, 88, 10, '#222') + circ(60, 33, 5, '#fff')],
+    ['Rutschkanan', 'Diagonalen ger fart och lite oro.', poly([[0, 8], [0, 34], [120, 78], [120, 56]], '#222')],
+    ['Z', 'Diagonalens fart, förankrad upptill och nedtill.', line('M18 14H102L18 66H102', '#222', 10)],
+    ['L', 'Tyngd längs en sida och botten. Kan lätt bli obalanserad.', rect(8, 6, 24, 74, '#222') + rect(8, 60, 112, 20, '#222')],
+    ['H', 'Lodräta på båda sidor. Mycket stabil.', rect(16, 6, 18, 70, '#222') + rect(86, 6, 18, 70, '#222') + rect(16, 36, 88, 12, '#222')],
+    ['Y', 'Rörelse upptill, en pelare som håller emot.', line('M22 10L60 42L98 10M60 42V74', '#222', 11)],
+    ['C', 'Ett L med tak. Något hänger över en och skaver.', line('M106 13H20V67H106', '#222', 13)],
+    ['V', 'En pyramid upp och ner. Ostadigt och hotfullt.', poly([[14, 8], [106, 8], [60, 74]], '#222')],
+    ['X', 'Dynamisk, med en tydlig punkt där linjerna korsas.', line('M18 10L102 70M102 10L18 70', '#222', 9) + circ(60, 40, 6, '#fff')],
+    ['S-kurvan', 'Som en flod som leder blicken in i djupet.', '<path d="M14 80C120 68 108 52 60 46C22 41 40 29 66 24L71 25C56 31 46 38 78 43C136 52 124 72 78 80Z" fill="#222"/>' + circ(69, 18, 5, '#fff')],
+    ['Radiell', 'Allt strålar mot en enda punkt.', Array.from({ length: 14 }, (_, i) => { const a = i * Math.PI / 7 + 0.1; return line(`M${(60 + 13 * Math.cos(a)).toFixed(1)} ${(40 + 13 * Math.sin(a)).toFixed(1)}L${(60 + 75 * Math.cos(a)).toFixed(1)} ${(40 + 75 * Math.sin(a)).toFixed(1)}`, '#222', 4); }).join('') + circ(60, 40, 6, '#fff')],
+    ['Symmetrisk', 'Makt och högtid. Vattenspeglingar ger den gratis.', poly([[60, 6], [92, 40], [60, 74], [28, 40]], '#222') + rect(0, 39, 120, 2, '#fff')],
+    ['Tredjedelsregeln', 'Lägg det viktiga där linjerna korsas.', line('M40 0V80M80 0V80M0 26.7H120M0 53.3H120', '#555', 2) + circ(80, 26.7, 10, '#222') + circ(40, 53.3, 5, '#222')],
+    ['Gyllene snittet', 'Förhållandet 1 till 1,618, som ofta ritas som en spiral.', line('M2 76A74 74 0 0 1 76 4A44 44 0 0 1 118 48A28 28 0 0 1 91 76A16 16 0 0 1 76 60A11 11 0 0 1 87 49', '#222', 5) + circ(89, 59, 4, '#fff')]
+  ];
+
+  // ---------- De fyra delarna ----------
+  const PARTS = [
+    { id: 'former', title: 'Bygg formerna', short: 'Stort, mellan och smått. Detalj och vila.', play: 'Spela Gruppera granarna', game: groupGame, cover: wide(rect(0, 116, 680, 124, g(205)), groupTrees().replace(ground(), ''), 130, -14),
+      html: () => `
+      <p class="lead">En bild blir lättare att läsa när den har få stora former, några mellanstora och många små. Sedan gäller det att samla dem på rätt ställen.</p>
+      <section><h3>Stora, mellanstora och små former</h3>
+        <p>De stora formerna är det du ser när du kisar. De mellanstora sitter på eller bygger upp de stora. De små är detaljerna som gör att man vill titta närmare.</p>
+        ${figs([fig(svg(station(1)), '<b>Stora.</b> Bara siluetten.'), fig(svg(station(2)), '<b>Mellanstora.</b> Delar som bygger upp formen.'), fig(svg(station(3)), '<b>Små.</b> Fönster och lampor ger skala.')])}
+        <p>Variera storlekarna inom varje nivå också. Ska du dela en form i två är 70/30 ofta mer spännande än mitt itu.</p>
+        ${figs([fig(svg(split(0.5, 70, 110)), '<b>50/50.</b> Delarna tävlar med varandra.'), fig(svg(split(0.7, 70, 110)), '<b>70/30.</b> En bestämmer, en stöttar.')])}
+      </section>
+      <section><h3>Detalj och vila</h3>
+        <p>Om hela bilden är lika detaljerad blir ögat trött och går därifrån. Spara detaljerna till några få ställen och låt stora lugna ytor ligga bredvid. Då lockas blicken in, vilar och går vidare till nästa ställe.</p>
+        ${figs([fig(svg(panels(false), 30), '<b>Detalj överallt.</b> Inget ställe är viktigare än något annat.'), fig(svg(panels(true), 30), '<b>Detalj och vila.</b> Små täta ställen mellan stora släta ytor.')])}
+      </section>
+      <section><h3>Gruppering</h3>
+        <p>Saker som står nära varandra, eller liknar varandra i storlek, färg eller ljushet, läser hjärnan som en enda form. Det gör en rörig bild enklare. Naturen gör likadant: gräs, stenar och träd växer i klungor.</p>
+        ${figs([fig(svg(rowTrees()), '<b>Jämnt utspritt.</b> Lika stora, lika långt ifrån varandra.'), fig(svg(groupTrees()), '<b>Grupperat.</b> Fem, tre och en ensam.')])}
+        <ul>
+          <li><b>Udda antal</b> som 3, 5 och 7 känns ofta naturligare än jämna.</li>
+          <li><b>Inga tvillingar.</b> Undvik två grupper med lika många eller två saker som är lika stora.</li>
+          <li><b>Ojämna avstånd,</b> både inom gruppen och mellan grupperna.</li>
+          <li><b>Små, mellanstora och stora</b> i samma grupp.</li>
+          <li><b>Störst i mitten,</b> minst i kanten.</li>
+          <li><b>Överlappa.</b> Det skapar djup.</li>
+          <li><b>Helheten först.</b> Man ska se gruppen före delarna. En eller två saker får gärna sticka ut lite.</li>
+        </ul>
+      </section>
+      <section><h3>Skala: fler detaljer, inte större</h3>
+        <p>När något ska se stort ut räcker det inte att förstora det. Dörrar, fönster och trådar i tyg är ungefär lika stora i hela världen. Ett större hus har därför fler fönster, precis som ett större legobygge har fler bitar.</p>
+        ${figs([fig(svg(scaleScene(false), 215), '<b>Bara förstorat.</b> Ser ut som en liten stuga för jättar.'), fig(svg(scaleScene(true), 215), '<b>Fler fönster i samma storlek.</b> Nu är huset stort på riktigt.')])}
+        <p>Ställ gärna dit något som alla vet storleken på, till exempel en människa, en stege eller en dörr.</p>
+      </section>` },
+    { id: 'blicken', title: 'Styr blicken', short: 'Kontraster och fokuspunkter.', play: 'Spela Var landar blicken?', game: eyeGame, cover: svg(fade(g(205), g(150), 680, 240) + [[0, 120, 28], [150, 80, 62], [250, 40, 88]].map(([x, w, y], i) => rect(x, y, w, 200, g(66 + i * 28)) + rect(680 - x - w, y, w, 200, g(66 + i * 28))).join('') + poly([[40, 240], [322, 150], [358, 150], [640, 240]], g(188)) + circ(340, 124, 27, g(246)) + put('person', 340, 168, 54, g(12)), 160, 680, 240),
+      html: () => `
+      <p class="lead">Ögat går dit något skiljer sig från resten. Den som bestämmer var skillnaden finns bestämmer var man tittar.</p>
+      <section><h3>Sju sorters kontrast</h3>
+        <p>Kontrast är mer än svart och vitt. Allt som är tydligt olika sin omgivning räknas. Du kan använda kontraster på två sätt: utspridda för att göra bilden levande, eller samlade på ett ställe för att peka ut det viktigaste.</p>
+        ${figs(Object.entries(CONTRASTS).map(([k, [name, text]], i) => fig(contrastTile(k, [4, 12, 5, 8, 21, 33, 40][i]), `<b>${name}.</b> ${text}`)), '16rem')}
+        <p>Det fungerar åt andra hållet också. Vill du gömma något, gör det så likt omgivningen som möjligt.</p>
+      </section>
+      <section><h3>Färgkontrast</h3>
+        <p>Mättade färger syns mer än dämpade. Varma färger som rött, orange och gult kommer mot dig, och kalla som blått och lila drar sig undan. Därför känns ett litet rum större i en mörk, kall färg.</p>
+        ${figs([fig(svg(colorScene('sat')), '<b>Mättat mot dämpat.</b> Ingen tvekan om vem som är huvudperson.'), fig(svg(colorScene('warm')), '<b>Varmt mot kallt.</b> Det gula hoppar fram, det blå backar.'), fig(svg(colorScene('comp')), '<b>Komplementfärger.</b> Orange mot blått är ett klassiskt par.')])}
+      </section>
+      <section><h3>Fokuspunkt</h3>
+        <p>Fokuspunkten är platsen där blicken kliver in i bilden. Lägg den vid det viktigaste. Samla gärna flera kontraster på samma ställe och låt linjer peka dit. Håll den en bit från kanterna, till exempel nära mitten eller där tredjedelslinjerna korsas.</p>
+        ${figs([fig(svg(focusScene(false)), '<b>Allt pekar åt samma håll.</b> Vägen, husen och ljuset leder till figuren.'), fig(svg(focusScene(true)), '<b>En väg genom bilden.</b> Svagare punkter tar blicken vidare.')])}
+        <p>Du kan ha flera fokuspunkter, men en måste vara starkast. Annars slåss de om uppmärksamheten.</p>
+      </section>` },
+    { id: 'djup', title: 'Skapa djup', short: 'Ljus, mörker och saker som nuddar.', play: 'Spela Tangentjakten', game: tangentGame, cover: svg(fade(g(238), g(208), 680, 240) + ridge(2, 128, 84, g(190), 680, 240, 8) + ridge(9, 168, 76, g(142), 680, 240, 10) + ridge(14, 202, 58, g(90), 680, 240, 9) + poly([[0, 240], [0, 214], [190, 222], [430, 196], [520, 200], [680, 216], [680, 240]], g(24)) + put('person', 474, 200, 46, g(24)), 160, 680, 240),
+      html: () => `
+      <p class="lead">En platt yta får djup när sakerna skiljer sig tydligt från varandra, ett lager i taget.</p>
+      <section><h3>Lager av ljus och mörker</h3>
+        <p>Växla mellan mörkt och ljust på väg in i bilden. Då syns varje lager för sig och blicken får en väg att följa. Mörkt behöver inte vara svart: en mellangrå är mörk mot vitt och ljus mot svart.</p>
+        ${figs([fig(svg(layers(false)), '<b>Samma gråton.</b> Bergen flyter ihop.'), fig(svg(layers(true)), '<b>Ljusare längre bort.</b> Varje rygg syns.')])}
+        <p>Dimma, skuggor, ljussättning, sakernas egna färger och en ljus kant runt figuren är alla sätt att skilja lagren åt.</p>
+      </section>
+      <section><h3>Förgrund, mellangrund och bakgrund</h3>
+        <p>Motivet står ofta i mellangrunden. Förgrunden är mörk och fungerar som en ram, nästan som att titta ut från en mörk biosalong. Sedan finns tre vanliga upplägg:</p>
+        ${figs([fig(svg(depthScene(16, 130, 228)), '<b>Dis.</b> Mörkt, ljust, ljusast. Som ett landskap utomhus.'), fig(svg(depthScene(10, 190, 48, true)), '<b>Teaterljus.</b> Mörkt, ljust, mörkt. Dramatiskt, passar skog och ruiner.'), fig(svg(depthScene(10, 36, 215)), '<b>Siluett.</b> Mörkt, mörkt, ljust. Hemlighetsfullt och tydligt.')])}
+        <ul>
+          <li>Sudda det som är allra närmast, så går blicken förbi.</li>
+          <li>Ha flera lager i fjärran, inte bara ett berg.</li>
+          <li>Saknas något i förgrunden kan du mörka ner bildens kanter lite i stället.</li>
+        </ul>
+      </section>
+      <section><h3>Uppe och nere</h3>
+        <p>Vi är vana vid ljus himmel och mörk mark. Vänder du på det känns bilden instängd, som om något tungt hänger över en.</p>
+        ${figs([fig(svg(updown(false)), '<b>Ljust uppe.</b> Tryggt och öppet.'), fig(svg(updown(true)), '<b>Mörkt uppe.</b> Tryckande, som i en grotta.')])}
+      </section>
+      <section><h3>Tangenter: när saker nuddar</h3>
+        <p>En tangent uppstår när två saker precis nuddar varandra, eller nästan. Ögat fastnar där och man tappar känslan för vad som är nära och långt bort. Sära på dem, låt dem överlappa ordentligt eller tona ner den ena.</p>
+        ${[['touch', '<b>Nuddar varandra.</b> Är månen fäst i tornet?', '<b>Tydlig överlappning.</b> Månen är bakom.'], ['edge', '<b>Nuddar kanten.</b> Tornet stöter i taket.', '<b>Luft ovanför.</b> Tornet får plats.'], ['line', '<b>Linjer som fortsätter.</b> Nära och långt borta blir ett streck.', '<b>Förskjutna linjer.</b> Två olika saker.'], ['hat', '<b>Rakt ovanför.</b> Fågeln blir en hatt.', '<b>Flyttad åt sidan.</b> Fågeln flyger igen.']].map(([k, a, b]) => figs([fig(svg(tangentPair(k, false)), a), fig(svg(tangentPair(k, true)), b)])).join('')}
+        <p>Klipp inte heller en person eller ett ansikte mitt itu med bildkanten. I rörlig bild räknas bara tangenter som ligger kvar så länge att man hinner se dem. Ibland är en tangent meningen: två fingrar som nästan möts drar blicken precis dit.</p>
+      </section>` },
+    { id: 'balans', title: 'Balansera helheten', short: 'Visuell vikt och bildtyper.', play: 'Spela Gungbrädan', game: balanceGame, cover: wide(rect(0, 0, 680, 240, g(176)) + rect(0, 218, 680, 22, g(130)), seesaw([[52, 92, 50], [-138, 56, 50]]), 140, -8),
+      html: () => `
+      <p class="lead">Allt i en bild väger något. Stort, mörkt, färgstarkt och detaljerat väger tungt. Smått och blekt väger lätt.</p>
+      <section><h3>Visuell vikt</h3>
+        <p>En bild kan bli tung åt ett håll, som om tavlan ville tippa på väggen. Storlek är inte det enda som väger. Två lika stora former kan väga helt olika om den ena har starkare kontrast.</p>
+        ${figs([fig(svg(rect(250, 60, 130, 130, g(50)) + rect(40, 110, 44, 44, g(50)), 176), '<b>Storlek.</b> Tungt åt höger.'), fig(svg(rect(60, 80, 90, 90, g(150)) + rect(250, 80, 90, 90, g(15)), 176), '<b>Kontrast.</b> Lika stora, men den mörka väger mest.'), fig(svg(rect(50, 70, 80, 110, g(60)) + rect(270, 70, 80, 110, g(60)) + circ(200, 125, 26, g(60)), 176), '<b>Symmetri.</b> Alltid i balans, men lite stel.')])}
+      </section>
+      <section><h3>Gungbrädan</h3>
+        <p>Tänk att bilden ligger på en gungbräda med stödet i mitten. Det tunga ska närmare mitten och det lätta längre ut. Du kan också väga upp en stor sak med flera små, eller med något litet som har stark kontrast.</p>
+        ${figs([fig(svg(seesaw([[110, 80, 50], [-110, 40, 50]]), 176), '<b>Lika långt ut.</b> Den stora vinner.'), fig(svg(seesaw([[36, 80, 50], [-138, 40, 50]]), 176), '<b>Den tunga närmare mitten.</b> Jämvikt.'), fig(svg(seesaw([[68, 80, 50], [-138, 40, 50], [-90, 40, 50], [-42, 40, 50]]), 176), '<b>Flera små.</b> Tillsammans väger de upp.')])}
+      </section>
+      <section><h3>Spegelvänd bilden</h3>
+        <p>När man har tittat länge på sin egen bild slutar man se felen. Vänd den, så ser hjärnan den på nytt. Hamnar all tyngd plötsligt på fel sida saknas det något på den andra.</p>
+        <div class="figs two flip" style="max-width:34rem">${fig(svg(flipScene()), 'Tornet och trädet väger tungt. Vad saknas på andra sidan?')}</div>
+        <button class="btn" type="button" data-flip>Spegelvänd bilden</button>
+        <p style="margin-top:1.2rem">Beskärningen hjälper också. Lägger du till mer himmel ovanför något tungt hamnar det närmare mitten. Landskap får vara lite tyngre nedtill, det är vi vana vid. Och vill du att något ska kännas riktigt tungt kan du låta bilden vara i obalans med flit.</p>
+      </section>
+      <section><h3>18 bildtyper</h3>
+        <p>De här grunderna kommer tillbaka i bilder från alla tider. Börja med en av dem och bygg vidare.</p>
+        <div class="figs" style="--min:9rem">${TYPES.map(([n, t, art]) => fig(svg(art, 160, 120, 80), `<b>${n}.</b> ${t}`)).join('')}</div>
+      </section>` }
+  ];
+
+  // ---------- Rutan ----------
+  const $ = id => document.getElementById(id), box = $('box'), lesson = $('lesson'), game = $('game'), playBtn = $('play');
+  let part = null, playing = false, stopGame = null;
+  $('grid').innerHTML = PARTS.map(p => `<button class="card" type="button" data-id="${p.id}"><span class="cover">${p.cover}</span><span class="body"><span class="words"><strong>${p.title}</strong><span>${p.short}</span></span><span class="btn" aria-hidden="true">Öppna</span></span></button>`).join('');
+  $('grid').addEventListener('click', e => { const c = e.target.closest('.card'); if (c) location.hash = c.dataset.id; });
+  function setMode(play) {
+    stopGame?.(); stopGame = null; playing = play;
+    lesson.hidden = play; game.hidden = !play; game.innerHTML = '';
+    $('title').textContent = play ? part.play.replace('Spela ', '') : part.title;
+    playBtn.textContent = play ? 'Tillbaka till lektionen' : part.play;
+    if (play) { game.scrollTop = 0; stopGame = part.game(game) || null; }
+  }
+  function route() {
+    const p = PARTS.find(q => '#' + q.id === location.hash);
+    if (!p) { if (box.open) box.close(); return; }
+    if (p !== part) lesson.innerHTML = p.html();
+    part = p; setMode(false);
+    if (!box.open) box.showModal();
+    lesson.scrollTop = 0; lesson.focus({ preventScroll: true }); document.body.style.overflow = 'hidden';
+  }
+  playBtn.addEventListener('click', () => setMode(!playing));
+  $('close').addEventListener('click', () => box.close());
+  box.addEventListener('click', e => { if (e.target === box) box.close(); });
+  box.addEventListener('close', () => {
+    stopGame?.(); stopGame = null; document.body.style.overflow = '';
+    if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+    if (part) document.querySelector(`[data-id="${part.id}"]`).focus({ preventScroll: true });
+  });
+  lesson.addEventListener('click', e => { if (e.target.closest('[data-flip]')) lesson.querySelector('.flip').classList.toggle('on'); });
+  window.addEventListener('hashchange', route);
+
+  // ---------- Gemensamt för spelen ----------
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  function frame(el, label) {
+    el.innerHTML = `<p class="ask" aria-live="polite"></p><svg class="board" viewBox="0 0 800 500" role="group" aria-label="${label}"></svg><div class="actions"></div><ul hidden></ul>`;
+    const [ask, board, actions, list] = el.children;
+    return {
+      board, list,
+      say(t) { ask.innerHTML = `<span>${t}</span>`; },
+      buttons(...defs) {
+        actions.innerHTML = '';
+        for (const d of defs) {
+          if (typeof d === 'string') { const s = document.createElement('span'); s.className = 'score'; s.textContent = d; actions.append(s); continue; }
+          const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = d[0]; b.addEventListener('click', d[1]); actions.append(b);
+        }
+      }
+    };
+  }
+  const at = (board, e) => { const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(board.getScreenCTM().inverse()); return [p.x, p.y]; };
+  // Dra med mus eller finger, eller flytta med piltangenterna. Trycker man lite bredvid väljs den närmaste saken.
+  function dragging(board, { items, node, canDrag = () => true, reach = 34, move, done }) {
+    let held = null, off = [0, 0];
+    const dist = (it, x, y) => { const b = it.box(); return Math.hypot(Math.max(b[0] - x, 0, x - b[2]), Math.max(b[1] - y, 0, y - b[3])) + Math.hypot(x - (b[0] + b[2]) / 2, y - (b[1] + b[3]) / 2) * 0.01; };
+    board.onpointerdown = e => {
+      if (!canDrag() || !e.isPrimary) return;
+      const [x, y] = at(board, e), own = e.target.closest?.('.grab');
+      let it = own && items().find(i => node(i) === own);
+      if (!it) it = items().filter(i => !i.fixed).map(i => [dist(i, x, y), i]).filter(([d]) => d < reach).sort((a, b) => a[0] - b[0])[0]?.[1];
+      if (!it || it.fixed) return;
+      held = it; off = [it.x - x, it.y - y];
+      try { board.setPointerCapture(e.pointerId); } catch {}
+      e.preventDefault();
+    };
+    board.onpointermove = e => { if (!held) return; const [x, y] = at(board, e); move(held, x + off[0], y + off[1]); };
+    board.onpointerup = board.onpointercancel = () => { if (held) { held = null; done(); } };
+    board.onkeydown = e => {
+      const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key], it = items().find(i => node(i) === e.target);
+      if (!d || !it || it.fixed || !canDrag()) return;
+      e.preventDefault(); const s = e.shiftKey ? 2 : 10; move(it, it.x + d[0] * s, it.y + d[1] * s); done();
+    };
+  }
+  const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+  // ---------- Spel 1: Gruppera granarna ----------
+  function groupGame(el) {
+    const ui = frame(el, 'Snölandskap med nio granar att flytta'), SIZES = [172, 152, 136, 106, 96, 86, 62, 54, 46];
+    let trees = [], judged = false;
+    const W = t => t.h * 0.6;
+    ui.board.innerHTML = fade(g(120), g(165), 800, 500) + ridge(7, 230, 70, g(178), 800, 500, 9) + poly([[0, 500], [0, 218], [220, 206], [480, 222], [800, 204], [800, 500]], g(214)) + '<g></g><g pointer-events="none"></g>';
+    const [layer, over] = [...ui.board.children].slice(-2);
+    function start() {
+      layer.innerHTML = '';
+      trees = shuffle(SIZES.map((h, i) => ({ h, kind: Math.floor(i / 3) }))).map((t, i) => ({ ...t, x: 60 + i * 85, y: 400 }));
+      for (const t of trees) {
+        t.box = () => [t.x - W(t) / 2, t.y - t.h, t.x + W(t) / 2, t.y];
+        t.node = document.createElementNS(SVGNS, 'g');
+        for (const [k, v] of Object.entries({ class: 'grab', tabindex: 0, role: 'img', 'aria-label': ['Stor', 'Mellanstor', 'Liten'][t.kind] + ' gran, flytta med piltangenterna' })) t.node.setAttribute(k, v);
+        layer.append(t.node);
+      }
+      working();
+    }
+    function working() {
+      judged = false; ui.list.hidden = true; draw();
+      ui.say('Dra granarna och bygg grupper som ser naturliga ut. Tryck sedan på Bedöm.');
+      ui.buttons(['Bedöm', judge], ['Visa ett exempel', example]);
+    }
+    function example() {
+      const spots = [[250, 372], [340, 356], [654, 268], [196, 384], [296, 396], [690, 276], [152, 392], [622, 280], [498, 440]];
+      SIZES.forEach((h, i) => { const t = trees.find(q => q.h === h); [t.x, t.y] = spots[i]; });
+      judge();
+    }
+    function clusters() {
+      const left = new Set(trees), out = [];
+      while (left.size) {
+        const first = [...left][0], group = [first], queue = [first]; left.delete(first);
+        while (queue.length) { const a = queue.pop(); for (const b of [...left]) if (Math.abs(a.x - b.x) < (W(a) + W(b)) / 2 * 1.1 + 8 && Math.abs(a.y - b.y) < 60) { left.delete(b); group.push(b); queue.push(b); } }
+        out.push(group.sort((a, b) => a.x - b.x));
+      }
+      return out.map(c => ({ c, x0: Math.min(...c.map(t => t.box()[0])), x1: Math.max(...c.map(t => t.box()[2])), y0: Math.min(...c.map(t => t.box()[1])), y1: Math.max(...c.map(t => t.y)) })).sort((a, b) => a.x0 + a.x1 - b.x0 - b.x1);
+    }
+    function rate() {
+      const cs = clusters(), big = cs.filter(k => k.c.length > 2), counts = cs.map(k => k.c.length), mid = cs.map(k => (k.x0 + k.x1) / 2);
+      const gaps = mid.slice(1).map((m, i) => m - mid[i]), uneven = gaps.length > 1 ? Math.max(...gaps) / Math.max(1, Math.min(...gaps)) > 1.3 : cs.length === 2 && Math.abs(mid[0] + mid[1] - 800) > 60;
+      const all = f => big.length > 0 && big.every(f);
+      return [
+        [cs.length > 1 && cs.length < 5, `Två till fyra grupper (du har ${cs.length})`],
+        [counts.every(n => n % 2) && cs.length > 1 && cs.length < 9, `Udda antal i varje grupp (${counts.join(' + ')})`],
+        [cs.length > 1 && new Set(counts).size === counts.length, 'Inga tvillingar: olika många i varje grupp'],
+        [all(({ c }) => new Set(c.map(t => t.kind)).size === 3), 'Små, mellanstora och stora i grupperna'],
+        [all(({ c }) => { const m = c.reduce((a, b) => b.h > a.h ? b : a); return m !== c[0] && m !== c.at(-1); }), 'Den största står inte ytterst'],
+        [all(({ c }) => c.some((a, i) => c.slice(i + 1).some(b => Math.abs(a.x - b.x) < (W(a) + W(b)) / 2 * 0.8 && Math.abs(a.y - b.y) < 60))), 'Granar överlappar varandra'],
+        [uneven, 'Ojämna avstånd mellan grupperna']
+      ];
+    }
+    function draw() {
+      const order = trees.slice().sort((a, b) => a.y - b.y), focus = document.activeElement;
+      for (const t of trees) t.node.innerHTML = `<ellipse cx="${t.x + t.h * 0.12}" cy="${t.y}" rx="${t.h * 0.34}" ry="${t.h * 0.05}" fill="${g(178)}"/>` + put('tree', t.x, t.y, t.h, g(Math.round(clamp(118 - (t.y - 215) * 0.32, 34, 118))));
+      if (order.some((t, i) => layer.children[i] !== t.node)) { order.forEach(t => layer.append(t.node)); if (trees.some(t => t.node === focus)) focus.focus({ preventScroll: true }); }
+      over.innerHTML = judged ? clusters().map(k => `<ellipse cx="${(k.x0 + k.x1) / 2}" cy="${(k.y0 + k.y1) / 2}" rx="${(k.x1 - k.x0) / 2 + 20}" ry="${(k.y1 - k.y0) / 2 + 16}" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="1 11" stroke-linecap="round"/>`).join('') : '';
+    }
+    function judge() {
+      judged = true; const tests = rate(), n = tests.filter(t => t[0]).length;
+      draw();
+      ui.say(n === 7 ? '<b>7 av 7.</b> Det där är en riktigt fin skogsdunge.' : `<b>${n} av 7.</b> ${n > 4 ? 'Nära! Titta på det som saknas och flytta lite till.' : 'En bra början. Följ listan och flytta vidare.'}`);
+      ui.list.hidden = false; ui.list.innerHTML = tests.map(([ok, t]) => `<li class="${ok ? 'yes' : 'no'}"><b>${ok ? '✓' : '–'}</b><span>${t}</span></li>`).join('');
+      ui.buttons(['Bedöm igen', judge], ['Börja om', start]);
+    }
+    // Listan får stå kvar medan man flyttar, så att man kan följa den.
+    dragging(ui.board, { items: () => trees, node: t => t.node, move(t, x, y) { t.x = clamp(x, 20, 780); t.y = clamp(y, 235, 488); judged = false; draw(); }, done() {} });
+    start();
+    window.testspel = { rate: () => rate().map(t => t[0]), trees: () => trees };
+  }
+
+  // ---------- Spel 2: Var landar blicken? ----------
+  function eyeGame(el) {
+    const ui = frame(el, 'Bild där en sak sticker ut'), names = Object.keys(CONTRASTS);
+    let order, n, points, timer, now = null;
+    const blank = inner => { ui.board.innerHTML = rect(0, 0, 800, 500, g(110)) + inner; };
+    function start() { order = shuffle(names.slice()); n = 0; points = 0; intro(); }
+    function intro() {
+      now = null; blank(line('M380 250H420M400 230V270', '#fff', 5));
+      ui.say('Titta på krysset. När bilden kommer trycker du direkt på det du ser först.');
+      ui.buttons(['Visa bilden', show], `Bild ${n + 1} av 7`);
+    }
+    function show() {
+      ui.buttons(`Bild ${n + 1} av 7`); ui.say('Titta på krysset …');
+      timer = setTimeout(() => {
+        const type = order[n], pic = contrast(type, Math.random);
+        now = { type, ...pic, t: performance.now() };
+        ui.board.innerHTML = pic.art; ui.say('Var landade blicken? Tryck där!');
+      }, 900);
+    }
+    ui.board.onpointerdown = e => {
+      if (!now || now.done) return;
+      const [x, y] = at(ui.board, e), hit = Math.hypot(x - now.x, y - now.y) < 75, sec = ((performance.now() - now.t) / 1000).toFixed(1).replace('.', ',');
+      now.done = true; if (hit) points++;
+      ui.board.insertAdjacentHTML('beforeend', ring(now.x, now.y, 72) + (hit ? '' : line(`M${x - 12} ${y - 12}L${x + 12} ${y + 12}M${x + 12} ${y - 12}L${x - 12} ${y + 12}`, '#fff', 5)));
+      ui.say(`${hit ? `<b>Där ja, efter ${sec} sekunder.</b>` : '<b>Din blick gick någon annanstans.</b> Det händer. Ringen visar det som avviker.'} Vilken sorts kontrast är det?`);
+      ui.buttons(...shuffle([now.type, ...shuffle(names.filter(k => k !== now.type)).slice(0, 3)]).map(k => [CONTRASTS[k][0], () => answer(k)]));
+    };
+    function answer(k) {
+      const ok = k === now.type; if (ok) points++;
+      ui.say(`<b>${ok ? 'Rätt!' : `Det var ${CONTRASTS[now.type][0].toLowerCase()}.`}</b> ${CONTRASTS[now.type][1]}`);
+      n++;
+      ui.buttons(n < 7 ? ['Nästa bild', intro] : ['Se resultatet', finish], `${points} poäng`);
+    }
+    function finish() {
+      now = null; blank(`<text x="400" y="295" text-anchor="middle" font-size="130" font-weight="800" fill="#fff">${points}/14</text>`);
+      ui.say(points > 11 ? '<b>Skarp blick!</b> Nu vet du hur man lockar andras.' : '<b>Bra kämpat.</b> Bilderna är nya varje gång, så prova gärna igen.');
+      ui.buttons(['Spela igen', start]);
+    }
+    start();
+    window.testspel = { now: () => now };
+    return () => clearTimeout(timer);
+  }
+
+  // ---------- Spel 3: Tangentjakten ----------
+  const NEAR = 10, HORIZON = 400;
+  const LEVELS = [                     // form, x, y, bredd, höjd, ljushet
+    [['tower', 300, 450, 120, 300, 62], ['circle', 413, 275, 100, 100, 232], ['person', 610, 470, 150, 150, 24]],
+    [['tower', 520, 455, 130, 452, 70], ['tree', 180, 440, 220, 220, 48], ['person', 264, 450, 140, 140, 20]],
+    [['circle', 737, 120, 120, 120, 235], ['tower', 130, 440, 120, 280, 78], ['bird', 380, 250, 70, 70, 40], ['person', 380, 460, 170, 170, 22]],
+    [['tower', 560, 450, 120, 290, 72], ['ship', 411, 180, 220, 60, 50], ['tree', 682, 430, 200, 200, 46], ['person', 2, 465, 190, 190, 18]],
+    [['circle', 250, 150, 90, 90, 235], ['ship', 250, 222, 200, 50, 60], ['tower', 420, 450, 110, 448, 84], ['bird', 560, 285, 64, 64, 40], ['tree', 738, 440, 200, 200, 46], ['person', 560, 460, 150, 150, 20]]
+  ];
+  const inside = ([x, y], P) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [a, b] = P[i], [d, e] = P[j]; if ((b > y) !== (e > y) && x < (d - a) * (y - b) / (e - b) + a) c = !c; } return c; };
+  function nearest([x, y], P) {        // avstånd till konturen och närmaste punkten på den
+    let best = [1e9, 0, 0];
+    for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [a, b] = P[j], [c, d] = P[i], u = clamp(((x - a) * (c - a) + (y - b) * (d - b)) / ((c - a) ** 2 + (d - b) ** 2 || 1), 0, 1), px = a + u * (c - a), py = b + u * (d - b), q = Math.hypot(x - px, y - py); if (q < best[0]) best = [q, px, py]; }
+    return best;
+  }
+  function dense(P) { const out = []; P.forEach((p, i) => { const q = P[(i + 1) % P.length], n = Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 6) || 1; for (let k = 0; k < n; k++) out.push([p[0] + (q[0] - p[0]) * k / n, p[1] + (q[1] - p[1]) * k / n]); }); return out; }
+  function findTangents(objs) {
+    const out = [], seen = p => p[1] < 497 && p[0] > 0 && p[0] < 800 && p[1] > 0;
+    const data = objs.map(o => { const P = outline(o.kind, o.x, o.y, o.w, o.h); return { o, P, D: dense(P).filter(p => seen(p) && (o.kind !== 'tower' || p[1] < HORIZON)) }; });
+    data.forEach((A, i) => {
+      const { o, P } = A, xs = P.map(p => p[0]), top = Math.min(...P.map(p => p[1])), l = Math.min(...xs), r = Math.max(...xs);
+      if (o.kind === 'person' && (Math.abs(o.x) < 16 || Math.abs(o.x - 800) < 16)) out.push({ x: clamp(o.x, 24, 776), y: o.y - o.h * 0.8, why: 'Personen klipps mitt itu av kanten.' });
+      else if (Math.abs(l) < NEAR || Math.abs(r - 800) < NEAR) { const s = Math.abs(l) < NEAR, p = P.filter(q => Math.abs(q[0] - (s ? l : r)) < 2); out.push({ x: s ? 12 : 788, y: Math.min(485, p.reduce((a, q) => a + q[1], 0) / p.length), why: 'Något nuddar bildens kant.' }); }
+      if (Math.abs(top) < NEAR) out.push({ x: clamp(o.x, 12, 788), y: 14, why: 'Något nuddar bildens överkant.' });
+      for (const B of data.slice(i + 1)) {
+        let gap = [1e9, 0, 0], deep = [-1, 0, 0];
+        for (const [a, b] of [[A, B], [B, A]]) for (const p of a.D) {
+          const q = nearest(p, b.P);
+          if (b.o.kind === 'tower' && q[2] > HORIZON + 4) continue;
+          if (inside(p, b.P)) { if (q[0] > deep[0]) deep = [q[0], p[0], p[1]]; } else if (q[0] < gap[0]) gap = [q[0], (p[0] + q[1]) / 2, (p[1] + q[2]) / 2];
+        }
+        if (deep[0] >= 0 ? deep[0] < NEAR : gap[0] < NEAR) { const s = deep[0] >= 0 ? deep : gap; out.push({ x: s[1], y: s[2], why: 'Två saker nuddar varandra.' }); continue; }
+        const bird = [A.o, B.o].find(q => q.kind === 'bird'), man = [A.o, B.o].find(q => q.kind === 'person');
+        if (bird && man) { const head = man.y - man.h, low = bird.y + bird.h * 0.14; if (Math.abs(bird.x - man.x) < 22 && head - low > 0 && head - low < 80) out.push({ x: bird.x, y: (head + low) / 2, why: 'Fågeln ser ut som en hatt.' }); }
+      }
+    });
+    return out;
+  }
+  function tangentGame(el) {
+    const ui = frame(el, 'Scen med saker som nuddar varandra'), NAMES = { tower: 'Torn', circle: 'Måne', person: 'Person', tree: 'Träd', bird: 'Fågel', ship: 'Rymdskepp' };
+    let lvl = 0, objs = [], phase = 'sök', found = [], spots = [], misses = 0;
+    function load() {
+      objs = LEVELS[lvl].map(([kind, x, y, w, h, c]) => { const o = { kind, x, y, w, h, c }; o.box = () => { const P = outline(kind, o.x, o.y, w, h), X = P.map(p => p[0]), Y = P.map(p => p[1]); return [Math.min(...X), Math.min(...Y), Math.max(...X), Math.max(...Y)]; }; return o; });
+      phase = 'sök'; found = []; spots = findTangents(objs);
+      ui.board.innerHTML = fade(g(140), g(196), 800, 500) + '<g></g>' + rect(0, HORIZON, 800, 100, g(112)) + '<g></g><g pointer-events="none"></g>';
+      const [back, , front] = [...ui.board.children].slice(-4);
+      for (const o of objs) {
+        o.node = document.createElementNS(SVGNS, 'g'); o.node.setAttribute('role', 'img'); o.node.setAttribute('aria-label', NAMES[o.kind] + ', flytta med piltangenterna');
+        (o.kind === 'person' || o.kind === 'tree' ? front : back).append(o.node);
+      }
+      draw(); talk();
+    }
+    function draw() {
+      for (const o of objs) o.node.innerHTML = put(o.kind, o.x, o.y, o.w, g(o.c), o.h);
+      ui.board.lastElementChild.innerHTML = (phase === 'sök' ? found : phase === 'laga' ? spots : []).map(s => ring(s.x, s.y, 26)).join('');
+    }
+    function talk(extra = '') {
+      const tag = `Bild ${lvl + 1} av ${LEVELS.length}`;
+      if (phase === 'sök') { const left = spots.length - found.length; ui.say(`${extra} Tryck där något nuddar. ${left === 1 ? 'Det finns en tangent' : `Det finns ${left} tangenter`} ${found.length ? 'kvar' : 'i bilden'}.`); ui.buttons(['Visa var', () => { misses++; fix(); }], tag); }
+      else { ui.say(spots.length ? `<b>${spots[0].why}</b> Dra isär sakerna eller låt dem överlappa tydligt. Kvar: ${spots.length}.` : 'Släpp, så är det klart.'); ui.buttons(['Börja om bilden', load], tag); }
+    }
+    function fix() { phase = 'laga'; objs.forEach(o => { o.node.setAttribute('class', 'grab'); o.node.setAttribute('tabindex', 0); }); draw(); talk(); }
+    dragging(ui.board, {
+      items: () => objs, node: o => o.node, canDrag: () => phase === 'laga', reach: 26,
+      move(o, x, y) {
+        o.x = clamp(x, 25, 775);
+        if (o.kind === 'tower') o.y = clamp(y, HORIZON + 12, HORIZON + 220); else if (o.kind === 'person' || o.kind === 'tree') o.y = clamp(y, HORIZON + 15, 490); else o.y = clamp(y, 30, HORIZON - 60);
+        spots = findTangents(objs); draw(); talk();
+      },
+      done() {
+        if (phase !== 'laga' || spots.length) return;
+        phase = 'klar'; objs.forEach(o => { o.node.removeAttribute('class'); o.node.removeAttribute('tabindex'); }); draw(); lvl++;
+        if (lvl < LEVELS.length) { ui.say('<b>Rent och snyggt.</b> Nu ser man vad som är vad.'); ui.buttons(['Nästa bild', load]); }
+        else { ui.say(`<b>Alla fem bilder är lagade${misses ? `, med ${misses} ${misses === 1 ? 'miss' : 'missar'}` : ' utan en enda miss'}.</b> Nu kommer du att se tangenter överallt.`); ui.buttons(['Spela igen', () => { lvl = 0; misses = 0; load(); }]); }
+      }
+    });
+    ui.board.addEventListener('click', e => {
+      if (phase !== 'sök') return;
+      const [x, y] = at(ui.board, e), s = spots.filter(q => !found.includes(q)).map(q => [Math.hypot(q.x - x, q.y - y), q]).sort((a, b) => a[0] - b[0])[0];
+      if (s && s[0] < 48) { found.push(s[1]); draw(); if (found.length === spots.length) fix(); else talk(`<b>${s[1].why}</b>`); }
+      else { misses++; talk('<b>Inte där.</b>'); }
+    });
+    load();
+    window.testspel = { spots: () => spots, objs: () => objs, phase: () => phase, levels: () => LEVELS.map(L => findTangents(L.map(([kind, x, y, w, h]) => ({ kind, x, y, w, h }))).map(s => `${s.why} ${Math.round(s.x)},${Math.round(s.y)}`)) };
+  }
+
+  // ---------- Spel 4: Gungbrädan ----------
+  function balanceGame(el) {
+    const ui = frame(el, 'Tavla som vilar på en gungbräda'), PAPER = 189;
+    const SETS = [                     // uppgift, lärdom, former: x, y, sida, ljushet, låst
+      ['Den stora formen sitter fast. Flytta den lilla tills brädan ligger plant.', 'En liten form långt ut väger upp en stor nära mitten.', [[480, 190, 130, 40, 1], [330, 190, 70, 40]]],
+      ['Nu sitter den lilla fast. Var ska den tunga stå?', 'Det tunga vill stå närmare mitten.', [[110, 190, 70, 40, 1], [680, 180, 130, 40]]],
+      ['Formerna är lika stora men väger olika. Flytta den mörka.', 'Stark kontrast väger tungt, även när storleken är densamma.', [[90, 190, 100, 148, 1], [650, 180, 100, 28]]],
+      ['Väg upp den stora med tre små.', 'Flera små kan tillsammans väga lika mycket som en stor.', [[510, 170, 140, 50, 1], [640, 60, 60, 50], [700, 170, 60, 50], [640, 280, 60, 50]]],
+      ['Sista bilden: blanda storlek och kontrast.', 'Stort och blekt mot litet och mörkt. Så balanserar man en bild utan symmetri.', [[620, 110, 110, 110, 1], [520, 265, 80, 20, 1], [420, 110, 150, 140], [700, 270, 50, 0]]]
+    ];
+    let lvl = 0, items = [], won = false;
+    const weight = t => t.s * t.s * Math.abs(PAPER - t.c) / PAPER / 1000, torque = () => items.reduce((a, t) => a + weight(t) * (t.x - 400), 0);
+    const clash = () => items.some((a, i) => items.slice(i + 1).some(b => Math.abs(a.x - b.x) < (a.s + b.s) / 2 - 4 && Math.abs(a.y - b.y) < (a.s + b.s) / 2 - 4));
+    function load() {
+      won = false;
+      items = SETS[lvl][2].map(([x, y, s, c, fixed]) => { const t = { x, y, s, c, fixed: !!fixed }; t.box = () => [t.x - s / 2, t.y - s / 2, t.x + s / 2, t.y + s / 2]; return t; });
+      ui.board.innerHTML = rect(0, 0, 800, 500, g(96)) + rect(0, 0, 800, 352, g(PAPER)) + '<g></g><g pointer-events="none"></g>';
+      for (const t of items) { t.node = document.createElementNS(SVGNS, 'g'); if (!t.fixed) for (const [k, v] of Object.entries({ class: 'grab', tabindex: 0, role: 'img', 'aria-label': 'Form, flytta med piltangenterna' })) t.node.setAttribute(k, v); ui.board.children[2].append(t.node); }
+      draw(); ui.say(SETS[lvl][0]); ui.buttons(`Bild ${lvl + 1} av ${SETS.length}`);
+    }
+    function draw() {                  // låsta former har en skruv i varje hörn
+      for (const t of items) t.node.innerHTML = rect(t.x - t.s / 2, t.y - t.s / 2, t.s, t.s, g(t.c)) + (t.fixed ? [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => circ(t.x + a * (t.s / 2 - 10), t.y + b * (t.s / 2 - 10), 3.5, g(t.c > 120 ? 60 : 190))).join('') : '');
+      const tilt = clamp(torque() / 190, -7, 7);
+      ui.board.lastElementChild.innerHTML = `${poly([[400, 442], [430, 494], [370, 494]], g(225))}<g transform="rotate(${tilt.toFixed(2)} 400 438)">${rect(40, 434, 720, 9, g(225))}${items.map(t => { const r = 5 + Math.sqrt(weight(t)) * 5; return circ(40 + t.x * 0.9, 434 - r, r, g(225)); }).join('')}</g>`;
+    }
+    dragging(ui.board, {
+      items: () => items, node: t => t.node, canDrag: () => !won,
+      move(t, x, y) { t.x = clamp(x, t.s / 2, 800 - t.s / 2); t.y = clamp(y, t.s / 2, 352 - t.s / 2); draw(); },
+      done() {
+        const q = torque();
+        if (Math.abs(q) < 140 && !clash()) {
+          won = true; const text = SETS[lvl][1]; lvl++;
+          if (lvl < SETS.length) { ui.say(`<b>I balans!</b> ${text}`); ui.buttons(['Nästa bild', load]); }
+          else { ui.say(`<b>Alla i balans!</b> ${text}`); ui.buttons(['Spela igen', () => { lvl = 0; load(); }]); }
+        } else ui.say(Math.abs(q) < 140 ? 'Det väger jämnt, men formerna ligger på varandra. Sära på dem.' : `Tavlan är tung åt ${q > 0 ? 'höger' : 'vänster'}.`);
+      }
+    });
+    load();
+    window.testspel = { items: () => items, torque, level: () => lvl, won: () => won };
+  }
+
+  route();
+  </script>
+</body>
+</html>
