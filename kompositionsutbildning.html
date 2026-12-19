@@ -36,6 +36,9 @@
     .card .btn { display: inline-flex; align-items: center; }
     .card:hover .btn { background: #ffa441; }
 
+    .card.last { grid-column: 1 / -1; }
+    @media (min-width: 900px) { .card.last { flex-direction: row; align-items: center; } .card.last .cover { flex: 0 0 62%; } }
+
     /* Informationsrutan */
     dialog { width: min(1240px, 96vw); height: 95vh; height: 95dvh; max-width: none; max-height: none; padding: 0; border: 0; border-radius: 10px; background: var(--panel); color: var(--text); overflow: hidden; }
     dialog[open] { display: flex; flex-direction: column; }
@@ -80,6 +83,20 @@
     #game .tools input { display: block; width: 100%; height: 30px; margin: 0; accent-color: var(--orange); cursor: pointer; }
     .thing { cursor: pointer; outline-offset: 2px; }
     .eye { transition: transform 0.35s ease-out; }
+    #game .tools .brief { font-size: 1.1rem; line-height: 1.4; color: var(--text); text-align: left; padding: 0.7rem 0.9rem; background: #2a2a2a; border-radius: 6px; margin-bottom: 0.5rem; }
+    #game.split .actions { order: 1; }
+    .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; flex: 1 0 100%; margin-top: 0.4rem; }
+    .chip[aria-pressed="false"] { background: none; color: var(--soft); box-shadow: inset 0 0 0 2px var(--line); text-decoration: line-through; }
+    @media (min-width: 900px) {        /* bilden till vänster, reglagen till höger */
+      #game.split { display: grid; grid-template-columns: minmax(0, 1fr) 21rem; grid-template-rows: auto auto auto 1fr; gap: 0.8rem 1.6rem; align-items: start; justify-items: center; }
+      #game.split .ask { grid-column: 1 / -1; }
+      #game.split .board { grid-column: 1; grid-row: 2 / span 3; max-width: calc((95vh - 12.5rem) * 1.6); }
+      #game.split .tools, #game.split ul, #game.split .actions { grid-column: 2; }
+      #game.split .tools { gap: 0.5rem; grid-row: 2; }
+      #game.split .tools label { flex: 1 0 100%; max-width: none; }
+      #game.split ul { grid-template-columns: 1fr; grid-row: 3; }
+      #game.split .actions { grid-row: 4; }
+    }
     .grab { cursor: grab; outline-offset: 2px; }
     .grab:active { cursor: grabbing; }
     @media (max-width: 560px) {
@@ -278,7 +295,51 @@
     ['Gyllene snittet', 'Förhållandet 1 till 1,618, som ofta ritas som en spiral.', line('M2 76A74 74 0 0 1 76 4A44 44 0 0 1 118 48A28 28 0 0 1 91 76A16 16 0 0 1 76 60A11 11 0 0 1 87 49', '#222', 5) + circ(89, 59, 4, '#fff')]
   ];
 
-  // ---------- De fyra delarna ----------
+  // ---------- Bilder: visa produkten ----------
+  // Högtalaren Dån är en låda i verklig 3D: bredd 1,25, höjd 1, djup 0,5. Den vrids (yaw) och ses uppifrån (pitch).
+  function speakerShape(x, base, h, yaw = 30, pitch = 14) {
+    const W = 1.25 * h, D = 0.5 * h, a = yaw * Math.PI / 180, b = pitch * Math.PI / 180, cy = Math.cos(a), sy = Math.sin(a), cp = Math.cos(b), sp = Math.sin(b);
+    const low = (W / 2 * sy + D / 2 * cy) * sp;
+    const P = (X, Y, Z) => [x + X * cy + Z * sy, base - low - Y * cp + (Z * cy - X * sy) * sp];
+    const all = [-1, 1].flatMap(i => [0, h].flatMap(Y => [-1, 1].map(k => P(i * W / 2, Y, k * D / 2)))), X = all.map(p => p[0]), Y = all.map(p => p[1]);
+    return { W, D, P, cy, sy, cp, sp, box: [Math.min(...X), Math.min(...Y), Math.max(...X), Math.max(...Y)] };
+  }
+  const tone = v => g(Math.round(clamp(v, 0, 255)));
+  function speaker(x, base, h, o = {}) {
+    const { yaw = 30, pitch = 14, l = 62, rim = 0, gloss = null, f = 100, lit = 0.74, logo = 1 } = o;
+    const { W, D, P, cy, sy, cp, sp } = speakerShape(x, base, h, yaw, pitch), w = W / 2, d = D / 2, id = 's' + gid++;
+    const M = (a, b, c, e, [m, n]) => `matrix(${[a, b, c, e, m, n].map(v => +v.toFixed(4)).join(' ')})`;
+    const face = (pts, c) => poly(pts.map(p => P(...p)), c, `stroke="${c}" stroke-width="${(h * 0.05).toFixed(1)}" stroke-linejoin="round"`);
+    let s = face([[-w, 0, -d], [-w, h, -d], [-w, h, d], [-w, 0, d]], tone(l * lit)) + face([[-w, h, -d], [w, h, -d], [w, h, d], [-w, h, d]], tone(l * 1.22 + 16)) + face([[-w, 0, d], [w, 0, d], [w, h, d], [-w, h, d]], tone(l));
+    s += `<g transform="${M(W / 100 * cy, -W / 100 * sy * sp, D / 40 * sy, D / 40 * cy * sp, P(-w, h, -d))}">${circ(82, 20, 8, tone(l * 0.7))}${circ(62, 20, 5, tone(l * 0.8))}${circ(47, 20, 5, tone(l * 0.8))}</g>`;
+    s += `<defs><pattern id="${id}" width="4" height="4" patternUnits="userSpaceOnUse">${circ(2, 2, 1.15, tone(l * 0.45))}</pattern><clipPath id="${id}c"><rect width="100" height="80" rx="3"/></clipPath><filter id="${id}f" x="-100%" y="-20%" width="300%" height="140%"><feGaussianBlur stdDeviation="${gloss ? gloss.soft * 0.07 : 0} 0"/></filter></defs>`;
+    s += `<g transform="${M(W / 100 * cy, -W / 100 * sy * sp, 0, h / 80 * cp, P(-w, h, d))}">${rect(4, 4, 92, 72, tone(l * 0.82), 'rx="5"')}${rect(4, 4, 92, 72, `url(#${id})`, 'rx="5"')}${rect(31, 30, 38, 20, tone(l * 0.72), 'rx="3"')}<text x="50" y="45" text-anchor="middle" font-size="14" font-weight="800" letter-spacing="1" fill="${l > 125 ? '#1c1c1c' : '#fff'}" opacity="${logo}">DÅN</text>${gloss ? `<g clip-path="url(#${id}c)"><rect x="${gloss.pos - 13}" y="-10" width="26" height="100" fill="#fff" opacity="${gloss.str / 100}" filter="url(#${id}f)"/></g>` : ''}</g>`;
+    if (rim) { const e = [P(-w, 0, -d), P(-w, h, -d), P(w, h, -d), P(w, h, d), P(w, 0, d)].map((p, i) => (i ? 'L' : 'M') + p.map(v => v.toFixed(1)).join(' ')).join(''); s += soft(line(e, '#fff', h * 0.06, `opacity="${rim / 200}"`), h * 0.03) + line(e, '#fff', h * 0.022, `opacity="${Math.min(1, rim / 70)}"`); }
+    return f > 98 ? s : soft(s, (100 - f) * 0.08);
+  }
+  const under = (x, base, h, k = 0.45) => soft(`<ellipse cx="${x}" cy="${base - h * 0.1}" rx="${h * 0.78}" ry="${h * 0.15}" fill="#000" opacity="${k}"/>`, h * 0.05);
+  // Ett ansikte med axlar. turn är -1 till 1 (vart blicken går), light är ljuset i procent. Origo är mitt i ansiktet.
+  function bust(x, y, s, { turn = 0, light = 100, f = 100 } = {}) {
+    const c = v => tone(v * light / 100), k = Math.abs(turn), fx = turn * 21, fy = k * 9;
+    const eye = e => `<ellipse cx="${e + fx}" cy="${fy - 4}" rx="${11 - k * 2}" ry="${7 - k * 2}" fill="${c(250)}"/>` + circ(e + fx + turn * 5, fy - 4 + k * 2.5, 5, c(16)) + line(`M${e + fx - 13} ${fy - 19}Q${e + fx} ${fy - 26} ${e + fx + 13} ${fy - 19}`, c(40), 4.5);
+    const art = `<g transform="translate(${x} ${y}) scale(${s})">` + `<path d="M-72 60Q-84 -96 0 -98Q84 -96 72 60Z" fill="${c(38)}"/>` + `<path d="M-165 640V260Q-165 132 -62 112L0 124L62 112Q165 132 165 260V640Z" fill="${c(118)}"/>` + poly([[-29, 48], [29, 48], [34, 112], [0, 132], [-34, 112]], c(176)) +
+      `<ellipse rx="59" ry="78" fill="${c(212)}"/>` + eye(-24) + eye(24) + line(`M${fx * 1.25} ${fy + 2}L${fx * 1.25 + (turn < 0 ? -6 : 6)} ${fy + 20}L${fx * 1.25 - 2} ${fy + 22}`, c(150), 3.5) + line(`M${fx - 16} ${fy + 40}Q${fx} ${fy + 50} ${fx + 16} ${fy + 40}`, c(110), 5) +
+      `<path d="M-64 2Q-66 -90 0 -92Q66 -90 64 2Q52 -52 -8 -54Q-50 -48 -64 2Z" fill="${c(38)}"/></g>`;
+    return f > 98 ? art : soft(art, (100 - f) * 0.09);
+  }
+  const cup = (x, base, h, c) => line(`M${x + h * 0.42} ${base - h * 0.78}q${h * 0.36} ${-h * 0.02} ${h * 0.3} ${h * 0.28}q${-h * 0.04} ${h * 0.2} ${-h * 0.34} ${h * 0.2}`, c, h * 0.11) + `<path d="M${x - h * 0.46} ${base - h}H${x + h * 0.46}L${x + h * 0.36} ${base - h * 0.08}Q${x + h * 0.35} ${base} ${x + h * 0.25} ${base}H${x - h * 0.25}Q${x - h * 0.35} ${base} ${x - h * 0.36} ${base - h * 0.08}Z" fill="${c}"/><ellipse cx="${x}" cy="${base - h}" rx="${h * 0.46}" ry="${h * 0.09}" fill="#2b211c"/>`;
+  const phone = (x, base, h) => rect(x - h * 0.24, base - h, h * 0.48, h, g(28), `rx="${h * 0.06}"`) + rect(x - h * 0.215, base - h * 0.97, h * 0.43, h * 0.94, g(150), `rx="${h * 0.045}"`) + rect(x - h * 0.07, base - h * 0.945, h * 0.14, h * 0.03, g(28), `rx="${h * 0.015}"`) + rect(x - h * 0.16, base - h * 0.72, h * 0.32, h * 0.3, g(215), `rx="${h * 0.03}"`);
+  const plant = (x, base, h, a = 45, b = 85, p = 225) => [-62, -38, -16, 10, 34, 60].map((r, i) => `<ellipse cx="${x}" cy="${base - h * 0.68}" rx="${h * 0.075}" ry="${h * 0.34}" fill="${g(i % 2 ? a : b)}" transform="rotate(${r} ${x} ${base - h * 0.34})"/>`).join('') + poly([[x - h * 0.19, base - h * 0.36], [x + h * 0.19, base - h * 0.36], [x + h * 0.14, base], [x - h * 0.14, base]], g(p));
+  const books = (x, base, w) => [[1, 40], [0.86, 225], [0.94, 92], [0.76, 190]].map(([k, c], i) => rect(x - w * k / 2 + (i % 2) * 5, base - (i + 1) * w * 0.15, w * k, w * 0.14, g(c), 'rx="2"') + rect(x - w * k / 2 + (i % 2) * 5 + w * 0.08, base - (i + 1) * w * 0.15, w * 0.04, w * 0.14, g(255 - c))).join('');
+  const tableLamp = (x, base, h) => rect(x - h * 0.02, base - h * 0.62, h * 0.04, h * 0.6, g(50)) + `<ellipse cx="${x}" cy="${base - h * 0.02}" rx="${h * 0.15}" ry="${h * 0.035}" fill="${g(50)}"/>` + poly([[x - h * 0.14, base - h], [x + h * 0.14, base - h], [x + h * 0.24, base - h * 0.6], [x - h * 0.24, base - h * 0.6]], g(246));
+  const floorLamp = (x, top) => rect(x - 5, top + 60, 10, 500, g(58)) + poly([[x - 34, top], [x + 34, top], [x + 62, top + 72], [x - 62, top + 72]], g(240));
+  const bottle = (x, base, h, body, edge) => `<path d="M${x - h * 0.09} ${base - h}H${x + h * 0.09}V${base - h * 0.74}Q${x + h * 0.21} ${base - h * 0.66} ${x + h * 0.21} ${base - h * 0.52}V${base - h * 0.05}Q${x + h * 0.21} ${base} ${x + h * 0.16} ${base}H${x - h * 0.16}Q${x - h * 0.21} ${base} ${x - h * 0.21} ${base - h * 0.05}V${base - h * 0.52}Q${x - h * 0.21} ${base - h * 0.66} ${x - h * 0.09} ${base - h * 0.74}Z" fill="${body}" stroke="${edge}" stroke-width="5" stroke-linejoin="round"/>`;
+  const slogan = (x, y, k = 1, c = '#161616') => `<g fill="${c}" font-weight="800" letter-spacing="-1"><text x="${x}" y="${y - 10 * k}" font-size="${46 * k}">Litet format.</text><text x="${x}" y="${y + 38 * k}" font-size="${46 * k}">Stort ljud.</text></g>`;
+  // Bakgrund i ett stycke, som en pappersrulle: ingen kant mellan vägg och golv.
+  const paper = (a = 216, b = 176, w = 400, h = 250) => fade(g(a), g(b), w, h);
+  const shelf = (wall, top, y = 168, w = 400, h = 250) => rect(0, 0, w, h, g(wall)) + rect(0, y, w, h - y, g(top));
+
+  // ---------- De fem delarna ----------
   const PARTS = [
     { id: 'former', title: 'Bygg formerna', short: 'Stort, mellan och smått. Detalj och vila.', play: 'Spela Gruppera granarna', game: groupGame, cover: wide(rect(0, 116, 680, 124, g(205)), groupTrees().replace(ground(), ''), 130, -14),
       html: () => `
@@ -327,6 +388,10 @@
         <p>Fokuspunkten är platsen där blicken kliver in i bilden. Lägg den vid det viktigaste. Samla gärna flera kontraster på samma ställe och låt linjer peka dit. Håll den en bit från kanterna, till exempel nära mitten eller där tredjedelslinjerna korsas.</p>
         ${figs([fig(svg(focusScene(false)), '<b>Allt pekar åt samma håll.</b> Vägen, husen och ljuset leder till figuren.'), fig(svg(focusScene(true)), '<b>En väg genom bilden.</b> Svagare punkter tar blicken vidare.')])}
         <p>Du kan ha flera fokuspunkter, men en måste vara starkast. Annars slåss de om uppmärksamheten.</p>
+      </section>
+      <section><h3>Ansikten och blickar</h3>
+        <p>Vi letar efter ansikten överallt, så ett ansikte är en stark fokuspunkt även när det är litet. Och vi vill gärna se vad andra tittar på. En blick fungerar därför som en osynlig linje som pekar.</p>
+        ${figs([fig(svg(bust(126, 100, 0.8) + circ(326, 120, 24, g(60)), 172), '<b>Tittar på oss.</b> Vi fastnar i ögonen.'), fig(svg(bust(126, 100, 0.8, { turn: 1 }) + circ(326, 120, 24, g(60)), 172), '<b>Tittar på klotet.</b> Nu följer vi med dit.')])}
       </section>` },
     { id: 'djup', title: 'Skapa djup', short: 'Ljus, mörker och saker som nuddar.', play: 'Spela Tangentjakten', game: tangentGame, cover: svg(fade(g(238), g(208), 680, 240) + ridge(2, 128, 84, g(190), 680, 240, 8) + ridge(9, 168, 76, g(142), 680, 240, 10) + ridge(14, 202, 58, g(90), 680, 240, 9) + poly([[0, 240], [0, 214], [190, 222], [430, 196], [520, 200], [680, 216], [680, 240]], g(24)) + put('person', 474, 200, 46, g(24)), 160, 680, 240),
       html: () => `
@@ -335,6 +400,7 @@
         <p>Växla mellan mörkt och ljust på väg in i bilden. Då syns varje lager för sig och blicken får en väg att följa. Mörkt behöver inte vara svart: en mellangrå är mörk mot vitt och ljus mot svart.</p>
         ${figs([fig(svg(layers(false)), '<b>Samma gråton.</b> Bergen flyter ihop.'), fig(svg(layers(true)), '<b>Ljusare längre bort.</b> Varje rygg syns.')])}
         <p>Dimma, skuggor, ljussättning, sakernas egna färger och en ljus kant runt figuren är alla sätt att skilja lagren åt.</p>
+        ${figs([fig(svg(put('person', 200, 236, 200, g(26)), 30), '<b>Mörkt mot mörkt.</b> Figuren försvinner.'), fig(svg(poly(outline('person', 200, 236, 200), g(26), 'stroke="#f2f2f2" stroke-width="4" stroke-linejoin="round"'), 30), '<b>Ljus kant.</b> Lika mörkt, men formen syns.')])}
       </section>
       <section><h3>Förgrund, mellangrund och bakgrund</h3>
         <p>Motivet står ofta i mellangrunden. Förgrunden är mörk och fungerar som en ram, nästan som att titta ut från en mörk biosalong. Sedan finns tre vanliga upplägg:</p>
@@ -365,6 +431,10 @@
         <p>Tänk att bilden ligger på en gungbräda med stödet i mitten. Det tunga ska närmare mitten och det lätta längre ut. Du kan också väga upp en stor sak med flera små, eller med något litet som har stark kontrast.</p>
         ${figs([fig(svg(seesaw([[110, 80, 50], [-110, 40, 50]]), 176), '<b>Lika långt ut.</b> Den stora vinner.'), fig(svg(seesaw([[36, 80, 50], [-138, 40, 50]]), 176), '<b>Den tunga närmare mitten.</b> Jämvikt.'), fig(svg(seesaw([[68, 80, 50], [-138, 40, 50], [-90, 40, 50], [-42, 40, 50]]), 176), '<b>Flera små.</b> Tillsammans väger de upp.')])}
       </section>
+      <section><h3>Tomrum</h3>
+        <p>En tom yta väger också. Den ger luft, gör det som finns kvar viktigare och lämnar plats för text. Låt gärna någon som går eller tittar åt ett håll ha mest luft framför sig.</p>
+        ${figs([fig(svg(bust(316, 96, 0.8, { turn: 1 }), 172), '<b>Luft bakom.</b> Blicken går rakt in i kanten.'), fig(svg(bust(96, 96, 0.8, { turn: 1 }), 172), '<b>Luft framför.</b> Blicken har någonstans att ta vägen.')])}
+      </section>
       <section><h3>Spegelvänd bilden</h3>
         <p>När man har tittat länge på sin egen bild slutar man se felen. Vänd den, så ser hjärnan den på nytt. Hamnar all tyngd plötsligt på fel sida saknas det något på den andra.</p>
         <div class="figs two flip" style="max-width:34rem">${fig(svg(flipScene()), 'Tornet och trädet väger tungt. Vad saknas på andra sidan?')}</div>
@@ -374,17 +444,71 @@
       <section><h3>18 bildtyper</h3>
         <p>De här grunderna kommer tillbaka i bilder från alla tider. Börja med en av dem och bygg vidare.</p>
         <div class="figs" style="--min:9rem">${TYPES.map(([n, t, art]) => fig(svg(art, 160, 120, 80), `<b>${n}.</b> ${t}`)).join('')}</div>
+      </section>` },
+    { id: 'produkten', title: 'Visa produkten', short: 'Allt du lärt dig, men nu finns det en kund. Tio vanliga problem i produktbilder.', play: 'Spela Kunden är inte nöjd', game: productGame, last: true,
+      cover: svg(paper(222, 150, 680, 240) + under(470, 214, 138) + speaker(470, 214, 138, { l: 46, rim: 30 }) + slogan(52, 112, 1.02), 160, 680, 240),
+      html: () => `
+      <p class="lead">En produktbild är en vanlig komposition med ett uppdrag. Den som tittar ska se produkten först, förstå vad den är och vilja ha den. Det gäller lika mycket i kameran som i ett 3D-program.</p>
+      <section><h3>Börja med uppdraget</h3>
+        <p>Fråga alltid var bilden ska användas. Samma högtalare behöver olika bilder på olika platser.</p>
+        ${figs([fig(svg(under(200, 222, 150, 0.25) + speaker(200, 222, 150, { l: 60 }), 245), '<b>Katalogbild.</b> Ren bakgrund och stor produkt. Många butiker vill att den fyller runt 85 procent av bilden.'), fig(svg(shelf(170, 120) + plant(318, 196, 120, 88, 112, 190) + under(176, 214, 104) + speaker(176, 214, 104, { l: 44 }) + cup(296, 222, 34, g(205))), '<b>Miljöbild.</b> Visar hur den används och hur stor den är. Sakerna runt om stöttar.'), fig(svg(paper() + under(292, 214, 96) + speaker(292, 214, 96, { l: 44 }) + slogan(24, 112, 0.56)), '<b>Kampanjbild.</b> Har en lugn yta där rubriken får plats. Den planeras från början.')])}
+      </section>
+      <section><h3>När en människa är med</h3>
+        <p>En människa ger känsla och visar storlek. Men ansikten drar åt sig blicken, särskilt när de tittar rakt på oss. Då kan produkten bli rekvisita i sin egen reklam.</p>
+        ${figs([fig(svg(rect(0, 0, 400, 250, g(168)) + bust(130, 92, 0.78) + rect(0, 206, 400, 44, g(108)) + speaker(318, 232, 50, { l: 60 })), '<b>Tittar på oss.</b> Vi tittar tillbaka och missar högtalaren.'), fig(svg(rect(0, 0, 400, 250, g(168)) + bust(104, 92, 0.78, { turn: 1, light: 66, f: 70 }) + rect(0, 206, 400, 44, g(108)) + under(288, 236, 104) + speaker(288, 236, 104, { l: 44 })), '<b>Tittar på produkten.</b> Blicken blir en pil. Ljuset och skärpan ligger på högtalaren.'), fig(svg(rect(0, 0, 400, 250, g(168)) + bust(140, -62, 1.1, { light: 74 }) + rect(0, 206, 400, 44, g(108)) + under(276, 236, 100) + speaker(276, 236, 100, { l: 44 })), '<b>Beskuret.</b> Utan ögon i bilden finns människan kvar som känsla och skala.')])}
+        <p>Studier med ögonrörelser pekar åt samma håll: en modell som tittar på produkten kan få fler att titta dit. En modell som möter vår blick ger i stället mer känsla. Välj efter uppdraget.</p>
+      </section>
+      <section><h3>Rekvisita och bakgrund</h3>
+        <p>Varje sak i bilden ska ha ett jobb: berätta var vi är, hur stor produkten är eller vem den är till för. Har den inget jobb får den gå. Se också upp med det som råkar hamna bakom produkten.</p>
+        ${figs([fig(svg(shelf(176, 128) + plant(96, 196, 150) + books(300, 200, 96) + tableLamp(352, 190, 130) + speaker(200, 214, 92, { l: 60 }) + cup(262, 228, 40, '#c8321e') + circ(128, 216, 20, g(240))), '<b>Alla vill synas.</b> Mönster, ljusa ytor och en röd kopp tävlar med högtalaren.'), fig(svg(shelf(176, 140) + plant(330, 194, 118, 112, 132, 168) + under(160, 216, 108) + speaker(160, 216, 108, { l: 36 })), '<b>En sak räcker.</b> Växten är dämpad och står en bit bort.')])}
+      </section>
+      <section><h3>Ljuset ritar formen</h3>
+        <p>En mörk produkt mot mörk bakgrund är snyggt, men bara om kanten syns. Lösningen är ett <b>kantljus</b>: en lampa snett bakifrån som drar en tunn ljus linje runt formen.</p>
+        ${figs([fig(svg(speaker(200, 216, 138, { l: 13, logo: 0.35 }), 14), '<b>Försvinner.</b> Samma ljushet på båda.'), fig(svg(speaker(200, 216, 138, { l: 28, rim: 62 }), 16), '<b>Kantljus.</b> Fortfarande mörkt, men nu ser man formen.')])}
+        <p>Glas är svårt av samma anledning: man ser rakt igenom det. Därför är det kanterna man ljussätter.</p>
+        ${figs([fig(svg(bottle(200, 226, 190, g(226), g(34)), 238), '<b>Ljust fält.</b> Ljus bakgrund. Svarta skivor bredvid glaset ger mörka kanter.'), fig(svg(bottle(200, 226, 190, g(30), g(240)), 18), '<b>Mörkt fält.</b> Mörk bakgrund. Ljus från sidorna ger vita kanter.')])}
+        <p>Blanka ytor speglar rummet omkring sig. Du ljussätter alltså det som syns i spegeln. Flytta lampan tills reflexen följer formen i stället för att täcka märket, och mjuka upp den med ett tyg eller en stor ljuskälla.</p>
+        ${figs([fig(svg(speaker(200, 220, 150, { l: 44, yaw: 20, gloss: { pos: 50, soft: 0, str: 92 } }), 178), '<b>Hård reflex mitt på.</b> Märket går inte att läsa.'), fig(svg(speaker(200, 220, 150, { l: 44, yaw: 20, gloss: { pos: 93, soft: 80, str: 70 } }), 178), '<b>Mjuk reflex vid kanten.</b> Ytan känns blank och formen blir tydlig.')])}
+      </section>
+      <section><h3>Skuggan håller fast</h3>
+        <p>Utan skugga precis där produkten möter bordet ser den ut att sväva. Det är ett av de vanligaste felen i 3D-bilder och urklippta foton. Skuggan är mörkast närmast, blir mjukare längre bort och faller bort från lampan.</p>
+        ${figs([fig(svg(soft('<ellipse cx="200" cy="232" rx="96" ry="9" fill="#000" opacity="0.3"/>', 3) + speaker(200, 184, 112, { l: 70 }), 208), '<b>Svävar.</b> Skuggan ligger för långt ner.'), fig(svg(soft('<ellipse cx="226" cy="196" rx="112" ry="17" fill="#000" opacity="0.6"/>', 7) + speaker(200, 208, 112, { l: 70, lit: 1.35 }), 208), '<b>Står stadigt.</b> Skuggan börjar vid kanten.')])}
+      </section>
+      <section><h3>Storlek och vinkel</h3>
+        <p>På en skärm finns ingen linjal. I en undersökning av nätbutiker försökte 42 procent av testpersonerna bedöma storleken från bilderna. Visa därför något som alla känner till, i rätt storlek: en hand, en kopp, en telefon.</p>
+        ${figs([fig(svg(shelf(190, 140) + under(160, 216, 120) + speaker(160, 216, 120, { l: 50 }) + cup(310, 218, 24, g(235))), '<b>Fel storlek.</b> Koppen gör högtalaren till ett kylskåp.'), fig(svg(shelf(190, 140) + under(160, 216, 120) + speaker(160, 216, 120, { l: 50 }) + cup(310, 218, 60, g(235))), '<b>Rätt storlek.</b> Nu förstår man hur stor den är.')])}
+        <p>Rakt framifrån ser en låda ut som en platt skylt. Vrid den ungefär 30 grader och titta lite uppifrån, så syns framsidan, sidan och toppen. Låg kamera gör produkten mäktig, men förvränger proportionerna. Mycket vidvinkel nära motivet gör det också.</p>
+        ${figs([fig(svg(under(200, 216, 130, 0.3) + speaker(200, 216, 130, { l: 70, yaw: 0, pitch: 0 }), 205), '<b>Rakt framifrån.</b> Tydligt märke, ingen form.'), fig(svg(under(200, 216, 130, 0.3) + speaker(200, 216, 130, { l: 70, yaw: 32, pitch: 18 }), 205), '<b>Snett från sidan.</b> Tre ytor med tre olika ljusheter.')])}
+      </section>
+      <section><h3>Flera produkter i samma bild</h3>
+        <p>En rad med lika stora produkter blir ett lager, inte en bild. Välj en huvudperson och ställ den längst fram. Låt de andra bilda en grupp bakom, precis som granarna i första delen: ojämna avstånd, lite överlappning och olika höjd.</p>
+        ${figs([fig(svg(paper() + [64, 132, 200, 268, 336].map((x, i) => speaker(x, 170, 44, { l: [140, 110, 40, 160, 125][i] })).join('')), '<b>På rad.</b> Vilken ska jag titta på?'), fig(svg(paper() + [[150, 130, 46, 165], [258, 126, 44, 140], [82, 180, 58, 118], [318, 186, 62, 150], [200, 228, 88, 30]].map(([x, y, h, l]) => under(x, y, h, 0.3) + speaker(x, y, h, { l })).join('')), '<b>En grupp med en ledare.</b> Den svarta är störst, mörkast och längst fram.')])}
+      </section>
+      <section><h3>Plats för text</h3>
+        <p>Tomrum är inte slöseri. Det är där rubriken ska stå, och det är det som gör att produkten känns viktig. Ställ produkten åt sidan och låt texten väga upp på den andra. Håll båda en bit från kanten, för bilden beskärs olika i olika kanaler.</p>
+      </section>
+      <section><h3>Checklista innan du visar kunden</h3>
+        <ul>
+          <li><b>Kisa.</b> Är det produkten du ser först?</li>
+          <li><b>Kanterna.</b> Syns hela formen mot bakgrunden?</li>
+          <li><b>Krockar.</b> Nuddar något produkten eller sticker upp bakom den?</li>
+          <li><b>Skuggan.</b> Står produkten på något?</li>
+          <li><b>Storleken.</b> Kan man gissa hur stor den är?</li>
+          <li><b>Märket.</b> Går det att läsa utan reflexer?</li>
+          <li><b>Texten.</b> Får den plats?</li>
+          <li><b>Allt annat.</b> Kan något tas bort?</li>
+        </ul>
       </section>` }
   ];
 
   // ---------- Rutan ----------
   const $ = id => document.getElementById(id), box = $('box'), lesson = $('lesson'), game = $('game'), playBtn = $('play');
   let part = null, playing = false, stopGame = null;
-  $('grid').innerHTML = PARTS.map(p => `<button class="card" type="button" data-id="${p.id}"><span class="cover">${p.cover}</span><span class="body"><span class="words"><strong>${p.title}</strong><span>${p.short}</span></span><span class="btn" aria-hidden="true">Öppna</span></span></button>`).join('');
+  $('grid').innerHTML = PARTS.map(p => `<button class="card${p.last ? ' last' : ''}" type="button" data-id="${p.id}"><span class="cover">${p.cover}</span><span class="body"><span class="words"><strong>${p.title}</strong><span>${p.short}</span></span><span class="btn" aria-hidden="true">Öppna</span></span></button>`).join('');
   $('grid').addEventListener('click', e => { const c = e.target.closest('.card'); if (c) location.hash = c.dataset.id; });
   function setMode(play) {
     stopGame?.(); stopGame = null; playing = play;
-    lesson.hidden = play; game.hidden = !play; game.innerHTML = '';
+    lesson.hidden = play; game.hidden = !play; game.innerHTML = ''; game.className = '';
     $('title').textContent = play ? part.play.replace('Spela ', '') : part.title;
     playBtn.textContent = play ? 'Tillbaka till lektionen' : part.play;
     if (play) { game.scrollTop = 0; stopGame = part.game(game) || null; }
@@ -570,7 +694,7 @@
   }
   function eyeGame(el) {
     const ui = frame(el, 'Scen där fel sak drar till sig blicken'), tools = document.createElement('div');
-    tools.className = 'tools'; ui.board.after(tools); ui.board.style.maxWidth = 'calc((95vh - 23.5rem) * 1.6)';
+    el.className = 'split'; tools.className = 'tools'; ui.board.after(tools);
     let n = 0, misses = 0, scene, things = [], phase, found, chosen, before, old = false;
     const tag = () => `Bild ${n + 1} av ${SCENES.length}`, big = t => t[0].toUpperCase() + t.slice(1), hero = () => things.find(o => o.hero), thieves = () => things.filter(o => o.why);
     function load() {
@@ -754,6 +878,191 @@
     });
     load();
     window.testspel = { spots: () => spots, objs: () => objs, phase: () => phase, levels: () => LEVELS.map(L => findTangents(L.map(([kind, x, y, w, h]) => ({ kind, x, y, w, h }))).map(s => `${s.why} ${Math.round(s.x)},${Math.round(s.y)}`)) };
+  }
+
+  // ---------- Spel 5: Kunden är inte nöjd ----------
+  const gapOf = (a, b) => Math.hypot(Math.max(b[0] - a[2], a[0] - b[2], 0), Math.max(b[1] - a[3], a[1] - b[3], 0));
+  const area = b => Math.max(0, b[2] - b[0]) * Math.max(0, b[3] - b[1]);
+  const shared = (a, b) => area([Math.max(a[0], b[0]), Math.max(a[1], b[1]), Math.min(a[2], b[2]), Math.min(a[3], b[3])]);
+  const FRAME = [0, 0, 800, 500], room = (wall, top, y) => shelf(wall, top, y, 800, 500);
+  const nearBy = y => 0.62 + (y - 290) / 200;                       // längre fram i bilden = närmare kameran = större
+  const facing = (v, i) => Math.sign(i.prod.x - i.man.x || 1) * v.look / 100;
+  const faceBox = i => [i.man.x - 80, i.man.y - 108, i.man.x + 80, i.man.y + 92];
+  const eyesGone = i => i.man.y - 4 < 6 || i.man.x < 10 || i.man.x > 790;
+  const PROPS = { cup: 'Kopp', plant: 'Växt', books: 'Böcker', lamp: 'Lampa', ball: 'Klot' };
+  // Varje uppdrag: vad kunden säger, var felet syns (hot), varför (rätt svar först), vad som går att ändra och vad som ska stämma.
+  const JOBS = [
+    { name: 'Människan', says: 'Vi vill ha en människa i bilden. Men ingen som tittar på den minns vår högtalare!',
+      why: ['Ansiktet drar mer än produkten', 'Bakgrunden är för mörk', 'Produkten är för skarp'],
+      v: { look: 0, light: 112, f: 100, size: 84 }, sl: [['look', 'Blickriktning: mot oss – mot produkten', 0, 100], ['light', 'Ljus på personen', 35, 120], ['f', 'Skärpa på personen', 0, 100], ['size', 'Produktens storlek', 70, 230]],
+      it: { man: ['personen', 300, 190, [40, 760, -110, 260], i => [i.man.x - 150, i.man.y - 112, i.man.x + 150, 408]], prod: ['högtalaren', 630, 452, [90, 710, 420, 488], (i, v) => speakerShape(i.prod.x, i.prod.y, v.size).box] },
+      hot: i => [faceBox(i)],
+      pull(v, i) { const seen = shared(faceBox(i), FRAME) / area(faceBox(i)); return [1.1 * v.light / 100 * (0.35 + 0.65 * v.f / 100) * seen * (1 - 0.4 * v.look / 100) * (eyesGone(i) ? 0.45 : 1), v.size / 205]; },
+      draw: (v, i) => rect(0, 0, 800, 500, g(168)) + bust(i.man.x, i.man.y, 1.2, { turn: facing(v, i), light: v.light, f: v.f }) + rect(0, 408, 800, 92, g(106)) + under(i.prod.x, i.prod.y, v.size) + speaker(i.prod.x, i.prod.y, v.size, { l: 46 }),
+      checks(v, i) { const [m, p] = this.pull(v, i), b = faceBox(i); return [
+        ['Högtalaren syns före ansiktet', p > m * 1.1], ['Människan finns kvar och är inte skymd', shared(b, FRAME) > 0.2 * area(b) && shared(b, this.it.prod[4](i, v)) < 0.2 * area(b)], ['Personen hjälper till: tittar på produkten, eller är beskuren så att ögonen inte syns', v.look >= 60 || eyesGone(i)]]; },
+      after: 'Du behövde inte ta bort människan. Blickriktning, ljus, skärpa, storlek och beskärning flyttar uppmärksamheten.', from: 'Styr blicken' },
+    { name: 'Rekvisitan', says: 'Det ska kännas som ett hem. Nu ser det ut som en loppis, och alla frågar om koppen.',
+      why: ['För många saker tävlar', 'Högtalaren är för stor', 'Skuggan är för mörk'],
+      v: { cupc: 72, cup: 1, plant: 1, books: 1, lamp: 1, ball: 1 }, sl: [['cupc', 'Koppens färg', 0, 80]], tg: PROPS, tip: 'Dra i bilden för att flytta saker. Tryck på en knapp för att ta bort en sak.',
+      it: { plant: ['växten', 226, 400, [60, 740, 385, 480], i => [i.plant.x - 70, i.plant.y - 190, i.plant.x + 70, i.plant.y]], books: ['böckerna', 600, 410, [90, 710, 385, 480], i => [i.books.x - 80, i.books.y - 92, i.books.x + 84, i.books.y]], lamp: ['lampan', 700, 385, [60, 740, 380, 470], i => [i.lamp.x - 56, i.lamp.y - 230, i.lamp.x + 56, i.lamp.y]], prod: ['högtalaren', 400, 440, [130, 670, 410, 480], i => speakerShape(i.prod.x, i.prod.y, 160).box], ball: ['klotet', 270, 462, [40, 760, 420, 486], i => [i.ball.x - 27, i.ball.y - 54, i.ball.x + 27, i.ball.y]], cup: ['koppen', 530, 466, [50, 740, 415, 486], i => [i.cup.x - 36, i.cup.y - 76, i.cup.x + 52, i.cup.y]] },
+      on: (k, v) => k === 'prod' || v[k], hot: i => ['cup', 'plant', 'books', 'lamp', 'ball'].map(k => JOBS[1].it[k][4](i)),
+      draw: (v, i) => room(178, 132, 340) + Object.entries({ plant: () => under(i.plant.x, i.plant.y, 50, 0.3) + plant(i.plant.x, i.plant.y, 190), books: () => under(i.books.x, i.books.y, 92, 0.35) + books(i.books.x, i.books.y, 156), lamp: () => tableLamp(i.lamp.x, i.lamp.y, 230), prod: () => under(i.prod.x, i.prod.y, 160) + speaker(i.prod.x, i.prod.y, 160, { l: 58 }), ball: () => under(i.ball.x, i.ball.y, 34, 0.35) + circ(i.ball.x, i.ball.y - 27, 27, g(244)), cup: () => under(i.cup.x, i.cup.y, 50, 0.35) + cup(i.cup.x, i.cup.y, 72, `hsl(8 ${v.cupc}% ${52 - v.cupc * 0.06}%)`) }).filter(([k]) => JOBS[1].on(k, v)).sort((a, b) => i[a[0]].y - i[b[0]].y).map(([, f]) => f()).join(''),
+      checks(v, i) { const left = Object.keys(PROPS).filter(k => v[k]), p = this.it.prod[4](i); return [
+        ['En till tre saker kvar, så att det känns som ett hem', left.length >= 1 && left.length <= 3], ['Luft mellan högtalaren och allt annat', left.every(k => gapOf(this.it[k][4](i), p) >= 18)], ['Ingen färg skriker högre än produkten', !v.cup || v.cupc <= 25]]; },
+      after: 'Varje sak ska ha ett jobb. Det som är kvar berättar om hemmet, och resten gav plats åt högtalaren.', from: 'Bygg formerna: detalj och vila' },
+    { name: 'Bakgrunden', says: 'Varför har högtalaren en lampa på huvudet? Något stör, men jag kan inte säga vad.',
+      why: ['Bakgrunden nuddar produkten', 'Lampan är för ljus', 'Produkten är för liten'],
+      v: { cam: 88, f: 100 }, sl: [['cam', 'Kamerahöjd', 0, 100], ['f', 'Bakgrundens skärpa', 0, 100]],
+      it: { lamp: ['golvlampan', 404, 48, [60, 740, 48, 48], i => [i.lamp.x - 62, 48, i.lamp.x + 62, 190]], prod: ['högtalaren', 400, 440, [120, 680, 430, 470], (i, v) => speakerShape(i.prod.x, i.prod.y, 156, 30, 4 + v.cam * 0.24).box] },
+      hot: (i, v) => { const b = JOBS[2].it.prod[4](i, v); return [[i.lamp.x - 62, 48, i.lamp.x + 62, b[1] + 20], [0, b[1] - 20, 800, b[1] + 20]]; },
+      draw(v, i) { const y = 400 - v.cam * 2, back = rect(-40, -40, 880, 580, g(172)) + rect(90, 40, 170, 200, g(232)) + rect(170, 40, 8, 200, g(120)) + rect(90, 136, 170, 8, g(120)) + floorLamp(i.lamp.x, 48); return soft(back, (100 - v.f) * 0.1) + rect(0, y, 800, 500 - y, g(112)) + under(i.prod.x, i.prod.y, 156) + speaker(i.prod.x, i.prod.y, 156, { l: 62, pitch: 4 + v.cam * 0.24 }); },
+      checks(v, i) { const b = this.it.prod[4](i, v), y = 400 - v.cam * 2; return [
+        ['Inget växer upp ur högtalaren', i.lamp.x < b[0] - 22 || i.lamp.x > b[2] + 22], ['Bordskanten ligger inte i linje med produktens överkant', Math.abs(y - b[1]) > 24], ['Bakgrunden är mjukare än produkten', v.f <= 55]]; },
+      after: 'Samma sak som i Tangentjakten. Flytta kameran eller saken bakom och sudda bakgrunden, så släpper den taget.', from: 'Skapa djup: tangenter' },
+    { name: 'Svart på svart', says: 'Vi vill ha det mörkt och exklusivt. Men var är högtalaren?',
+      why: ['Ingen skillnad i ljushet', 'Det är för många detaljer', 'Produkten står för långt bort'],
+      v: { rim: 0, l: 11, bg: 13 }, sl: [['rim', 'Kantljus bakifrån', 0, 100], ['l', 'Ljus framifrån', 8, 150], ['bg', 'Bakgrundens ljushet', 5, 200]], it: { prod: ['högtalaren', 400, 400, [160, 640, 340, 470], i => speakerShape(i.prod.x, i.prod.y, 230).box] },
+      hot: i => [JOBS[3].it.prod[4](i)],
+      draw: (v, i) => paper(v.bg * 0.9, v.bg * 1.15, 800, 500) + speaker(i.prod.x, i.prod.y, 230, { l: v.l, rim: v.rim, logo: 0.35 + v.l / 160 }),
+      checks: v => [['Hela kanten syns mot bakgrunden', Math.max(v.rim, Math.abs(v.bg - v.l) * 0.9) >= 38], ['Framsidan går att ana', v.l >= 22], ['Det är fortfarande mörkt och exklusivt', v.bg <= 75 && v.l <= 60 && v.rim <= 88]],
+      after: 'Formen skiljer sig från bakgrunden utan att bilden blir ljus. Det är samma lager av ljus och mörker som i landskapet.', from: 'Skapa djup: ljus och mörker' },
+    { name: 'Skuggan', says: 'Den är ju jättefin. Men det ser ut som om den svävar, som om den är inklistrad.',
+      why: ['Skuggan sitter på fel ställe', 'Ljuset är för starkt', 'Produkten lutar'],
+      v: { gap: 70, dir: -85, k: 30, soft: 4 }, sl: [['gap', 'Avstånd till produkten', 0, 90], ['dir', 'Riktning: vänster – höger', -110, 110], ['k', 'Skuggans styrka', 0, 100], ['soft', 'Mjukhet', 0, 100]], it: {},
+      hot: () => [[200, 350, 620, 480]],
+      draw: v => paper(224, 186, 800, 500) + poly([[0, 20], [72, 50], [72, 190], [0, 220]], '#fff') + poly([[72, 50], [84, 46], [84, 194], [72, 190]], g(40)) + soft(`<ellipse cx="${400 + v.dir * 0.75}" cy="${360 + v.gap}" rx="168" ry="26" fill="#000" opacity="${v.k / 100}"/>`, 1 + v.soft * 0.16) + (v.gap <= 10 ? soft(`<ellipse cx="404" cy="368" rx="130" ry="12" fill="#000" opacity="${v.k / 130}"/>`, 5) : '') + speaker(400, 384, 190, { l: 84, lit: 1.4 }),
+      checks: v => [['Skuggan möter högtalaren', v.gap <= 10], ['Den faller bort från lampan till vänster', v.dir >= 20], ['Lagom mörk och med mjuk kant', v.k >= 38 && v.k <= 85 && v.soft >= 25]],
+      after: 'Skuggan är limmet mellan produkten och världen. I 3D och i fotomontage är den bland det första man ska kontrollera.', from: 'Visa produkten: skuggan' },
+    { name: 'Storleken', says: 'Kunderna skickar tillbaka den. De trodde att den var mycket större!',
+      why: ['Sakerna bredvid har fel storlek', 'Koppen har fel färg', 'Produkten är för mörk'],
+      v: { cup: 36, phone: 42 }, sl: [['cup', 'Koppens storlek', 25, 190], ['phone', 'Telefonens storlek', 25, 190]], it: {},
+      hot: (i, v) => [[520 - v.cup * 0.6, 436 - v.cup * 0.95, 520 + v.cup * 0.7, 444], [670 - v.phone * 0.5, 440 - v.phone * 1.58, 670 + v.phone * 0.5, 440], speakerShape(290, 430, 190).box],
+      draw: v => room(196, 150, 330) + under(290, 430, 190) + speaker(290, 430, 190, { l: 52 }) + under(670, 440, v.phone * 0.55, 0.35) + phone(670, 440, 158 * v.phone / 100) + under(520, 444, v.cup * 0.5, 0.35) + cup(520, 444, 95 * v.cup / 100, g(234)),
+      live: v => `Bredvid koppen ser högtalaren ut att vara <b>${Math.round(1800 / v.cup)} cm</b> hög, och bredvid telefonen <b>${Math.round(1800 / v.phone)} cm</b>. På riktigt är den 18 cm.`,
+      checks: v => [['Koppen visar rätt storlek', Math.abs(1800 / v.cup - 18) <= 2.2], ['Telefonen visar rätt storlek', Math.abs(1800 / v.phone - 18) <= 2.2]],
+      after: 'Högtalaren har inte ändrats alls. Det är sakerna bredvid som berättar hur stor den är, precis som fönstren på huset.', from: 'Bygg formerna: skala' },
+    { name: 'Rubriken', says: 'Bilden ska upp på webben med rubrik. Nu går den inte att läsa!',
+      why: ['Text och produkt slåss om platsen', 'Texten har för få ord', 'Bakgrunden är för ljus'],
+      v: { size: 214, ts: 100 }, sl: [['size', 'Produktens storlek', 90, 300], ['ts', 'Textens storlek', 60, 150]],
+      it: { prod: ['högtalaren', 400, 400, [60, 740, 200, 490], (i, v) => speakerShape(i.prod.x, i.prod.y, v.size).box], text: ['rubriken', 420, 270, [60, 740, 50, 460], (i, v) => [i.text.x - 146 * v.ts / 100, i.text.y - 48 * v.ts / 100, i.text.x + 146 * v.ts / 100, i.text.y + 50 * v.ts / 100]] },
+      hot: (i, v) => [JOBS[6].it.text[4](i, v)],
+      draw: (v, i) => paper(222, 176, 800, 500) + under(i.prod.x, i.prod.y, v.size) + speaker(i.prod.x, i.prod.y, v.size, { l: 48 }) + slogan(i.text.x - 143 * v.ts / 100, i.text.y, v.ts / 100),
+      checks(v, i) { const p = this.it.prod[4](i, v), t = this.it.text[4](i, v), c = (p[0] + p[2]) / 2 - 400, d = i.text.x - 400; return [
+        ['Rubriken står fritt', gapOf(p, t) >= 18], ['Högtalaren är fortfarande stor', v.size >= 160], ['De väger upp varandra på var sin sida', c * d < 0 && Math.abs(c) >= 70 && Math.abs(d) >= 70], ['Luft ut till bildens kanter', [p, t].every(b => b[0] >= 24 && b[1] >= 24 && b[2] <= 776 && b[3] <= 480)]]; },
+      after: 'Text väger också. Tomrummet är inte tomt, det är en plats. Planera det innan du tar bilden.', from: 'Balansera helheten: tomrum' },
+    { name: 'Reflexen', says: 'Det blänker mitt i vårt varumärke. Men den ska se blank ut!',
+      why: ['Reflexen täcker märket', 'Produkten är för mörk', 'Kameran står för lågt'],
+      v: { pos: 50, soft: 0, str: 94 }, sl: [['pos', 'Lampans plats: vänster – höger', -15, 115], ['soft', 'Hur mjukt ljuset är', 0, 100], ['str', 'Ljusets styrka', 0, 100]], it: {},
+      hot: () => [[270, 170, 530, 400]],
+      draw: v => paper(206, 150, 800, 500) + under(400, 424, 250) + speaker(400, 424, 250, { l: 42, yaw: 20, gloss: v }),
+      checks: v => [['Märket går att läsa', Math.abs(v.pos - 50) >= 33 || v.str <= 12], ['Reflexen finns kvar och visar att ytan är blank', v.str >= 30 && v.pos >= 0 && v.pos <= 100], ['Övergången är mjuk', v.soft >= 45]],
+      after: 'Blanka ytor speglar lampan, så du ritar med reflexen. Vid kanten förstärker den formen i stället för att dölja märket.', from: 'Visa produkten: ljuset ritar formen' },
+    { name: 'Familjen', says: 'Fem färger! Den svarta är nyheten, men den syns ju inte mer än de andra.',
+      why: ['Ingen av dem är viktigast', 'Färgerna är för lika', 'Bakgrunden är för ljus'],
+      v: {}, sl: [], tip: 'Dra högtalarna. Ju längre fram i bilden, desto närmare kameran och desto större.',
+      it: Object.fromEntries([['a', 'den ljusa', 100, 166], ['b', 'den grå', 250, 128], ['hero', 'den svarta', 400, 24], ['c', 'den vita', 550, 214], ['d', 'den mellangrå', 700, 148]].map(([k, n, x, l]) => [k, [n, x, 372, [50, 750, 290, 484], i => speakerShape(i[k].x, i[k].y, 100 * nearBy(i[k].y)).box, l]])),
+      hot: i => Object.values(JOBS[8].it).map(t => t[4](i)).sort((a, b) => Math.abs(a[0] - 340) - Math.abs(b[0] - 340)),
+      draw: (v, i) => paper(212, 178, 800, 500) + Object.keys(i).sort((p, q) => i[p].y - i[q].y).map(k => { const h = 100 * nearBy(i[k].y); return under(i[k].x, i[k].y, h, 0.35) + speaker(i[k].x, i[k].y, h, { l: JOBS[8].it[k][5] }); }).join(''),
+      checks(v, i) {
+        const ks = Object.keys(i), B = Object.fromEntries(ks.map(k => [k, this.it[k][4](i)])), rest = ks.filter(k => k !== 'hero'), ys = rest.map(k => i[k].y);
+        const hidden = k => { const b = B[k], over = ks.filter(q => q !== k && i[q].y > i[k].y); let n = 0; for (let a = 0; a < 10; a++) for (let c = 0; c < 10; c++) { const x = b[0] + (b[2] - b[0]) * (a + 0.5) / 10, y = b[1] + (b[3] - b[1]) * (c + 0.5) / 10; if (over.some(q => x > B[q][0] && x < B[q][2] && y > B[q][1] && y < B[q][3])) n++; } return n / 100; };
+        const group = ['hero']; for (const k of group) for (const q of ks) if (!group.includes(q) && gapOf(B[k], B[q]) < 12) group.push(q);
+        return [['Den svarta är tydligt störst och helt synlig', nearBy(i.hero.y) >= 1.2 * nearBy(Math.max(...ys)) && hidden('hero') < 0.05], ['De fem hänger ihop som en grupp', group.length === 5], ['Alla syns tillräckligt för att kännas igen', ks.every(k => hidden(k) <= 0.5)], ['De andra står inte på rad', Math.max(...ys) - Math.min(...ys) >= 25]];
+      },
+      after: 'En ledare och en grupp bakom. Det är samma sak som med granarna, fast nu låter granarna.', from: 'Bygg formerna: gruppering' },
+    { name: 'Vinkeln', says: 'Är det där en högtalare eller en skylt? Man ser inte vad det är för form.',
+      why: ['Man ser bara en sida', 'Märket är för litet', 'Skuggan är för mjuk'],
+      v: { yaw: 0, pitch: 0 }, sl: [['yaw', 'Vrid produkten', 0, 80], ['pitch', 'Kamerahöjd', 0, 70]], it: {},
+      hot: () => [speakerShape(400, 410, 230, 0, 0).box],
+      draw: v => paper(216, 178, 800, 500) + under(400, 412, 230, 0.4) + speaker(400, 410, 230, { l: 88, yaw: v.yaw, pitch: v.pitch }),
+      checks: v => [['Sidan syns, så man förstår djupet', v.yaw >= 18], ['Framsidan är fortfarande viktigast', v.yaw <= 48], ['Toppen syns utan att vi tittar rakt ner', v.pitch >= 8 && v.pitch <= 32]],
+      after: 'Tre ytor med tre ljusheter gör en platt form till en sak man kan ta på. Vinkeln kallas ofta trekvartsvy.', from: 'Visa produkten: storlek och vinkel' }
+  ];
+  function productGame(el) {
+    const ui = frame(el, 'Produktbild med ett problem'), tools = document.createElement('div');
+    el.className = 'split'; tools.className = 'tools'; ui.board.after(tools);
+    let n = 0, misses = 0, clean = 0, start0 = 0, job, v, pos, items, before, phase, old = false;
+    const tag = () => `Bild ${n + 1} av ${JOBS.length}`, boxOf = k => job.it[k][4](pos, v), quote = () => `<p class="brief"><b>Kunden:</b> ”${job.says}”</p>`;
+    function load() {
+      job = JOBS[n]; phase = 'sök'; old = false; start0 = misses; v = { ...job.v };
+      pos = Object.fromEntries(Object.entries(job.it).map(([k, [, x, y]]) => [k, { x, y }])); before = { v: { ...v }, pos: structuredClone(pos) };
+      ui.board.innerHTML = '<g></g><g></g><g pointer-events="none"></g>'; ui.list.hidden = true; items = [];
+      tools.innerHTML = quote(); draw(); search();
+    }
+    function search(t = '') { ui.say(`${t} <b>${n + 1}. ${job.name}.</b> Tryck där problemet sitter.`); ui.buttons(['Visa var', () => { misses++; found(); }], tag()); }
+    function draw(mark = '') {
+      const [scene, hands, marks] = ui.board.children;
+      scene.innerHTML = old ? job.draw(before.v, before.pos) : job.draw(v, pos); marks.innerHTML = mark;
+      for (const o of items) {
+        const b = o.box(), hide = phase !== 'laga' || !(job.on?.(o.k, v) ?? true);
+        o.fixed = hide; o.node.style.display = hide ? 'none' : '';
+        for (const [a, q] of [['x', b[0]], ['y', b[1]], ['width', b[2] - b[0]], ['height', b[3] - b[1]]]) o.node.setAttribute(a, q.toFixed(1));
+      }
+      return hands;
+    }
+    function found() {
+      phase = 'varför'; const b = job.hot(pos, v)[0];
+      draw(ring(clamp((b[0] + b[2]) / 2, 50, 750), clamp((b[1] + b[3]) / 2, 50, 450), 44));
+      ui.say('<b>Där sitter det.</b> Vad är det som går fel?');
+      ui.buttons(...shuffle(job.why.slice()).map(t => [t, () => { const ok = t === job.why[0]; if (!ok) misses++; repair(ok ? '<b>Precis!</b>' : `<b>Inte riktigt. ${job.why[0]}.</b>`); }]));
+    }
+    function repair(t) {
+      phase = 'laga';
+      tools.innerHTML = quote() + (job.tip ? `<p>${job.tip}</p>` : Object.keys(job.it).length ? '<p>Dra i bilden för att flytta saker.</p>' : '') + (job.live ? '<p class="live"></p>' : '') +
+        job.sl.map(([k, name, a, b]) => `<label>${name}<input type="range" data-k="${k}" min="${a}" max="${b}" value="${v[k]}"></label>`).join('') +
+        (job.tg ? `<div class="chips">${Object.entries(job.tg).map(([k, name]) => `<button type="button" class="btn chip" data-t="${k}" aria-pressed="true">${name}</button>`).join('')}</div>` : '');
+      const hands = draw();
+      items = Object.entries(job.it).map(([k, [name, , , lim]]) => {
+        const node = document.createElementNS(SVGNS, 'rect');
+        for (const [a, q] of Object.entries({ fill: 'transparent', class: 'grab', tabindex: 0, role: 'img', 'aria-label': name + ', flytta med piltangenterna' })) node.setAttribute(a, q);
+        hands.append(node); return { k, lim, node, get x() { return pos[k].x; }, get y() { return pos[k].y; }, box: () => boxOf(k) };
+      });
+      order(); draw(); status();
+      ui.say(`${t} Laga bilden så att hela listan blir avbockad.`); ui.buttons(['Börja om bilden', load], tag());
+    }
+    function order() {                 // det som står närmast ska gå att ta tag i först
+      const focus = document.activeElement, hands = ui.board.children[1];
+      items.slice().sort((a, b) => pos[a.k].y - pos[b.k].y).forEach(o => hands.append(o.node));
+      if (items.some(o => o.node === focus)) focus.focus({ preventScroll: true });
+    }
+    function status() {
+      const C = job.checks(v, pos); ui.list.hidden = false;
+      ui.list.innerHTML = C.map(([t, ok]) => `<li class="${ok ? '' : 'no'}"><b aria-label="${ok ? 'Klart' : 'Inte klart'}">${ok ? '✓' : '○'}</b><span>${t}</span></li>`).join('');
+      const live = tools.querySelector('.live'); if (live) live.innerHTML = job.live(v);
+      return C.every(c => c[1]);
+    }
+    function check() {
+      if (phase !== 'laga' || !status()) return;
+      phase = 'klar'; if (misses === start0) clean++;
+      tools.innerHTML = `<p class="brief"><b>Kunden:</b> ”Ja! Precis så.”</p><p>Du använde: <b>${job.from}</b></p>`; draw(); done();
+    }
+    function done() {
+      ui.say(old ? '<b>Före.</b> Så här såg bilden ut när kunden klagade.' : `<b>Godkänd!</b> ${job.after}`);
+      ui.buttons([old ? 'Visa efter' : 'Visa före', () => { old = !old; draw(); done(); }], n === JOBS.length - 1 ? ['Se resultatet', finish] : ['Nästa bild', () => { n++; load(); }], tag());
+    }
+    function finish() {
+      phase = 'slut'; items = []; ui.list.hidden = true;
+      ui.board.innerHTML = paper(26, 12, 800, 500) + speaker(560, 420, 220, { l: 30, rim: 66 }) + slogan(60, 210, 1.15, '#fff');
+      tools.innerHTML = '<p class="brief"><b>Kunden:</b> ”Kan du göra nästa kampanj också?”</p><p>Ta en av dina egna produktbilder och gå igenom checklistan i lektionen.</p>';
+      ui.say(`<b>Alla tio bilder är godkända, ${clean} av dem utan en enda miss.</b>`);
+      ui.buttons(['Spela igen', () => { n = 0; misses = 0; clean = 0; load(); }]);
+    }
+    dragging(ui.board, {
+      items: () => items, node: o => o.node, canDrag: () => phase === 'laga', reach: 24,
+      move(o, x, y) { const [a, b, c, d] = o.lim; pos[o.k].x = clamp(x, a, b); pos[o.k].y = clamp(y, c, d); draw(); status(); },
+      done() { order(); check(); }
+    });
+    ui.board.addEventListener('click', e => {
+      if (phase !== 'sök') return;
+      const [x, y] = at(ui.board, e);
+      if (job.hot(pos, v).some(b => x > b[0] - 8 && x < b[2] + 8 && y > b[1] - 8 && y < b[3] + 8)) found(); else { misses++; search('<b>Inte där.</b> Läs vad kunden säger en gång till.'); }
+    });
+    tools.addEventListener('input', e => { v[e.target.dataset.k] = +e.target.value; draw(); status(); });
+    tools.addEventListener('change', check);
+    tools.addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b || phase !== 'laga') return; v[b.dataset.t] = v[b.dataset.t] ? 0 : 1; b.setAttribute('aria-pressed', !!v[b.dataset.t]); draw(); check(); });
+    load();
+    window.testspel = { job: () => job, v: () => v, pos: () => pos, items: () => items, phase: () => phase, checks: () => job.checks(v, pos), go(k) { n = k; load(); } };
   }
 
   // ---------- Spel 4: Gungbrädan ----------
