@@ -73,6 +73,13 @@
     #game li { display: flex; gap: 0.6rem; }
     #game li b { flex: none; width: 1.2rem; text-align: center; }
     #game li.no { color: var(--soft); }
+    #game .tools { width: 100%; max-width: 52rem; min-height: 5.4rem; display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start; gap: 0.1rem 1.5rem; }
+    #game .tools p { flex: 1 0 100%; text-align: center; color: var(--soft); }
+    #game .tools b { color: var(--text); }
+    #game .tools label { flex: 1 1 10rem; max-width: 16rem; font-size: 0.97rem; line-height: 1.3; }
+    #game .tools input { display: block; width: 100%; height: 30px; margin: 0; accent-color: var(--orange); cursor: pointer; }
+    .thing { cursor: pointer; outline-offset: 2px; }
+    .eye { transition: transform 0.35s ease-out; }
     .grab { cursor: grab; outline-offset: 2px; }
     .grab:active { cursor: grabbing; }
     @media (max-width: 560px) {
@@ -81,7 +88,7 @@
       .bar h2 { flex: 1 1 60%; }
       .bar #play { order: 3; flex: 1 1 100%; }
     }
-    @media (prefers-reduced-motion: reduce) { .card svg, .flip svg { transition: none; } .card:hover svg { transform: none; } }
+    @media (prefers-reduced-motion: reduce) { .card svg, .flip svg, .eye { transition: none; } .card:hover svg { transform: none; } }
   </style>
 </head>
 <body>
@@ -304,7 +311,7 @@
         ${figs([fig(svg(scaleScene(false), 215), '<b>Bara förstorat.</b> Ser ut som en liten stuga för jättar.'), fig(svg(scaleScene(true), 215), '<b>Fler fönster i samma storlek.</b> Nu är huset stort på riktigt.')])}
         <p>Ställ gärna dit något som alla vet storleken på, till exempel en människa, en stege eller en dörr.</p>
       </section>` },
-    { id: 'blicken', title: 'Styr blicken', short: 'Kontraster och fokuspunkter.', play: 'Spela Var landar blicken?', game: eyeGame, cover: svg(fade(g(205), g(150), 680, 240) + [[0, 120, 28], [150, 80, 62], [250, 40, 88]].map(([x, w, y], i) => rect(x, y, w, 200, g(66 + i * 28)) + rect(680 - x - w, y, w, 200, g(66 + i * 28))).join('') + poly([[40, 240], [322, 150], [358, 150], [640, 240]], g(188)) + circ(340, 124, 27, g(246)) + put('person', 340, 168, 54, g(12)), 160, 680, 240),
+    { id: 'blicken', title: 'Styr blicken', short: 'Kontraster och fokuspunkter.', play: 'Spela Blicktjuven', game: eyeGame, cover: svg(fade(g(205), g(150), 680, 240) + [[0, 120, 28], [150, 80, 62], [250, 40, 88]].map(([x, w, y], i) => rect(x, y, w, 200, g(66 + i * 28)) + rect(680 - x - w, y, w, 200, g(66 + i * 28))).join('') + poly([[40, 240], [322, 150], [358, 150], [640, 240]], g(188)) + circ(340, 124, 27, g(246)) + put('person', 340, 168, 54, g(12)), 160, 680, 240),
       html: () => `
       <p class="lead">Ögat går dit något skiljer sig från resten. Den som bestämmer var skillnaden finns bestämmer var man tittar.</p>
       <section><h3>Sju sorters kontrast</h3>
@@ -420,7 +427,7 @@
   }
   const at = (board, e) => { const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(board.getScreenCTM().inverse()); return [p.x, p.y]; };
   // Dra med mus eller finger, eller flytta med piltangenterna. Trycker man lite bredvid väljs den närmaste saken.
-  function dragging(board, { items, node, canDrag = () => true, reach = 34, move, done }) {
+  function dragging(board, { items, node, canDrag = () => true, reach = 34, pick, move, done }) {
     let held = null, off = [0, 0];
     const dist = (it, x, y) => { const b = it.box(); return Math.hypot(Math.max(b[0] - x, 0, x - b[2]), Math.max(b[1] - y, 0, y - b[3])) + Math.hypot(x - (b[0] + b[2]) / 2, y - (b[1] + b[3]) / 2) * 0.01; };
     board.onpointerdown = e => {
@@ -429,7 +436,7 @@
       let it = own && items().find(i => node(i) === own);
       if (!it) it = items().filter(i => !i.fixed).map(i => [dist(i, x, y), i]).filter(([d]) => d < reach).sort((a, b) => a[0] - b[0])[0]?.[1];
       if (!it || it.fixed) return;
-      held = it; off = [it.x - x, it.y - y];
+      held = it; off = [it.x - x, it.y - y]; pick?.(it);
       try { board.setPointerCapture(e.pointerId); } catch {}
       e.preventDefault();
     };
@@ -438,7 +445,7 @@
     board.onkeydown = e => {
       const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key], it = items().find(i => node(i) === e.target);
       if (!d || !it || it.fixed || !canDrag()) return;
-      e.preventDefault(); const s = e.shiftKey ? 2 : 10; move(it, it.x + d[0] * s, it.y + d[1] * s); done();
+      e.preventDefault(); pick?.(it); const s = e.shiftKey ? 2 : 10; move(it, it.x + d[0] * s, it.y + d[1] * s); done();
     };
   }
   const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -513,47 +520,154 @@
     window.testspel = { rate: () => rate().map(t => t[0]), trees: () => trees };
   }
 
-  // ---------- Spel 2: Var landar blicken? ----------
+  // ---------- Spel 2: Blicktjuven ----------
+  // Varje sak: form, namn, x, y, bredd, höjd, ljushet och sedan det som är speciellt. why = rätt kontrast följd av två felaktiga svar.
+  const SCENES = [
+    { hero: 'vandraren', tools: ['l', 's', 'f'], sky: [196, 222], ground: 168, things: [
+      ['tree', 'granen', 90, 428, 170, 170, 178], ['tree', 'granen', 190, 418, 130, 130, 186], ['tree', 'granen', 560, 420, 140, 140, 184],
+      ['tree', 'den mörka granen', 690, 450, 210, 210, 12, { why: ['value', 'detail', 'edge'] }], ['person', 'vandraren', 350, 462, 140, 140, 132, { hero: 1 }]],
+      after: 'Störst skillnad i ljushet vinner nästan alltid. Spara det mörkaste mot det ljusaste till huvudpersonen.' },
+    { hero: 'rymdskeppet', tools: ['l', 's', 'f'], sky: [150, 205], ground: 120, things: [
+      ['tower', 'det stora tornet', 630, 452, 190, 420, 70, { why: ['size', 'color', 'edge'] }], ['tower', 'tornet', 450, 440, 50, 120, 112], ['tower', 'tornet', 515, 448, 60, 150, 106],
+      ['ship', 'rymdskeppet', 250, 170, 130, 38, 66, { hero: 1 }], ['person', 'personen', 330, 465, 70, 70, 84]],
+      after: 'Storleken är alltid i förhållande till grannarna. Ett mindre torn gör skeppet viktigare, även om skeppet inte ändras.' },
+    { hero: 'vandraren', tools: ['l', 's', 'f'], sky: [176, 214], ground: 150, things: [
+      ['circle', 'månen', 560, 130, 100, 100, 232, { f: 35 }], ['tree', 'granen', 250, 420, 170, 170, 112, { f: 20 }], ['tree', 'granen', 490, 420, 150, 150, 118, { f: 20 }],
+      ['person', 'vandraren', 380, 455, 150, 150, 52, { hero: 1, f: 15 }], ['tree', 'den skarpa granen', 690, 488, 230, 230, 74, { why: ['edge', 'color', 'detail'] }]],
+      after: 'Så gör en fotograf också: skärpan läggs på huvudpersonen och resten får bli mjukt.' },
+    { hero: 'vandraren', tools: ['c', 'l', 's'], sky: [198, 222], ground: 156, tint: ['#bdc8cf', '#dbe0e1', '#98a09c'], things: [
+      ['tower', 'tornet', 130, 445, 110, 280, 146, { hue: 205, c: 14 }], ['tree', 'granen', 260, 430, 160, 160, 112, { hue: 160, c: 14 }], ['tree', 'granen', 520, 425, 130, 130, 122, { hue: 160, c: 14 }],
+      ['person', 'vandraren', 400, 462, 150, 150, 72, { hero: 1, hue: 28, c: 18 }], ['bird', 'den röda fågeln', 660, 140, 110, 110, 116, { hue: 6, c: 85, why: ['color', 'detail', 'edge'] }]],
+      after: 'En mättad färg behöver bara finnas på ett ställe. Låt huvudpersonen äga den och håll resten dämpat.' },
+    { hero: 'den lilla', tools: ['l', 's', 'f'], sky: [190, 218], ground: 166, things: [
+      ['person', 'personen', 110, 455, 170, 170, 84], ['person', 'personen', 170, 466, 185, 185, 84], ['person', 'den lilla', 232, 474, 92, 92, 84, { hero: 1 }], ['person', 'personen', 292, 460, 176, 176, 84], ['person', 'personen', 352, 468, 180, 180, 84],
+      ['person', 'den ensamma', 670, 462, 180, 180, 84, { why: ['position', 'value', 'shape'] }]],
+      after: 'Den som står ensam syns. Det går att ändra vem bilden handlar om bara genom att flytta på folk.' },
+    { hero: 'rymdskeppet', tools: ['l', 's', 'f', 'd'], sky: [176, 210], ground: 140, things: [
+      ['tower', 'det prickiga tornet', 600, 450, 130, 320, 128, { d: 100, why: ['detail', 'color', 'edge'] }], ['tower', 'tornet', 470, 440, 70, 170, 138], ['ship', 'rymdskeppet', 350, 170, 150, 44, 128, { hero: 1, f: 80 }],
+      ['tree', 'granen', 250, 425, 130, 130, 146], ['tree', 'den svarta granen', 120, 470, 220, 220, 14, { why: ['value', 'detail', 'color'] }]],
+      after: 'Två tjuvar samtidigt är vanligt i riktiga bilder. Ta en i taget och kisa mellan varje ändring.' }
+  ];
+  const TOOLS = { l: ['Ljushet', 10, 245], s: ['Storlek', 35, 170], f: ['Skärpa', 0, 100], c: ['Färgstyrka', 0, 90], d: ['Detaljer', 0, 100] };
+  const thingBox = o => { const P = outline(o.kind, o.x, o.y, o.w * o.s / 100, o.h * o.s / 100), X = P.map(p => p[0]), Y = P.map(p => p[1]); return [Math.min(...X), Math.min(...Y), Math.max(...X), o.kind === 'tower' ? HORIZON : Math.max(...Y)]; };   // tornens fot göms av marken
+  // Tumregel för hur hårt varje sak drar i blicken: ljushet, storlek, färg, detaljer, avstånd till grannarna och skärpa.
+  function pulls(things, scene) {
+    const back = y => y > HORIZON ? scene.ground : scene.sky[0] + (scene.sky[1] - scene.sky[0]) * y / 500;
+    const boxes = things.map(thingBox);
+    return things.map((o, i) => {
+      const b = boxes[i], value = [0.15, 0.5, 0.85].reduce((s, k) => s + Math.abs(o.l - back(b[1] + (b[3] - b[1]) * k)), 0) / 765;
+      const size = Math.sqrt((b[2] - b[0]) * (b[3] - b[1])) / 200;
+      const gap = Math.min(...boxes.filter((_, j) => j !== i).map(q => Math.hypot(Math.max(q[0] - b[2], b[0] - q[2], 0), Math.max(q[1] - b[3], b[1] - q[3], 0))));
+      const seen = Math.min(1, value * 5 + o.c / 60);
+      return { value, pull: (0.3 + 0.7 * o.f / 100) * (1.7 * value * (0.45 + size) + seen * (0.011 * o.c + 0.004 * o.d + 0.5 * Math.min(1, gap / 220))) };
+    });
+  }
+  function thingArt(o) {
+    const w = o.w * o.s / 100, h = o.h * o.s / 100, fill = `hsl(${o.hue} ${o.c}% ${(o.l / 2.55).toFixed(1)}%)`;
+    let art = put(o.kind, o.x, o.y, w, fill, h);
+    if (o.d && o.kind === 'tower') { const r = seeded(9), n = w / 9; for (let a = 0; a < 7; a++) for (let b = 0; b < 17; b++) { const show = r() * 100 < o.d, v = r() < 0.6 ? 238 : 24; if (show) art += rect((o.x - w / 2 + n * (a + 1.2)).toFixed(1), (o.y - h * 0.68 + b * h * 0.039).toFixed(1), (n * 0.6).toFixed(1), (h * 0.024).toFixed(1), g(v)); } }
+    return o.f > 98 ? art : soft(art, (100 - o.f) * 0.08);
+  }
   function eyeGame(el) {
-    const ui = frame(el, 'Bild där en sak sticker ut'), names = Object.keys(CONTRASTS);
-    let order, n, points, timer, now = null;
-    const blank = inner => { ui.board.innerHTML = rect(0, 0, 800, 500, g(110)) + inner; };
-    function start() { order = shuffle(names.slice()); n = 0; points = 0; intro(); }
-    function intro() {
-      now = null; blank(line('M380 250H420M400 230V270', '#fff', 5));
-      ui.say('Titta på krysset. När bilden kommer trycker du direkt på det du ser först.');
-      ui.buttons(['Visa bilden', show], `Bild ${n + 1} av 7`);
+    const ui = frame(el, 'Scen där fel sak drar till sig blicken'), tools = document.createElement('div');
+    tools.className = 'tools'; ui.board.after(tools); ui.board.style.maxWidth = 'calc((95vh - 23.5rem) * 1.6)';
+    let n = 0, misses = 0, scene, things = [], phase, found, chosen, before, old = false;
+    const tag = () => `Bild ${n + 1} av ${SCENES.length}`, big = t => t[0].toUpperCase() + t.slice(1), hero = () => things.find(o => o.hero), thieves = () => things.filter(o => o.why);
+    function load() {
+      scene = SCENES[n]; found = []; chosen = null; old = false; phase = 'sök';
+      things = scene.things.map(([kind, name, x, y, w, h, l, more]) => ({ kind, name, x, y, w, h, l, s: 100, f: 100, c: 0, d: 0, hue: 0, ...more }));
+      const [a, b, c] = scene.tint || [g(scene.sky[0]), g(scene.sky[1]), g(scene.ground)];
+      ui.board.innerHTML = fade(a, b, 800, 500) + '<g></g>' + rect(0, HORIZON, 800, 100, c) + '<g></g><g pointer-events="none"></g><g class="eye" pointer-events="none"></g>';
+      for (const o of things) { o.node = document.createElementNS(SVGNS, 'g'); o.node.setAttribute('role', 'button'); o.node.setAttribute('aria-label', big(o.name)); o.node.setAttribute('tabindex', 0); o.node.setAttribute('class', 'thing'); o.box = () => thingBox(o); }
+      before = things.map(o => ({ ...o })); tools.innerHTML = ''; stack(); draw(); ask();
     }
-    function show() {
-      ui.buttons(`Bild ${n + 1} av 7`); ui.say('Titta på krysset …');
-      timer = setTimeout(() => {
-        const type = order[n], pic = contrast(type, Math.random);
-        now = { type, ...pic, t: performance.now() };
-        ui.board.innerHTML = pic.art; ui.say('Var landade blicken? Tryck där!');
-      }, 900);
+    function stack() {                 // det som står närmast ritas sist
+      const [sky, , land] = [...ui.board.children].slice(-5), focus = document.activeElement;
+      things.slice().sort((p, q) => p.y - q.y).forEach(o => (o.kind === 'person' || o.kind === 'tree' ? land : sky).append(o.node));
+      if (things.some(o => o.node === focus)) focus.focus({ preventScroll: true });
     }
-    ui.board.onpointerdown = e => {
-      if (!now || now.done) return;
-      const [x, y] = at(ui.board, e), hit = Math.hypot(x - now.x, y - now.y) < 75, sec = ((performance.now() - now.t) / 1000).toFixed(1).replace('.', ',');
-      now.done = true; if (hit) points++;
-      ui.board.insertAdjacentHTML('beforeend', ring(now.x, now.y, 72) + (hit ? '' : line(`M${x - 12} ${y - 12}L${x + 12} ${y + 12}M${x + 12} ${y - 12}L${x - 12} ${y + 12}`, '#fff', 5)));
-      ui.say(`${hit ? `<b>Där ja, efter ${sec} sekunder.</b>` : '<b>Din blick gick någon annanstans.</b> Det händer. Ringen visar det som avviker.'} Vilken sorts kontrast är det?`);
-      ui.buttons(...shuffle([now.type, ...shuffle(names.filter(k => k !== now.type)).slice(0, 3)]).map(k => [CONTRASTS[k][0], () => answer(k)]));
-    };
-    function answer(k) {
-      const ok = k === now.type; if (ok) points++;
-      ui.say(`<b>${ok ? 'Rätt!' : `Det var ${CONTRASTS[now.type][0].toLowerCase()}.`}</b> ${CONTRASTS[now.type][1]}`);
-      n++;
-      ui.buttons(n < 7 ? ['Nästa bild', intro] : ['Se resultatet', finish], `${points} poäng`);
+    function state() {
+      const P = pulls(things, scene), h = things.indexOf(hero()), rest = P.map((p, i) => [p.pull, i]).filter(([, i]) => i !== h).sort((p, q) => q[0] - p[0])[0];
+      const gone = things.find((o, i) => P[i].value < 0.025 && o.c < 12 && !o.hero);
+      return { P, rival: things[rest[1]], gone, top: P[h].pull >= rest[0] ? hero() : things[rest[1]], won: !gone && P[h].pull > rest[0] * 1.15 };
+    }
+    function draw() {
+      things.forEach((o, i) => { o.node.innerHTML = thingArt(old ? before[i] : o); });
+      const [mark, eye] = [...ui.board.children].slice(-2);
+      mark.innerHTML = phase === 'sök' || phase === 'varför' ? found.map(o => { const b = o.box(); return ring((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, 40); }).join('') : '';
+      if (phase === 'laga' && chosen) { const b = chosen.box(), [l, t, r, d] = [b[0] - 8, b[1] - 8, b[2] + 8, b[3] + 8], k = 14, c = `M${l} ${t + k}V${t}H${l + k}M${r - k} ${t}H${r}V${t + k}M${r} ${d - k}V${d}H${r - k}M${l + k} ${d}H${l}V${d - k}`; mark.innerHTML = line(c, '#111', 6) + line(c, '#fff', 3); }
+      if (phase === 'laga' || phase === 'klar') {
+        const b = thingBox(old ? thieves()[0] : state().top), high = b[1] < 62;   // ögat svävar ovanför saken, eller bredvid om den är för hög
+        const x = !high ? clamp((b[0] + b[2]) / 2, 30, 770) : b[2] < 730 ? b[2] + 34 : b[0] - 34, y = high ? 60 : b[1] - 34;
+        if (!eye.innerHTML) eye.innerHTML = circ(0, 0, 23, '#111') + '<path d="M-16 0Q0 -15 16 0Q0 15 -16 0Z" fill="#fff"/>' + circ(0, 0, 5.5, '#111');
+        eye.style.transform = `translate(${x}px, ${y}px)`;
+      }
+    }
+    function ask(extra = '') {
+      const left = thieves().length - found.length;
+      ui.say(`${extra} Bilden ska handla om <b>${scene.hero}</b>, men något stjäl blicken. ${left > 1 ? 'Här finns två tjuvar. Tryck på en av dem.' : found.length ? 'Tryck på den andra tjuven.' : 'Tryck på tjuven.'}`);
+      ui.buttons(['Visa tjuven', () => { misses++; reveal(thieves().find(o => !found.includes(o))); }], tag());
+    }
+    function reveal(o) {
+      found.push(o); phase = 'varför'; draw();
+      ui.say(`<b>${big(o.name)} är tjuven.</b> Vad är det som drar mest?`);
+      ui.buttons(...shuffle(o.why.slice()).map(k => [CONTRASTS[k][0], () => {
+        const ok = k === o.why[0]; if (!ok) misses++;
+        const t = `<b>${ok ? 'Precis, ' : 'Nej, det är '}${CONTRASTS[o.why[0]][0].toLowerCase()}.</b>`;
+        if (found.length < thieves().length) { phase = 'sök'; draw(); ask(t); } else { phase = 'laga'; pick(o); talk(`${t} Nu lagar du bilden. Dämpa ${found.length > 1 ? 'tjuvarna' : 'tjuven'} eller lyft fram ${scene.hero}.`); }
+      }]));
+    }
+    function pick(o) {
+      if (phase !== 'laga') return;
+      chosen = o;
+      tools.innerHTML = `<p>Du ändrar <b>${o.name}</b>. Dra i bilden för att flytta.</p>` + scene.tools.filter(k => k !== 'd' || o.kind === 'tower').map(k => `<label>${TOOLS[k][0]}<input type="range" data-k="${k}" min="${TOOLS[k][1]}" max="${TOOLS[k][2]}" value="${o[k]}"></label>`).join('');
+      things.forEach(t => t.node.setAttribute('class', 'thing grab')); draw();
+    }
+    function talk(text) {
+      const s = state();
+      ui.say(text || (s.gone ? `<b>Nu försvann ${s.gone.name} nästan helt.</b> Låt den synas lite, den hör till bilden.` : s.top !== hero() ? `Ögat visar vart blicken går: <b>${s.top.name}</b>. Den ska till ${scene.hero}.` : s.won ? `<b>Blicken går till ${scene.hero}.</b> Släpp, så är det klart.` : `<b>Nästan!</b> ${big(s.rival.name)} drar fortfarande för mycket.`));
+      ui.buttons(['Börja om bilden', load], tag());
+    }
+    function check() {
+      if (phase !== 'laga' || !state().won) return;
+      phase = 'klar'; chosen = null; tools.innerHTML = ''; things.forEach(o => o.node.setAttribute('class', 'thing')); draw(); done();
+    }
+    function done() {
+      const last = n === SCENES.length - 1;
+      ui.say(old ? '<b>Före.</b> Här gick blicken till tjuven.' : `<b>Blicken landar på ${scene.hero}.</b> ${scene.after}`);
+      ui.buttons([old ? 'Visa efter' : 'Visa före', () => { old = !old; draw(); done(); }], last ? ['Se resultatet', finish] : ['Nästa bild', () => { n++; load(); }], tag());
     }
     function finish() {
-      now = null; blank(`<text x="400" y="295" text-anchor="middle" font-size="130" font-weight="800" fill="#fff">${points}/14</text>`);
-      ui.say(points > 11 ? '<b>Skarp blick!</b> Nu vet du hur man lockar andras.' : '<b>Bra kämpat.</b> Bilderna är nya varje gång, så prova gärna igen.');
-      ui.buttons(['Spela igen', start]);
+      phase = 'slut'; ui.say(`<b>Alla sex bilder är räddade${misses ? `, med ${misses} ${misses === 1 ? 'miss' : 'missar'}` : ' utan en enda miss'}.</b> Prova samma sak på en egen bild: vad ser du först, och är det rätt sak?`);
+      ui.buttons(['Spela igen', () => { n = 0; misses = 0; load(); }]);
     }
-    start();
-    window.testspel = { now: () => now };
-    return () => clearTimeout(timer);
+    dragging(ui.board, {
+      items: () => things, node: o => o.node, canDrag: () => phase === 'laga', pick,
+      move(o, x, y) {
+        o.x = clamp(x, 25, 775);
+        o.y = o.kind === 'tower' ? clamp(y, HORIZON + 12, 490) : o.kind === 'person' || o.kind === 'tree' ? clamp(y, HORIZON + 15, 492) : clamp(y, 40, HORIZON - 60);
+        draw(); talk();
+      },
+      done() { stack(); check(); }
+    });
+    function guess(o) {
+      if (o.hero) ask(`<b>Det är ${o.name}, som vi vill se först.</b>`);
+      else if (found.includes(o)) ask('<b>Den har du redan hittat.</b>');
+      else if (o.why) reveal(o);
+      else { misses++; ask('<b>Inte den.</b> Kisa, så märks det tydligare.'); }
+    }
+    ui.board.addEventListener('click', e => {
+      if (phase !== 'sök') return;
+      const own = things.find(o => o.node.contains(e.target)), [x, y] = at(ui.board, e);
+      const near = own || things.map(o => { const b = o.box(); return [Math.hypot(Math.max(b[0] - x, 0, x - b[2]), Math.max(b[1] - y, 0, y - b[3])), o]; }).filter(([d]) => d < 26).sort((p, q) => p[0] - q[0])[0]?.[1];
+      if (near) guess(near);
+    });
+    ui.board.addEventListener('keydown', e => { const o = things.find(t => t.node === e.target); if (phase === 'sök' && o && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); guess(o); } });
+    ui.board.addEventListener('focusin', e => { const o = things.find(t => t.node === e.target); if (o && o !== chosen) pick(o); });
+    tools.addEventListener('input', e => { chosen[e.target.dataset.k] = +e.target.value; draw(); talk(); });
+    tools.addEventListener('change', check);
+    load();
+    window.testspel = { things: () => things, state, phase: () => phase, scores: () => state().P.map((p, i) => `${things[i].name} ${p.pull.toFixed(2)}`) };
   }
 
   // ---------- Spel 3: Tangentjakten ----------
